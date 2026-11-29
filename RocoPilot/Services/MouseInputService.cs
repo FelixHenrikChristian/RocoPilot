@@ -20,6 +20,7 @@ public sealed class MouseInputService(
 {
     private readonly ILogger _logger = logger ?? NullLogger<MouseInputService>.Instance;
 
+    private const uint MouseEventMove = 0x0001;
     private const uint MouseEventLeftDown = 0x0002;
     private const uint MouseEventLeftUp = 0x0004;
     private const uint MouseEventWheel = 0x0800;
@@ -46,14 +47,32 @@ public sealed class MouseInputService(
         return PressAsync(hwnd, new WindowPoint { X = x, Y = y }, new WindowPoint { X = endX, Y = endY }, 50, method, cancellationToken);
     }
 
-    public void LookDown(IntPtr hwnd, KeyboardInputMethod method)
+    public Task PressAtCurrentPositionAsync(IntPtr hwnd, int holdMs, KeyboardInputMethod method, CancellationToken token,
+        int lookDownDistance = 0)
+    {
+        _logger.LogDebug("鼠标在当前位置按住 {HoldMs} ms（{Method}），向下移动 {Distance}", holdMs, method, lookDownDistance);
+        return PressAsync(hwnd, null, null, holdMs, method, token, lookDownDistance);
+    }
+
+    public async Task MoveVerticallyAsync(IntPtr hwnd, int distance, KeyboardInputMethod method, CancellationToken token)
+    {
+        await _inputGate.WaitAsync(token);
+        try
+        {
+            MoveVertically(GetMouseHook(method), hwnd, distance);
+        }
+        finally
+        {
+            _inputGate.Release();
+        }
+    }
+
+    private void MoveVertically(InterceptionMouseHook? hook, IntPtr hwnd, int distance)
     {
         EnsureForeground(hwnd);
-        var hook = GetMouseHook(method);
-        const int distance = 60;
         if (hook is null)
         {
-            var input = new InputEnvelope { Type = 0, Mouse = new MouseInput { Flags = 1, Y = distance } };
+            var input = new InputEnvelope { Type = 0, Mouse = new MouseInput { Flags = MouseEventMove, Y = distance } };
             if (SendInput(1, [input], Marshal.SizeOf<InputEnvelope>()) != 1)
                 throw new Win32Exception(Marshal.GetLastWin32Error());
             return;
@@ -68,14 +87,8 @@ public sealed class MouseInputService(
         }
     }
 
-    public Task PressAtCurrentPositionAsync(IntPtr hwnd, int holdMs, KeyboardInputMethod method, CancellationToken token)
-    {
-        _logger.LogDebug("鼠标在当前位置按住 {HoldMs} ms（{Method}）", holdMs, method);
-        return PressAsync(hwnd, null, null, holdMs, method, token);
-    }
-
     private async Task PressAsync(IntPtr hwnd, WindowPoint? start, WindowPoint? end, int holdMs, KeyboardInputMethod method,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, int lookDownDistance = 0)
     {
         await _inputGate.WaitAsync(cancellationToken);
         try
@@ -90,6 +103,22 @@ public sealed class MouseInputService(
             SendMouseInput(hook, MouseEventLeftDown, InterceptionMouseState.LeftButtonDown);
             try
             {
+                if (lookDownDistance > 0)
+                {
+                    // 等长按瞄准的镜头拉近后，再分次向下移动。剩余按住时间留给镜头跟上。
+                    var aimDelay = holdMs / 2;
+                    await Task.Delay(aimDelay, cancellationToken);
+                    holdMs -= aimDelay;
+                    const int maxStepDistance = 120;
+                    var stepCount = (lookDownDistance - 1) / maxStepDistance + 1;
+                    var moveInterval = holdMs / stepCount / 2;
+                    for (var remaining = lookDownDistance; remaining > 0; remaining -= maxStepDistance)
+                    {
+                        MoveVertically(hook, hwnd, Math.Min(remaining, maxStepDistance));
+                        await Task.Delay(moveInterval, cancellationToken);
+                        holdMs -= moveInterval;
+                    }
+                }
                 await Task.Delay(holdMs, cancellationToken);
                 if (end is { } target && start is { X: var x, Y: var y })
                 {

@@ -11,7 +11,7 @@ namespace RocoPilot.Services.IndependentTasks;
 public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchingService images,
     IKeyboardInputService keyboard, IMouseInputService mouse, ILogger<GardeningRunner>? logger = null)
 {
-    private enum Step { Map, Garden, Entrance, Teleport, OpenPocket, PickSeed, EquipSeed, WaitForGarden, Approach, Harvest, Recall, Sow, Observe, Care }
+    private enum Step { Map, Garden, Entrance, Teleport, OpenPocket, PickSeed, EquipSeed, WaitForGarden, Approach, Harvest, Recall, RestoreView, Sow, Observe, Care }
 
     // 田里的操作要等角色和镜头停稳：按键后隔这么久再识别（原先的操作等待加一次轮询）。
     private const int FieldSettleMs = 1300;
@@ -25,6 +25,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
         var method = state.Options.AutoBattleSettings.KeyboardInputMethod;
         keyboard.EnsureReady(method);
         await using var walk = new ForwardWalk(keyboard, window.Hwnd, method, token);
+        var harvestCamera = new GardenHarvestCamera(mouse, window.Hwnd, method);
         var route = Enumerable.Range(0, 15).Select(i =>
             (2 - i / 5) * 5 + (i / 5 == 1 ? 4 - i % 5 : i % 5)).ToArray();
         var plots = new Queue<int>(route);
@@ -193,6 +194,20 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                     stable = 0;
                     return null;
                 }
+                if (loop.Step == Step.RestoreView)
+                {
+                    try
+                    {
+                        await harvestCamera.RestoreAsync(token);
+                    }
+                    catch (InvalidOperationException) when (!loop.IsForeground)
+                    {
+                        return null;
+                    }
+                    loop.NoteInput(settleMs: 350);
+                    Advance(Step.Sow, "定位当前地块");
+                    return null;
+                }
                 var vision = new GardenVision(frame, window);
                 var pos = vision.Locate();
                 // 从南侧入口直行，提前一行松键，停稳后再微调到收菜位置。
@@ -230,9 +245,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                             try
                             {
                                 await Task.Delay(950, token);
-                                mouse.LookDown(window.Hwnd, method);
-                                await Task.Delay(400, token);
-                                await mouse.PressAtCurrentPositionAsync(window.Hwnd, 1100, method, token);
+                                await harvestCamera.ThrowAsync(token);
                             }
                             catch (InvalidOperationException) when (!loop.IsForeground)
                             {
@@ -251,14 +264,14 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                     case Step.Recall:
                         try
                         {
-                            await mouse.PressAtCurrentPositionAsync(window.Hwnd, 80, method, token);
+                            await harvestCamera.RecallAsync(token);
                         }
                         catch (InvalidOperationException) when (!loop.IsForeground)
                         {
                             break;
                         }
-                        loop.NoteInput(settleMs: 1200 + 350);
-                        Advance(Step.Sow, "定位当前地块");
+                        loop.NoteInput(settleMs: GardenHarvestCamera.RecallSettleMs);
+                        Advance(Step.RestoreView, "抬回镜头");
                         break;
                     case Step.Sow:
                         if (location.Column is >= 0 and < 5 && location.Row is >= 0 and < 3)

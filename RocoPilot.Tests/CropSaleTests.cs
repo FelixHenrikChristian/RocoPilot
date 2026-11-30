@@ -217,7 +217,12 @@ public sealed class CropSaleTests
                 return _arrivalFrame!.AddReference();
             _arrivalFrame?.Dispose();
             _arrivalFrame = null;
-            if (useReportedStation && Scene is "top" or "exit") return LoadReportedStation();
+            if (useReportedStation && Scene is "top" or "exit")
+            {
+                if (Scene == "top")
+                    Assert.IsGreaterThanOrEqualTo(750L, _sinceLastInput.ElapsedMilliseconds, "进站后要先留时间加载首屏花卡");
+                return LoadReportedStation();
+            }
             if (Scene == "selected") SelectedFrames++;
             if (Scene == "middle")
             {

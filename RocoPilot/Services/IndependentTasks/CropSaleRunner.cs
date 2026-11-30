@@ -18,6 +18,7 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
     IKeyboardInputService keyboard, IMouseInputService mouse, ITextRecognitionService ocr,
     ILogger<CropSaleRunner>? logger = null)
 {
+    private const int StationEntrySettleMs = 800;
     private const int FlowerClickIntervalMs = 150;
     private const int FlowerScrollDelta = -6 * 120;
     private enum Step { Map, Garden, Marker, Teleport, Approach, Dialogue, FindFlower, Quantity, Confirm, Reward, Exit }
@@ -104,7 +105,7 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
                             lastWalkEnded = DateTimeOffset.UtcNow;
                         break;
                     case Step.Dialogue:
-                        if (await Dialogue() != null && await loop.KeyAsync("1"))
+                        if (await Dialogue() != null && await loop.KeyAsync("1", settleMs: StationEntrySettleMs))
                             loop.Advance(Step.FindFlower, $"查找{flower}");
                         break;
                     case Step.FindFlower:

@@ -57,6 +57,8 @@
     <Style x:Key="DialogFooterStyle" TargetType="Grid">
         <Setter Property="Padding" Value="24,12" />
         <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
         <Setter Property="ColumnSpacing" Value="12" />
     </Style>
 

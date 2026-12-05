@@ -76,12 +76,11 @@
                     </Grid>
 
                     <StackPanel Style="{StaticResource DialogSectionBodyStyle}">
-                        <Grid ColumnSpacing="10">
+                        <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock
                                 VerticalAlignment="Center"
@@ -89,7 +88,9 @@
                                 Text="选择配置" />
                             <ComboBox
                                 Grid.Column="1"
-                                MinWidth="180"
+                                MinWidth="120"
+                                MaxWidth="220"
+                                HorizontalAlignment="Stretch"
                                 DisplayMemberPath="Name"
                                 ItemsSource="{x:Bind Set.Items, Mode=OneWay}"
                                 SelectedItem="{x:Bind Set.Selected, Mode=TwoWay}"
@@ -97,51 +98,56 @@
                             <StackPanel
                                 Grid.Column="2"
                                 Orientation="Horizontal"
-                                Spacing="6">
+                                Spacing="4">
                                 <Button
+                                    Padding="8,5"
                                     Click="NewConfigButton_Click"
                                     AutomationProperties.Name="新建配置"
                                     ToolTipService.ToolTip="新建配置（默认名：配置x）">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon FontSize="13" Glyph="&#xE710;" />
-                                        <TextBlock Text="新建" />
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <FontIcon FontSize="12" Glyph="&#xE710;" />
+                                        <TextBlock FontSize="12" Text="新建" />
                                     </StackPanel>
                                 </Button>
                                 <Button
+                                    Padding="8,5"
                                     Click="RenameConfigButton_Click"
                                     AutomationProperties.Name="重命名配置"
                                     ToolTipService.ToolTip="重命名当前配置">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon FontSize="13" Glyph="&#xE70F;" />
-                                        <TextBlock Text="重命名" />
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <FontIcon FontSize="12" Glyph="&#xE70F;" />
+                                        <TextBlock FontSize="12" Text="重命名" />
                                     </StackPanel>
                                 </Button>
                                 <Button
+                                    Padding="8,5"
                                     Click="DeleteConfigButton_Click"
                                     AutomationProperties.Name="删除配置"
                                     IsEnabled="{x:Bind Set.CanRemove, Mode=OneWay}"
                                     ToolTipService.ToolTip="删除当前配置；每种战斗类型至少保留一个配置，仅剩一个时不可删">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon FontSize="13" Glyph="&#xE74D;" />
-                                        <TextBlock Text="删除" />
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <FontIcon FontSize="12" Glyph="&#xE74D;" />
+                                        <TextBlock FontSize="12" Text="删除" />
                                     </StackPanel>
                                 </Button>
                                 <Button
+                                    Padding="8,5"
                                     Click="ImportConfigButton_Click"
                                     AutomationProperties.Name="导入配置"
                                     ToolTipService.ToolTip="从 JSON 文件导入配置到当前战斗类型">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon FontSize="13" Glyph="&#xE896;" />
-                                        <TextBlock Text="导入" />
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <FontIcon FontSize="12" Glyph="&#xE896;" />
+                                        <TextBlock FontSize="12" Text="导入" />
                                     </StackPanel>
                                 </Button>
                                 <Button
+                                    Padding="8,5"
                                     Click="ExportConfigButton_Click"
                                     AutomationProperties.Name="导出配置"
                                     ToolTipService.ToolTip="将当前配置导出为 JSON 文件">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <FontIcon FontSize="13" Glyph="&#xE898;" />
-                                        <TextBlock Text="导出" />
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <FontIcon FontSize="12" Glyph="&#xE898;" />
+                                        <TextBlock FontSize="12" Text="导出" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>

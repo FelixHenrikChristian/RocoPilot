@@ -171,7 +171,8 @@
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Text="{x:Bind ViewModel.KeyboardInputMethodDescription, Mode=OneWay}"
                                 TextTrimming="CharacterEllipsis"
-                                TextWrapping="NoWrap" />
+                                TextWrapping="NoWrap"
+                                ToolTipService.ToolTip="{x:Bind ViewModel.KeyboardInputMethodDescription, Mode=OneWay}" />
                         </StackPanel>
                         <ComboBox
                             x:Name="KeyboardInputMethodComboBox"

@@ -1,7 +1,7 @@
-import { navbar } from 'vuepress-theme-hope'
+import { defineNavbarConfig } from 'vuepress-theme-plume'
 
-export default navbar([
-  { text: '首页', link: '/', icon: 'house' },
-  { text: '文档', link: '/document/', icon: 'book-open' },
-  { text: '下载', link: '/download/', icon: 'download' }
+export default defineNavbarConfig([
+  { text: '首页', link: '/', icon: 'lucide:house' },
+  { text: '文档', link: '/document/', icon: 'lucide:book-open', activeMatch: '^/document/' },
+  { text: '下载', link: '/download/', icon: 'lucide:download', activeMatch: '^/download/' },
 ])

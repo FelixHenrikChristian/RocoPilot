@@ -1,10 +1,7 @@
 ---
 title: 驱动配置
-icon: microchip
 description: 安装或卸载 Interception 输入驱动，用于自动战斗、挑战任务与每日清单。
 ---
-
-# 驱动配置
 
 RocoPilot 的所有自动模拟输入功能（自动战斗、花种挑战、传说精灵、每日清单）均依赖 **Interception** 驱动；旧版的 `PostMessage` 和 `SendInput` 均已在游戏中失效。
 

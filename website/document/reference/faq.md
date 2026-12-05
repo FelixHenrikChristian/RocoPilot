@@ -1,11 +1,8 @@
 ---
 title: 常见问题
-icon: circle-question
 redirectFrom: /document/faq.html
 description: 按安装与权限、画面与识别、战斗与挑战、每日清单、统计与同步、通知与日志分类的排查手册。
 ---
-
-# 常见问题
 
 按问题现象快速查找原因与排查步骤。如仍无法解决，请附上对应时间段日志到 [GitHub Issues](https://github.com/FelixHenrikChristian/RocoPilot/issues) 反馈。
 

@@ -1,11 +1,8 @@
 ---
 title: 安装指南
-icon: download
 redirectFrom: /document/install.html
 description: 下载 RocoPilot 安装包、完成安装与了解应用内更新方式。
 ---
-
-# 安装指南
 
 RocoPilot 通过 Windows 安装包（`RocoPilot-Setup.exe`）发布，支持 Windows 10 / 11（64 位）。
 

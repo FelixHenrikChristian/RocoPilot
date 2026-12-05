@@ -1,10 +1,7 @@
 ---
 title: 名词解释
-icon: book-bookmark
 description: 快速对照文档中常见的 RocoPilot 概念与游戏内名词。
 ---
-
-# 名词解释
 
 阅读文档时遇到不熟悉的名词，可在这里快速对照：
 

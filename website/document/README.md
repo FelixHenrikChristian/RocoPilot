@@ -1,13 +1,10 @@
 ---
 title: 项目介绍
-icon: compass
 redirectFrom:
   - /document/use.html
   - /document/features.html
 description: 了解 RocoPilot 的定位、核心能力、页面结构与使用边界。
 ---
-
-# 项目介绍
 
 **RocoPilot** 是一款面向《洛克王国：世界》的开源 Windows 桌面辅助工具，结合画面识别与驱动级模拟输入，帮助你完成奇遇计数、自动战斗、花种与传说挑战以及每日清单任务。
 

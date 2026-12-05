@@ -1,10 +1,7 @@
 ---
 title: 云端同步
-icon: cloud
 description: 使用 Cloudflare R2 存储桶在多台 Windows 设备间自动同步统计记录与处理冲突。
 ---
-
-# 云端同步
 
 通过绑定自己的 **Cloudflare R2** 存储桶，可以在多台设备间同步全部账号的奇遇与异色统计（数据保存在你自己的桶内 `RocoPilot/statistics.json`，不经过第三方服务器）。
 

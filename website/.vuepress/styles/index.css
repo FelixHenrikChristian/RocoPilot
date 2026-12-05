@@ -1,0 +1,65 @@
+/* 仅作用于首页视觉展示的轻量美化，不改动 Plume 文档页默认设计 */
+
+.vp-home-doc-hero .image-bg {
+  background-image: radial-gradient(
+    circle,
+    rgb(66 200 232 / 0.34) 0%,
+    rgb(245 184 85 / 0.22) 48%,
+    transparent 74%
+  );
+  filter: blur(42px);
+}
+
+@media (min-width: 960px) {
+  .vp-home-doc-hero .image-container {
+    transform: none !important;
+  }
+
+  .vp-home-doc-hero .image-src {
+    max-width: min(320px, 92%) !important;
+    max-height: 320px !important;
+  }
+}
+
+@media (min-width: 1200px) {
+  .vp-home-doc-hero .image-src {
+    max-width: 350px !important;
+    max-height: 350px !important;
+  }
+}
+
+.vp-home-feature .icon {
+  font-size: 28px;
+}
+
+.vp-home-text-image .content-image {
+  display: flex;
+  justify-content: center;
+}
+
+.vp-home-text-image .content-image .vp-image {
+  width: 100%;
+  max-width: 520px !important;
+  margin: 0 !important;
+  border-radius: 12px;
+  border: 1px solid var(--vp-c-divider);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.22);
+}
+
+[data-theme="dark"] .vp-home-text-image .content-image .vp-image {
+  border-color: rgb(255 255 255 / 0.12);
+  box-shadow: 0 18px 44px rgb(0 0 0 / 0.55);
+}
+
+@media (min-width: 960px) {
+  .vp-home-text-image .content-image {
+    flex: 0 1 52%;
+    min-width: 0;
+  }
+
+  .vp-home-text-image .content-text {
+    flex: 1 1 44%;
+    max-width: none !important;
+    min-width: 0;
+  }
+}

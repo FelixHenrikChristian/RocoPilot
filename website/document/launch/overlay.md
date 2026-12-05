@@ -25,6 +25,8 @@ description: 控制悬浮在游戏画面上的奇遇计数面板与灵动岛显�
 
 ![灵动岛展开态：常驻顶栏与三行动态操作信息](/screenshots/app/overlay-island-expanded.png)
 
+![灵动岛收起态：常驻顶栏显示运行状态、待确认异色徽章与魔力值](/screenshots/app/overlay-island-shiny-badge.png)
+
 ### 奇遇计数面板
 
 默认悬浮在游戏画面**右侧居中**，用于直观展示最近奇遇与累计奇遇次数，无需来回切换到「统计」页查看。

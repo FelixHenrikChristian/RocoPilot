@@ -24,7 +24,7 @@ config:
       - title: 自动战斗
         icon: lucide:zap
         details: 多套技能顺序与公共按键序列，自定义奇遇解除操作，支持血脉与精灵名单捕捉筛选。
-        link: /document/realtime/auto-battle/config.html
+        link: /document/realtime/auto-battle/
       - title: 奇遇计数
         icon: lucide:bar-chart-3
         details: 按 UID 和赛季统计奇遇，异色暂停保护并人工确认，支持新赛季暂存与归档。

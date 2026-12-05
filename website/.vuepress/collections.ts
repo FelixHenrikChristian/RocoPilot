@@ -30,6 +30,7 @@ const docCollection = defineCollection({
         { text: '奇遇计数', link: '/document/realtime/encounter.html' },
         {
           text: '自动战斗',
+          link: '/document/realtime/auto-battle/',
           collapsed: false,
           items: [
             { text: '战斗配置', link: '/document/realtime/auto-battle/config.html' },

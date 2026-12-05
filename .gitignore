@@ -286,8 +286,9 @@ FakesAssemblies/
 node_modules/
 
 # VitePress
-website/.vitepress/cache/
-website/.vitepress/dist/
+website/.vuepress/.cache/
+website/.vuepress/.temp/
+website/.vuepress/dist/
 
 # Visual Studio 6 build log
 *.plg

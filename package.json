@@ -2,12 +2,13 @@
   "name": "rocopilot",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "description": "RocoPilot 文档站点",
   "license": "GPL-3.0-only",
   "scripts": {
-    "docs:dev": "vitepress dev website",
-    "docs:build": "vitepress build website",
-    "docs:preview": "vitepress preview website"
+    "docs:dev": "vuepress dev website",
+    "docs:build": "vuepress build website",
+    "docs:clean-dev": "vuepress dev website --clean-cache"
   },
   "repository": {
     "type": "git",
@@ -18,6 +19,11 @@
   },
   "homepage": "https://felixhenrikchristian.github.io/RocoPilot/",
   "devDependencies": {
-    "vitepress": "^1.6.4"
+    "@vuepress/bundler-vite": "2.0.0-rc.32",
+    "@vuepress/plugin-slimsearch": "2.0.0-rc.139",
+    "sass-embedded": "^1.108.2",
+    "vue": "^3.5.0",
+    "vuepress": "2.0.0-rc.32",
+    "vuepress-theme-hope": "2.0.0-rc.111"
   }
 }

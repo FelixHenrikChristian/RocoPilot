@@ -41,13 +41,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build VitePress website
+      - name: Build VuePress website
         run: npm run docs:build
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
-          path: website/.vitepress/dist
+          path: website/.vuepress/dist
 
   deploy:
     name: Deploy website

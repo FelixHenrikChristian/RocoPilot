@@ -38,6 +38,8 @@ export default hopeTheme({
   },
 
   plugins: {
+    // 临时关闭：规避 VuePress 2.0.0-rc.32 的 ScrollRestoration 与 active-header-links 中文锚点联动导致的页面上下反复跳动；待上游修复后恢复
+    activeHeaderLinks: false,
     components: {
       components: ['Badge', 'VPCard']
     },

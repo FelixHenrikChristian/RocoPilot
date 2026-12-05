@@ -8,7 +8,8 @@
   "scripts": {
     "docs:dev": "vuepress dev website",
     "docs:build": "vuepress build website",
-    "docs:clean-dev": "vuepress dev website --clean-cache"
+    "docs:clean-dev": "vuepress dev website --clean-cache",
+    "docs:screenshots": "powershell -NoProfile -ExecutionPolicy Bypass -File website/scripts/capture-app-screenshots.ps1"
   },
   "repository": {
     "type": "git",

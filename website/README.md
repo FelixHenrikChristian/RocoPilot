@@ -72,34 +72,46 @@ config:
         icon: fluent-color:arrow-sync-24
         details: 启动自动检查新版本，可通过内置更新器或安装包快速升级应用。
         link: /document/guide/install.html
-  - type: image-text
-    title: 实时辅助与信息遮罩
-    description: 启动后不切出游戏即可掌握战斗进度、奇遇统计与异色保护提醒。
-    image: /screenshots/app/launch-overview.png
-    width: 540
-    list:
-      - title: 灵动岛与奇遇计数面板
-        description: 顶部动态展开三行操作状态与异色保护提示，右侧悬浮实时更新奇遇累计。
-      - title: 多套自动战斗配置
-        description: 自由编排技能顺序、公共按键序列、奇遇解除操作，以及血脉和精灵名单捕捉筛选。
-  - type: text-image
-    title: 多账号统计与云端同步
-    description: 按游戏 UID 和赛季分开记录，避免换号串账与赛季交替数据混乱。
-    image: /screenshots/app/statistics-overview.png
-    width: 540
-    list:
-      - title: 异色保护与人工确认
-        description: 识别到异色自动暂停操作并附带原图提醒，手动核对后再计入统计。
-      - title: Cloudflare R2 跨设备同步
-        description: 支持账号级冲突核对、数据导入导出与新赛季暂存归档。
-  - type: image-text
-    title: 每日清单串行执行
-    description: 勾选需要的每日项并拖动调整顺序，一键自动按序跑完。
-    image: /screenshots/app/daily-overview.png
-    width: 540
-    list:
-      - title: 覆盖全套日常流程
-        description: 串行完成邮件领取、花种挑战、传说精灵、体力合成、自动种菜、自动出售、晚风小憩与通行证奖励。
-      - title: 执行完自动汇总提醒
-        description: 可配合系统通知接收每日清单执行结果，出错时第一时间定位日志。
+  - type: HomeShowcase
+    items:
+      - badge: 实时陪伴
+        title: 实时辅助与信息遮罩
+        description: 启动后不切出游戏即可掌握战斗进度、奇遇统计与异色保护提醒。
+        image: /screenshots/app/launch-overview.png
+        link: /document/launch/overlay.html
+        linkText: 了解信息遮罩与实时辅助
+        highlights:
+          - icon: lucide:layers
+            title: 灵动岛与奇遇计数面板
+            description: 顶部动态展开三行操作状态与异色保护提示，右侧悬浮实时更新奇遇累计。
+          - icon: lucide:zap
+            title: 多套自动战斗配置
+            description: 自由编排技能顺序、公共按键序列、奇遇解除操作，以及血脉和精灵名单捕捉筛选。
+      - badge: 数据管理
+        title: 多账号统计与云端同步
+        description: 按游戏 UID 和赛季分开记录，避免换号串账与赛季交替数据混乱。
+        image: /screenshots/app/statistics-overview.png
+        reverse: true
+        link: /document/statistics/records.html
+        linkText: 查看统计记录与云同步
+        highlights:
+          - icon: lucide:sparkles
+            title: 异色保护与人工确认
+            description: 识别到异色自动暂停操作并附带原图提醒，手动核对后再计入统计。
+          - icon: lucide:cloud
+            title: Cloudflare R2 跨设备同步
+            description: 支持账号级冲突核对、数据导入导出与新赛季暂存归档。
+      - badge: 一键日常
+        title: 每日清单串行执行
+        description: 勾选需要的每日项并拖动调整顺序，一键自动按序跑完。
+        image: /screenshots/app/daily-overview.png
+        link: /document/daily/
+        linkText: 查看每日清单说明
+        highlights:
+          - icon: lucide:list-checks
+            title: 覆盖全套日常流程
+            description: 串行完成邮件领取、花种挑战、传说精灵、体力合成、自动种菜、自动出售、晚风小憩与通行证奖励。
+          - icon: lucide:bell
+            title: 执行完自动汇总提醒
+            description: 可配合系统通知接收每日清单执行结果，出错时第一时间定位日志。
 ---

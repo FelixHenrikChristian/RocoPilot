@@ -185,6 +185,31 @@ function Capture-WindowBitmap([IntPtr]$hwnd) {
 
     $cropped = $fullBmp.Clone((New-Object System.Drawing.Rectangle($cx, $cy, $cw, $ch)), $fullBmp.PixelFormat)
     $fullBmp.Dispose()
+
+    # Trim 1-2px pure-black DWM frame artifact that PrintWindow leaves on Win11 extended bounds
+    $w2 = $cropped.Width
+    $h2 = $cropped.Height
+    $midX = [int]($w2 / 2)
+    $midY = [int]($h2 / 2)
+    $isPureBlack = {
+        param($x, $y)
+        $px = $cropped.GetPixel($x, $y)
+        return ($px.R -eq 0 -and $px.G -eq 0 -and $px.B -eq 0)
+    }
+    $tl = 0; $tr = 0; $tt = 0; $tb = 0
+    if ($w2 -gt 120 -and $h2 -gt 120) {
+        while ($tl -lt 8 -and (& $isPureBlack $tl $midY) -and (& $isPureBlack $tl 60) -and (& $isPureBlack $tl ($h2 - 21))) { $tl++ }
+        while ($tr -lt 8 -and (& $isPureBlack ($w2 - 1 - $tr) $midY) -and (& $isPureBlack ($w2 - 1 - $tr) 60) -and (& $isPureBlack ($w2 - 1 - $tr) ($h2 - 21))) { $tr++ }
+        while ($tt -lt 8 -and (& $isPureBlack $midX $tt) -and (& $isPureBlack 60 $tt) -and (& $isPureBlack ($w2 - 61) $tt)) { $tt++ }
+        while ($tb -lt 8 -and (& $isPureBlack $midX ($h2 - 1 - $tb)) -and (& $isPureBlack 60 ($h2 - 1 - $tb)) -and (& $isPureBlack ($w2 - 61) ($h2 - 1 - $tb))) { $tb++ }
+    }
+    if ($tl -gt 0 -or $tr -gt 0 -or $tt -gt 0 -or $tb -gt 0) {
+        $cleanRect = New-Object System.Drawing.Rectangle($tl, $tt, ($w2 - $tl - $tr), ($h2 - $tt - $tb))
+        $trimmed = $cropped.Clone($cleanRect, $cropped.PixelFormat)
+        $cropped.Dispose()
+        return $trimmed
+    }
+
     return $cropped
 }
 

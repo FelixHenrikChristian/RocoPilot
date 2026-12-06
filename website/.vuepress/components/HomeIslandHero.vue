@@ -304,7 +304,7 @@ const fireflies = [
 
 [data-theme="dark"] .rp-island-hero .vp-button.brand:hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 22px rgb(106 205 218 / 0.24);
+  box-shadow: 0 8px 22px var(--vp-c-brand-soft);
 }
 
 @media (min-width: 640px) {

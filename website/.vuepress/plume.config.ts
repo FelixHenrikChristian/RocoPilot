@@ -12,6 +12,13 @@ export default defineThemeConfig({
     { icon: 'github', link: 'https://github.com/FelixHenrikChristian/RocoPilot' },
   ],
 
+  linkPreview: {
+    selector: '.vp-doc a[href]:not(.vp-link-card a)',
+    showTags: false,
+    showUpdatedTime: false,
+    exclude: ['/download/**'],
+  },
+
   readerBrandText: '主题色',
 
   readerPreferences: {

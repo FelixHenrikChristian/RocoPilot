@@ -44,6 +44,22 @@ html[data-theme="dark"] .vp-layout button.vp-sign-down:hover {
   border-bottom: 1px solid var(--vp-c-divider);
 }
 
+/* 3.6 文档内 <kbd> 实体键帽样式（适配浅色与深色模式） */
+.vp-doc kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  margin: 0 2px;
+  font-size: 0.85em;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--vp-c-text-1);
+  vertical-align: 1px;
+  background-color: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-border);
+  border-radius: 5px;
+  box-shadow: inset 0 -1px 0 var(--vp-c-divider);
+}
+
 /* 4. 可选「暖金」主题色专属校准与联动光效（仅选中暖金时生效，不影响默认主题） */
 html[data-theme="dark"][data-reader-brand^="amber"] {
   --vp-c-brand-1: #ebb05b;

@@ -21,7 +21,7 @@ description: 在普通战斗中自动按配置顺序执行技能，自定义奇�
 
 | 选项 | 解除奇遇后的行为 |
 | --- | --- |
-| **回能**（默认） | 持续按 `X` 回能，直到退出战斗 |
+| **回能**（默认） | 持续按 <kbd>X</kbd> 回能，直到退出战斗 |
 | **无操作** | 立即停止按键，等待手动操作 |
 | **战技** | 奇遇解除前后均按普通战斗释放顺序继续出招 |
 | **捕捉** | 符合 [捕捉筛选](./capture-filter.md) 条件的精灵触发捕捉，其余继续按普通战斗配置释放战技 |
@@ -34,8 +34,20 @@ description: 在普通战斗中自动按配置顺序执行技能，自定义奇�
 
 点击卡片中的 **战斗配置 → 配置**，可在统一窗口中细化出招与捕捉规则：
 
-- **[战斗配置](./config.md)**：分别管理普通战斗、花种战斗与传说精灵的多套命名配置、技能释放顺序、「跳过」步骤与公共执行序列。
-- **[捕捉筛选](./capture-filter.md)**：当「奇遇解除操作」设为 **捕捉** 时，按血脉类型与精灵进化链黑白名单精准控制自动捕捉目标。
+<CardGrid>
+  <LinkCard
+    title="战斗配置"
+    icon="lucide:sliders-horizontal"
+    href="/document/realtime/auto-battle/config.html"
+    description="管理普通战斗、花种战斗与传说精灵的多套命名配置、技能顺序、「跳过」步骤与公共执行序列。"
+  />
+  <LinkCard
+    title="捕捉筛选"
+    icon="lucide:filter"
+    href="/document/realtime/auto-battle/capture-filter.html"
+    description="将奇遇解除操作设为「捕捉」后，按血脉类型与精灵进化链黑白名单精准控制自动捕捉目标。"
+  />
+</CardGrid>
 
 ::: info 使用建议
 - 可在 [热键绑定](../../tools/hotkeys.md) 中为「自动战斗」绑定游戏前台快捷键，随时一键启停。

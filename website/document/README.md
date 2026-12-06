@@ -36,3 +36,32 @@ description: 了解 RocoPilot 的定位、核心能力、页面结构与使用�
 - **保持窗口可见与前台**：自动操作依赖驱动级前台输入，切出游戏窗口会自动暂停等待；不支持最小化后台挂机。
 - **开源免责声明**：本项目遵循 GPL-3.0 协议开源，仅供个人学习与交流使用。请遵守游戏规则与平台条款，使用风险自负。
 :::
+
+## 下一步阅读
+
+<CardGrid>
+  <LinkCard
+    title="安装指南"
+    icon="lucide:download"
+    href="/document/guide/install.html"
+    description="下载安装包、核对普通权限与分辨率要求，完成首次安装。"
+  />
+  <LinkCard
+    title="驱动配置"
+    icon="lucide:cpu"
+    href="/document/guide/driver.html"
+    description="自动或手动安装 Interception 驱动，启用自动战斗与日常任务。"
+  />
+  <LinkCard
+    title="启动任务"
+    icon="lucide:play"
+    href="/document/launch/task.html"
+    description="建立运行会话、切换截图方式，并检查游戏画面识别区域。"
+  />
+  <LinkCard
+    title="常见问题"
+    icon="lucide:circle-help"
+    href="/document/reference/faq.html"
+    description="按现象快速排查权限、识别、自动战斗、统计与同步问题。"
+  />
+</CardGrid>

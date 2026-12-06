@@ -20,9 +20,13 @@ description: 控制悬浮在游戏画面上的奇遇计数面板与灵动岛显�
   3. **第三行**：对象与结果（如「奇异血脉」「友爱星飞 · 成功 2/6」）。
 - **重要提醒**：需要核对 UID 时提示前往统计页确认账号；识别到异色时显示保护提示并暂停本场自动操作。
 
+::: flex center center gap="20" wrap
+
 ![灵动岛展开态：常驻顶栏与三行动态操作信息](/screenshots/app/overlay-island-expanded.png)
 
 ![灵动岛收起态：常驻顶栏显示运行状态、待确认异色徽章与魔力值](/screenshots/app/overlay-island-shiny-badge.png)
+
+:::
 
 ### 奇遇计数面板
 

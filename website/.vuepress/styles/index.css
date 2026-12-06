@@ -60,6 +60,35 @@ html[data-theme="dark"] .vp-layout button.vp-sign-down:hover {
   box-shadow: inset 0 -1px 0 var(--vp-c-divider);
 }
 
+/* 3.7 文档正文截图统一圆角与细边框（与首页展示视窗风格保持一致） */
+.vp-doc p > img,
+.vp-doc .vp-flex img {
+  border-radius: 10px;
+  border: 1px solid var(--vp-c-divider);
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.18);
+}
+
+[data-theme="dark"] .vp-doc p > img,
+[data-theme="dark"] .vp-doc .vp-flex img {
+  border-color: rgb(255 255 255 / 0.11);
+  box-shadow: 0 12px 32px -10px rgb(0 0 0 / 0.50);
+}
+
+.vp-doc .vp-flex {
+  margin: 18px 0;
+}
+
+.vp-doc .vp-flex p {
+  flex: 0 1 calc(50% - 10px);
+  min-width: 240px;
+  margin: 0;
+}
+
+.vp-doc .vp-flex img {
+  display: block;
+  max-width: 100%;
+}
+
 /* 4. 可选「暖金」主题色专属校准与联动光效（仅选中暖金时生效，不影响默认主题） */
 html[data-theme="dark"][data-reader-brand^="amber"] {
   --vp-c-brand-1: #ebb05b;

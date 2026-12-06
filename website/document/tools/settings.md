@@ -25,8 +25,8 @@ RocoPilot 的本地数据与文件分别存放在 **用户数据目录** 和 **�
 ```file-tree title="用户数据目录（%LOCALAPPDATA%\RocoPilot）"
 %LOCALAPPDATA%/RocoPilot/
 ├── logs/                           # 运行与调试日志（设置 → 日志目录）
-│   ├── app-YYYY-MM-DD.log          # 常规运行日志（按天滚动，最多保留 14 个）
-│   └── debug-YYYY-MM-DD.log        # 调试与识别回放（单文件 20 MB，最多 10 个 / 7 天）
+│   ├── app-YYYY-MM-DD.log          # 常规运行日志（按天归档，自动清理旧文件）
+│   └── debug-YYYY-MM-DD.log        # 详细调试与排查日志（按天归档，自动清理旧文件）
 └── Screenshots/
     ├── Shiny/                      # 实时异色提醒原图（开启通知时保存，不自动清理）
     └── Notifications/              # 出错 / 挑战完成通知缩略图（保留最近 20 张）

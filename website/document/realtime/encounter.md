@@ -46,9 +46,13 @@ description: 按游戏账号和赛季自动累计奇遇次数、触发异色保�
 
 :::
 
+::: flex center center gap="20" wrap
+
 ![灵动岛异色保护提示：识别到异色后自动暂停本场操作](/screenshots/app/overlay-island-shiny-protection.png)
 
 ![灵动岛待确认异色徽章：核对入账前常驻显示异色数量提醒](/screenshots/app/overlay-island-shiny-badge.png)
+
+:::
 
 ## 精灵图鉴与同步
 

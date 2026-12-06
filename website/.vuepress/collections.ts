@@ -8,6 +8,7 @@ const docCollection = defineCollection({
   sidebar: [
     {
       text: '快速上手',
+      icon: 'lucide:rocket',
       collapsed: false,
       items: [
         { text: '项目介绍', link: '/document/' },
@@ -17,6 +18,7 @@ const docCollection = defineCollection({
     },
     {
       text: '启动控制',
+      icon: 'lucide:play',
       collapsed: false,
       items: [
         { text: '启动任务', link: '/document/launch/task.html' },
@@ -25,6 +27,7 @@ const docCollection = defineCollection({
     },
     {
       text: '实时任务',
+      icon: 'lucide:activity',
       collapsed: false,
       items: [
         { text: '奇遇计数', link: '/document/realtime/encounter.html' },
@@ -41,6 +44,7 @@ const docCollection = defineCollection({
     },
     {
       text: '独立任务',
+      icon: 'lucide:swords',
       collapsed: false,
       items: [
         { text: '花种挑战', link: '/document/tasks/flower-seed.html' },
@@ -49,6 +53,7 @@ const docCollection = defineCollection({
     },
     {
       text: '每日清单',
+      icon: 'lucide:list-checks',
       collapsed: false,
       items: [
         { text: '清单说明', link: '/document/daily/' },
@@ -64,6 +69,7 @@ const docCollection = defineCollection({
     },
     {
       text: '统计管理',
+      icon: 'lucide:bar-chart-3',
       collapsed: false,
       items: [
         { text: '账号记录', link: '/document/statistics/records.html' },
@@ -73,6 +79,7 @@ const docCollection = defineCollection({
     },
     {
       text: '辅助功能',
+      icon: 'lucide:wrench',
       collapsed: false,
       items: [
         { text: '热键绑定', link: '/document/tools/hotkeys.html' },
@@ -83,6 +90,7 @@ const docCollection = defineCollection({
     },
     {
       text: '帮助参考',
+      icon: 'lucide:circle-help',
       collapsed: false,
       items: [
         { text: '常见问题', link: '/document/reference/faq.html' },

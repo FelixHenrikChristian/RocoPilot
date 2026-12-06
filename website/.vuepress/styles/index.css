@@ -1,37 +1,42 @@
-/* 仅作用于首页视觉展示的轻量美化，不改动 Plume 文档页默认设计 */
+/* 仅作用于首页视觉与深色暖光细节的克制美化，不改动 Plume 文档页默认设计 */
 
-.vp-home-doc-hero .image-bg {
-  background-image: radial-gradient(
-    circle,
-    rgb(66 200 232 / 0.34) 0%,
-    rgb(245 184 85 / 0.22) 48%,
-    transparent 74%
-  );
-  filter: blur(42px);
+/* 1. 首页底部向下引导箭头：提高选择器权重覆盖 Plume scoped 样式，浅色清晰可见、深色点缀柔和暖金 */
+html:not([data-theme="dark"]) .vp-layout button.vp-sign-down {
+  color: var(--vp-c-text-2);
+  transition: color 0.25s ease;
 }
 
-@media (min-width: 960px) {
-  .vp-home-doc-hero .image-container {
-    transform: none !important;
-  }
-
-  .vp-home-doc-hero .image-src {
-    max-width: min(320px, 92%) !important;
-    max-height: 320px !important;
-  }
+html:not([data-theme="dark"]) .vp-layout button.vp-sign-down:hover {
+  color: var(--vp-c-text-1);
 }
 
-@media (min-width: 1200px) {
-  .vp-home-doc-hero .image-src {
-    max-width: 350px !important;
-    max-height: 350px !important;
-  }
+html[data-theme="dark"] .vp-layout button.vp-sign-down {
+  color: rgb(255 224 176 / 0.62);
+  transition: color 0.25s ease;
 }
 
+html[data-theme="dark"] .vp-layout button.vp-sign-down:hover {
+  color: rgb(255 230 186 / 0.96);
+}
+
+/* 2. 特性卡片区：放大彩色图标 + 深色模式细腻暖光悬停 */
 .vp-home-feature .icon {
   font-size: 28px;
 }
 
+[data-theme="dark"] .vp-home-feature {
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+[data-theme="dark"] .vp-home-feature.link:hover {
+  transform: translateY(-2px);
+  border-color: rgb(255 198 118 / 0.42);
+  box-shadow:
+    0 12px 30px rgb(0 0 0 / 0.42),
+    0 0 22px rgb(255 170 68 / 0.08);
+}
+
+/* 3. 底部交替图文展示区：截图圆角、描边、投影与 52/44 弹性比例 */
 .vp-home-text-image .content-image {
   display: flex;
   justify-content: center;
@@ -48,7 +53,9 @@
 
 [data-theme="dark"] .vp-home-text-image .content-image .vp-image {
   border-color: rgb(255 255 255 / 0.12);
-  box-shadow: 0 18px 44px rgb(0 0 0 / 0.55);
+  box-shadow:
+    0 18px 44px rgb(0 0 0 / 0.55),
+    0 0 24px rgb(255 178 86 / 0.05);
 }
 
 @media (min-width: 960px) {

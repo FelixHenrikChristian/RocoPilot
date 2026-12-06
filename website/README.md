@@ -1,15 +1,18 @@
 ---
 pageLayout: home
 title: 首页
+signDown: true
 config:
-  - type: doc-hero
+  - type: HomeIslandHero
+    full: true
     hero:
       name: RocoPilot
       text: 《洛克王国：世界》
       tagline: 桌面辅助工具，支持自动战斗、奇遇与异色统计、花种传说挑战与每日清单。
       image:
-        src: /hero-mascot.png
-        alt: RocoPilot
+        light: /hero-island-light.png
+        dark: /hero-island-dark.png
+        alt: RocoPilot 浮空童话岛
       actions:
         - theme: brand
           text: 下载安装

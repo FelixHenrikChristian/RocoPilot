@@ -37,6 +37,13 @@ html[data-theme="dark"] .vp-layout button.vp-sign-down:hover {
   background-color: transparent !important;
 }
 
+/* 3.5 文档页关闭字数与阅读时间后，收紧标题到正文的间距并保留清爽底部分隔线 */
+.vp-doc-title .page-title.padding {
+  padding-bottom: 1rem;
+  margin-bottom: 1.75rem;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
 /* 4. 可选「暖金」主题色专属校准与联动光效（仅选中暖金时生效，不影响默认主题） */
 html[data-theme="dark"][data-reader-brand^="amber"] {
   --vp-c-brand-1: #ebb05b;

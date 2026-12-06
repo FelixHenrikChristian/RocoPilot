@@ -1,6 +1,6 @@
 ---
 title: 应用设置
-description: 切换应用主题、打开日志与截图目录、检查版本更新以及恢复默认设置。
+description: 切换应用主题、查看关键文件目录结构、检查版本更新以及恢复默认设置。
 ---
 
 在左侧导航底部的 **设置** 页中，可以管理应用外观、常用文件目录、版本更新与重置操作。
@@ -17,6 +17,27 @@ description: 切换应用主题、打开日志与截图目录、检查版本更�
 | **文件目录 → 日志目录** | 在资源管理器中打开 `%LOCALAPPDATA%\RocoPilot\logs` |
 | **文件目录 → 截图目录** | 在资源管理器中打开 RocoPilot 安装目录下的 `Screenshots` 文件夹（热键手动截图保存位置） |
 | **关于 → 检查更新** | 手动检查是否有新版本（应用启动时也会自动检查）；底部附带软件作者、GitHub 开源仓库、项目 README 与 Issue 反馈链接 |
+
+## 关键文件目录
+
+RocoPilot 的本地数据与文件分别存放在 **用户数据目录** 和 **应用安装目录** 两处：
+
+```file-tree title="用户数据目录（%LOCALAPPDATA%\RocoPilot）"
+%LOCALAPPDATA%/RocoPilot/
+├── logs/                           # 运行与调试日志（设置 → 日志目录）
+│   ├── app-YYYY-MM-DD.log          # 常规运行日志（按天滚动，最多保留 14 个）
+│   └── debug-YYYY-MM-DD.log        # 调试与识别回放（单文件 20 MB，最多 10 个 / 7 天）
+└── Screenshots/
+    ├── Shiny/                      # 实时异色提醒原图（开启通知时保存，不自动清理）
+    └── Notifications/              # 出错 / 挑战完成通知缩略图（保留最近 20 张）
+```
+
+```file-tree title="应用安装目录"
+RocoPilot/
+├── RocoPilot.exe                   # 主程序
+├── RocoPilot.update.exe            # 应用内更新失败时的手动更新器
+└── Screenshots/                    # 热键手动截图 PNG（设置 → 截图目录，不自动清理）
+```
 
 ## 恢复设置
 

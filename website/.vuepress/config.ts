@@ -28,5 +28,10 @@ export default defineUserConfig({
     docsBranch: 'master',
     docsDir: 'website',
     autoFrontmatter: false,
+    readingTime: false,
+    markdown: {
+      collapse: true,
+      annotation: true,
+    },
   }),
 })

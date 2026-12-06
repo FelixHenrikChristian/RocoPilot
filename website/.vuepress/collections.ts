@@ -86,7 +86,6 @@ const docCollection = defineCollection({
       collapsed: false,
       items: [
         { text: '常见问题', link: '/document/reference/faq.html' },
-        { text: '名词解释', link: '/document/reference/glossary.html' },
       ],
     },
   ],

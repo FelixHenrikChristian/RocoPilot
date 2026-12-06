@@ -7,53 +7,90 @@
     <Grid x:Name="OverlayRoot" Background="Transparent"
           PointerMoved="OverlayRoot_PointerMoved" PointerPressed="OverlayRoot_PointerPressed"
           PointerReleased="OverlayRoot_PointerReleased">
-        <Border x:Name="InfoPanel" Padding="14" Background="#EB202026" BorderBrush="#28FFFFFF"
-                BorderThickness="1" CornerRadius="{StaticResource OverlayCornerRadius}">
-            <Grid RowSpacing="10">
+        <Border x:Name="InfoPanel" Padding="14" BorderThickness="1"
+                CornerRadius="{StaticResource OverlayCornerRadius}">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                    <GradientStop Offset="0" Color="#EE1D1E24" />
+                    <GradientStop Offset="1" Color="#E615161B" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.BorderBrush>
+                <LinearGradientBrush x:Name="InfoPanelBorderBrush" StartPoint="0.5,0" EndPoint="0.5,1">
+                    <GradientStop Offset="0" Color="#52F4C67D" />
+                    <GradientStop Offset="0.32" Color="#1FFFFFFF" />
+                    <GradientStop Offset="1" Color="#16FFFFFF" />
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Grid RowSpacing="8">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid ColumnSpacing="8">
+                <Grid ColumnSpacing="8" Padding="6,0,8,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="最近奇遇" FontSize="11" Foreground="#9B9BAA" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" Text="奇遇次数" FontSize="11" Foreground="#9B9BAA" VerticalAlignment="Center" />
                 </Grid>
-                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled"
+                <Border Grid.Row="1" Height="1" Background="#16FFFFFF" />
+                <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled"
                               VerticalScrollBarVisibility="Hidden" VerticalScrollMode="Auto">
-                    <StackPanel x:Name="CounterList" Spacing="7" />
+                    <StackPanel x:Name="CounterList" Spacing="5" />
                 </ScrollViewer>
-                <TextBlock x:Name="RecentRecordTimeText" Grid.Row="2" HorizontalAlignment="Right"
-                           FontSize="10" Foreground="#878391" Visibility="Collapsed" />
+                <TextBlock x:Name="RecentRecordTimeText" Grid.Row="3" HorizontalAlignment="Right"
+                           FontSize="10" Foreground="#878391" Typography.NumeralAlignment="Tabular"
+                           Visibility="Collapsed" />
             </Grid>
         </Border>
-        <Border x:Name="IslandPanel" Background="#F018181E" BorderBrush="#30FFFFFF" BorderThickness="1"
+        <Border x:Name="IslandPanel" BorderThickness="1"
                 CornerRadius="23" Visibility="Collapsed">
-            <Grid Padding="16,11" RowSpacing="12">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                    <GradientStop Offset="0" Color="#F217181E" />
+                    <GradientStop Offset="1" Color="#EC101116" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.BorderBrush>
+                <LinearGradientBrush x:Name="IslandPanelBorderBrush" StartPoint="0.5,0" EndPoint="0.5,1">
+                    <GradientStop Offset="0" Color="#5AF4C67D" />
+                    <GradientStop Offset="0.32" Color="#24FFFFFF" />
+                    <GradientStop Offset="1" Color="#18FFFFFF" />
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Grid Padding="14,11,16,11" RowSpacing="12">
                 <Grid.RowDefinitions><RowDefinition Height="22" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                <Grid ColumnSpacing="9">
+                <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <Border x:Name="IslandStatusDot" Width="6" Height="6" Background="#34D399" CornerRadius="3" VerticalAlignment="Center" />
+                    <Grid Width="12" Height="12" VerticalAlignment="Center">
+                        <Ellipse x:Name="IslandStatusDotHalo" Width="12" Height="12" Fill="#5934D399" Opacity="0" />
+                        <Ellipse x:Name="IslandStatusDot" Width="7" Height="7" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="#34D399" />
+                    </Grid>
                     <TextBlock x:Name="IslandStatusText" Grid.Column="1" Text="状态待识别" FontSize="13" FontWeight="SemiBold"
                                Foreground="#F5F3F7" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1" />
                     <Border x:Name="IslandPendingShinyBadge" Grid.Column="2" Padding="7,2" CornerRadius="8"
-                            Background="#20FBBF24" VerticalAlignment="Center" Visibility="Collapsed">
-                        <TextBlock x:Name="IslandPendingShinyText" FontSize="10" FontWeight="SemiBold" Foreground="#FBBF24" />
+                            Background="#20FBBF24" BorderBrush="#40FBBF24" BorderThickness="1"
+                            VerticalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock x:Name="IslandPendingShinyText" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="#FBBF24" Typography.NumeralAlignment="Tabular" />
                     </Border>
-                    <Grid Grid.Column="3" ColumnSpacing="7" VerticalAlignment="Center" ToolTipService.ToolTip="魔力值">
+                    <Grid Grid.Column="3" ColumnSpacing="6" VerticalAlignment="Center" ToolTipService.ToolTip="魔力值">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="14" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                         <Viewbox Width="14" Height="14" VerticalAlignment="Center">
-                            <Path Width="24" Height="24" Fill="#DEA6EA"
+                            <Path x:Name="IslandMagicHeartPath" Width="24" Height="24" Fill="#F4C67D"
                                   Data="M12,21 L3.6,12.6 C-1.8,7.2 6.6,-1.2 12,4.2 C17.4,-1.2 25.8,7.2 20.4,12.6 Z" />
                         </Viewbox>
                         <TextBlock x:Name="IslandMagicText" Grid.Column="1" Text="-- / 6" FontSize="12" FontWeight="SemiBold"
-                                   Foreground="#DEA6EA" VerticalAlignment="Center" />
+                                   Foreground="#F4C67D" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                     </Grid>
                 </Grid>
                 <Grid x:Name="IslandDetails" Grid.Row="1" ColumnSpacing="12" Visibility="Collapsed" Opacity="0">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <Border x:Name="IslandAvatar" Width="42" Height="42" CornerRadius="{StaticResource OverlayCornerRadius}" Background="#18DEA6EA" VerticalAlignment="Center" />
+                    <Border x:Name="IslandAvatar" Width="42" Height="42" CornerRadius="{StaticResource OverlayCornerRadius}"
+                            Background="#22EBB05B" BorderBrush="#42EBB05B" BorderThickness="1" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                         <TextBlock x:Name="IslandCategoryText" FontSize="10" Foreground="#9B9BAA" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="IslandTitleText" FontSize="15" FontWeight="SemiBold" Foreground="#F5F3F7" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis" />

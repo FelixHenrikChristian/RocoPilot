@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.Storage.Pickers;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -243,6 +244,40 @@ public sealed partial class StatisticsPage : Page
                 AccountSelectorFlyout.Hide();
             });
         }
+    }
+
+    private void StatisticsRow_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if (FindRowHoverHighlight(sender) is { } highlight)
+        {
+            highlight.Opacity = 1;
+        }
+    }
+
+    private void StatisticsRow_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if (FindRowHoverHighlight(sender) is { } highlight)
+        {
+            highlight.Opacity = 0;
+        }
+    }
+
+    private static UIElement? FindRowHoverHighlight(object sender)
+    {
+        if (sender is not Panel panel)
+        {
+            return null;
+        }
+
+        foreach (var child in panel.Children)
+        {
+            if (child is FrameworkElement { Tag: "HoverHighlight" })
+            {
+                return child;
+            }
+        }
+
+        return null;
     }
 
     private async void PollutionCountItem_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
@@ -743,14 +778,16 @@ public sealed partial class StatisticsPage : Page
             TextTrimming = TextTrimming.CharacterEllipsis,
             TextWrapping = TextWrapping.NoWrap
         });
-        textPanel.Children.Add(new TextBlock
+        var valueBlock = new TextBlock
         {
             Text = value,
             FontSize = 13,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             TextTrimming = TextTrimming.CharacterEllipsis,
             TextWrapping = TextWrapping.NoWrap
-        });
+        };
+        Typography.SetNumeralAlignment(valueBlock, FontNumeralAlignment.Tabular);
+        textPanel.Children.Add(valueBlock);
         Grid.SetColumn(textPanel, 1);
         grid.Children.Add(textPanel);
         tile.Child = grid;

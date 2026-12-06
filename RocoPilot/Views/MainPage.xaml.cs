@@ -1,10 +1,15 @@
+using System.ComponentModel;
+
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 
 using RocoPilot.Contracts.Services;
 using RocoPilot.Helpers;
 using RocoPilot.ViewModels;
+
+using Windows.UI;
 
 namespace RocoPilot.Views;
 
@@ -13,6 +18,10 @@ public sealed partial class MainPage : Page
     private const double CoverAspectRatio = 5.0 / 2.0;
     private static readonly Uri LightCoverUri = new("ms-appx:///Assets/LaunchPageCover.png");
     private static readonly Uri DarkCoverUri = new("ms-appx:///Assets/LaunchPageCoverDark.png");
+    private static readonly Color IdleStatusDotColor = Color.FromArgb(0xFF, 0x9C, 0xA3, 0xAF);
+    private static readonly Color RunningStatusDotColor = Color.FromArgb(0xFF, 0x34, 0xD3, 0x99);
+    private static readonly Color IdleStatusBorderColor = Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF);
+    private static readonly Color RunningStatusBorderColor = Color.FromArgb(0x4D, 0x34, 0xD3, 0x99);
     private readonly IInterceptionDriverService _interceptionDriverService;
     private readonly IThemeSelectorService _themeSelectorService;
     private KeyboardInputMethodOption? _confirmedKeyboardInputMethod;
@@ -50,7 +59,10 @@ public sealed partial class MainPage : Page
     {
         ActualThemeChanged -= OnActualThemeChanged;
         ActualThemeChanged += OnActualThemeChanged;
+        ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         ApplyCoverImage(ReleaseNotesHtmlHelper.ResolveIsDarkTheme(this));
+        UpdateRealtimeStatusIndicator(ViewModel.IsRealtimeCaptureRunning);
 
         if (_isRuntimeSettingsLoaded)
         {
@@ -61,11 +73,29 @@ public sealed partial class MainPage : Page
         await ViewModel.LoadRuntimeTaskSettingsAsync();
         _confirmedKeyboardInputMethod = ViewModel.SelectedKeyboardInputMethod;
         _isKeyboardInputMethodSelectionReady = true;
+        UpdateRealtimeStatusIndicator(ViewModel.IsRealtimeCaptureRunning);
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         ActualThemeChanged -= OnActualThemeChanged;
+        ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        UiMotionHelper.SetBreathing(RealtimeStatusDotHalo, isActive: false);
+    }
+
+    private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MainViewModel.IsRealtimeCaptureRunning) or null)
+        {
+            UpdateRealtimeStatusIndicator(ViewModel.IsRealtimeCaptureRunning);
+        }
+    }
+
+    private void UpdateRealtimeStatusIndicator(bool isRunning)
+    {
+        RealtimeStatusDotCore.Fill = new SolidColorBrush(isRunning ? RunningStatusDotColor : IdleStatusDotColor);
+        RealtimeStatusPill.BorderBrush = new SolidColorBrush(isRunning ? RunningStatusBorderColor : IdleStatusBorderColor);
+        UiMotionHelper.SetBreathing(RealtimeStatusDotHalo, isActive: isRunning);
     }
 
     private void OnActualThemeChanged(FrameworkElement sender, object args)

@@ -18,41 +18,59 @@
         </Style>
 
         <DataTemplate x:Key="PollutionCountRowTemplate">
-            <Border
-                Margin="0,0,0,4"
-                Padding="4"
-                Background="{ThemeResource ControlFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="{StaticResource ControlCornerRadius}"
+            <Grid
+                Margin="0,0,0,6"
+                helpers:UiMotionHelper.EnablePressScale="True"
                 DoubleTapped="PollutionCountItem_DoubleTapped"
+                PointerEntered="StatisticsRow_PointerEntered"
+                PointerExited="StatisticsRow_PointerExited"
                 RightTapped="PollutionCountItem_RightTapped">
+                <Border
+                    Background="{ThemeResource ControlFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8" />
+                <Border
+                    Tag="HoverHighlight"
+                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                    BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    IsHitTestVisible="False"
+                    Opacity="0">
+                    <Border.OpacityTransition>
+                        <ScalarTransition Duration="0:0:0.14" />
+                    </Border.OpacityTransition>
+                </Border>
                 <Grid
-                    MinHeight="28"
+                    MinHeight="38"
+                    Padding="8,6"
                     Background="Transparent"
-                    ColumnSpacing="8">
+                    ColumnSpacing="10">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="28" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <Border
-                        Width="24"
-                        Height="24"
+                        Width="28"
+                        Height="28"
                         VerticalAlignment="Center"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="{StaticResource ControlCornerRadius}">
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6">
                         <Grid>
                             <Image
-                                Margin="1"
+                                Margin="2"
                                 Source="{Binding Avatar}"
                                 Stretch="Uniform"
                                 Visibility="{Binding AvatarVisibility}" />
                             <FontIcon
                                 FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                FontSize="12"
-                                Foreground="{ThemeResource AccentFillColorDefaultBrush}"
+                                FontSize="13"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                 Glyph="&#xE77B;"
                                 Visibility="{Binding AvatarFallbackVisibility}" />
                         </Grid>
@@ -61,21 +79,21 @@
                     <StackPanel
                         Grid.Column="1"
                         VerticalAlignment="Center"
-                        Spacing="3">
+                        Spacing="5">
                         <TextBlock
-                            FontSize="12"
+                            FontSize="12.5"
                             FontWeight="SemiBold"
                             Text="{Binding Name}"
                             TextTrimming="CharacterEllipsis"
                             TextWrapping="NoWrap" />
-                        <Grid Height="4">
+                        <Grid Height="5">
                             <Border
                                 Background="{ThemeResource ControlStrongFillColorDefaultBrush}"
-                                CornerRadius="2"
-                                Opacity="0.22" />
+                                CornerRadius="2.5"
+                                Opacity="0.16" />
                             <Border
-                                Background="{ThemeResource AccentFillColorDefaultBrush}"
-                                CornerRadius="2"
+                                Background="{ThemeResource BrandProgressBarGradientBrush}"
+                                CornerRadius="2.5"
                                 RenderTransformOrigin="0,0.5">
                                 <Border.RenderTransform>
                                     <ScaleTransform ScaleX="{Binding ProgressRatio}" />
@@ -86,59 +104,80 @@
 
                     <Border
                         Grid.Column="2"
-                        MinWidth="34"
-                        Height="22"
-                        Padding="8,0"
+                        MinWidth="38"
+                        Height="24"
+                        Padding="9,0"
                         VerticalAlignment="Center"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="11">
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12">
                         <TextBlock
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             FontSize="12"
                             FontWeight="SemiBold"
-                            Text="{Binding Count}" />
+                            Text="{Binding Count}"
+                            Typography.NumeralAlignment="Tabular" />
                     </Border>
                 </Grid>
-            </Border>
+            </Grid>
         </DataTemplate>
 
         <DataTemplate x:Key="ShinyCountRowTemplate">
-            <Border
-                Margin="0,0,0,4"
-                Padding="4"
-                Background="{ThemeResource ControlFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="{StaticResource ControlCornerRadius}"
+            <Grid
+                Margin="0,0,0,6"
+                helpers:UiMotionHelper.EnablePressScale="True"
                 DoubleTapped="ShinyCountItem_DoubleTapped"
+                PointerEntered="StatisticsRow_PointerEntered"
+                PointerExited="StatisticsRow_PointerExited"
                 RightTapped="ShinyCountItem_RightTapped">
+                <Border
+                    Background="{ThemeResource ControlFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8" />
+                <Border
+                    Tag="HoverHighlight"
+                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                    BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    IsHitTestVisible="False"
+                    Opacity="0">
+                    <Border.OpacityTransition>
+                        <ScalarTransition Duration="0:0:0.14" />
+                    </Border.OpacityTransition>
+                </Border>
                 <Grid
-                    MinHeight="28"
+                    MinHeight="34"
+                    Padding="8,6"
                     Background="Transparent"
-                    ColumnSpacing="8">
+                    ColumnSpacing="10">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="28" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <Border
-                        Width="24"
-                        Height="24"
+                        Width="28"
+                        Height="28"
                         VerticalAlignment="Center"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="{StaticResource ControlCornerRadius}">
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6">
                         <Grid>
                             <Image
-                                Margin="1"
+                                Margin="2"
                                 Source="{Binding Avatar}"
                                 Stretch="Uniform"
                                 Visibility="{Binding AvatarVisibility}" />
                             <FontIcon
                                 FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                FontSize="12"
-                                Foreground="{ThemeResource AccentFillColorDefaultBrush}"
+                                FontSize="13"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                 Glyph="&#xE77B;"
                                 Visibility="{Binding AvatarFallbackVisibility}" />
                         </Grid>
@@ -147,7 +186,7 @@
                     <TextBlock
                         Grid.Column="1"
                         VerticalAlignment="Center"
-                        FontSize="12"
+                        FontSize="12.5"
                         FontWeight="SemiBold"
                         Text="{Binding Name}"
                         TextTrimming="CharacterEllipsis"
@@ -155,21 +194,24 @@
 
                     <Border
                         Grid.Column="2"
-                        MinWidth="34"
-                        Height="22"
-                        Padding="8,0"
+                        MinWidth="38"
+                        Height="24"
+                        Padding="9,0"
                         VerticalAlignment="Center"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="11">
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12">
                         <TextBlock
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             FontSize="12"
                             FontWeight="SemiBold"
-                            Text="{Binding Count}" />
+                            Text="{Binding Count}"
+                            Typography.NumeralAlignment="Tabular" />
                     </Border>
                 </Grid>
-            </Border>
+            </Grid>
         </DataTemplate>
 
         <DataTemplate x:Key="ShinyCaptureDetailTemplate">
@@ -294,7 +336,8 @@
                                     FontSize="12"
                                     FontWeight="SemiBold"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="{Binding PositionDisplay}" />
+                                    Text="{Binding PositionDisplay}"
+                                    Typography.NumeralAlignment="Tabular" />
                             </Border>
                         </Grid>
                     </Border>
@@ -340,7 +383,8 @@
                                         FontWeight="SemiBold"
                                         Text="{Binding EncounterCountDisplay}"
                                         TextTrimming="CharacterEllipsis"
-                                        TextWrapping="NoWrap" />
+                                        TextWrapping="NoWrap"
+                                        Typography.NumeralAlignment="Tabular" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -381,13 +425,15 @@
                                         FontWeight="SemiBold"
                                         Text="{Binding CapturedDateDisplay}"
                                         TextTrimming="CharacterEllipsis"
-                                        TextWrapping="NoWrap" />
+                                        TextWrapping="NoWrap"
+                                        Typography.NumeralAlignment="Tabular" />
                                     <TextBlock
                                         FontSize="13"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         Text="{Binding CapturedTimeDisplay}"
                                         TextTrimming="CharacterEllipsis"
-                                        TextWrapping="NoWrap" />
+                                        TextWrapping="NoWrap"
+                                        Typography.NumeralAlignment="Tabular" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -541,7 +587,8 @@
                             VerticalAlignment="Center"
                             Text="{x:Bind ViewModel.Overview.SelectedAccountDisplayName, Mode=OneWay}"
                             TextTrimming="CharacterEllipsis"
-                            TextWrapping="NoWrap" />
+                            TextWrapping="NoWrap"
+                            Typography.NumeralAlignment="Tabular" />
                         <FontIcon
                             Grid.Column="1"
                             FontFamily="{StaticResource SymbolThemeFontFamily}"
@@ -644,8 +691,10 @@
                     </Grid.RowDefinitions>
 
                     <Border
-                        Padding="8"
+                        Padding="10,9"
                         Background="{ThemeResource BrandBannerGradientBrush}"
+                        BorderBrush="{ThemeResource BrandBannerBorderBrush}"
+                        BorderThickness="1"
                         CornerRadius="{StaticResource OverlayCornerRadius}">
                         <Grid ColumnSpacing="10">
                             <Grid.ColumnDefinitions>
@@ -655,15 +704,17 @@
                             </Grid.ColumnDefinitions>
 
                             <Border
-                                Width="40"
-                                Height="40"
+                                Width="38"
+                                Height="38"
                                 VerticalAlignment="Center"
-                                Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                CornerRadius="{StaticResource ControlCornerRadius}">
+                                Background="{ThemeResource BrandIconTileBackgroundBrush}"
+                                BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource CardHeaderIconCornerRadius}">
                                 <FontIcon
                                     FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                    FontSize="19"
-                                    Foreground="{ThemeResource AccentFillColorDefaultBrush}"
+                                    FontSize="18"
+                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                     Glyph="&#xE794;" />
                             </Border>
 
@@ -684,17 +735,21 @@
                                     Value="{x:Bind ViewModel.Overview.PendingShinyCount, Mode=OneWay}"
                                     Visibility="{x:Bind ViewModel.Overview.PendingShinyBadgeVisibility, Mode=OneWay}" />
                                 <Border
-                                    MinWidth="48"
+                                    MinWidth="50"
                                     Height="32"
                                     Padding="12,0"
-                                    Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                    Background="{ThemeResource BrandIconTileBackgroundBrush}"
+                                    BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                                    BorderThickness="1"
                                     CornerRadius="16">
                                     <TextBlock
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
                                         FontSize="17"
                                         FontWeight="SemiBold"
-                                        Text="{x:Bind ViewModel.Overview.TotalSelectedShiny, Mode=OneWay}" />
+                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                        Text="{x:Bind ViewModel.Overview.TotalSelectedShiny, Mode=OneWay}"
+                                        Typography.NumeralAlignment="Tabular" />
                                 </Border>
                             </StackPanel>
                         </Grid>
@@ -760,7 +815,9 @@
 
             <Border
                 Grid.Column="1"
-                Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                Margin="0,6"
+                Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                Opacity="0.55" />
 
             <FlipView
                 Grid.Column="2"
@@ -784,8 +841,10 @@
                                 </Grid.RowDefinitions>
 
                                 <Border
-                                    Padding="8"
+                                    Padding="10,9"
                                     Background="{ThemeResource BrandBannerGradientBrush}"
+                                    BorderBrush="{ThemeResource BrandBannerBorderBrush}"
+                                    BorderThickness="1"
                                     CornerRadius="{StaticResource OverlayCornerRadius}">
                                     <Grid ColumnSpacing="10">
                                         <Grid.ColumnDefinitions>
@@ -795,15 +854,17 @@
                                         </Grid.ColumnDefinitions>
 
                                         <Border
-                                            Width="40"
-                                            Height="40"
+                                            Width="38"
+                                            Height="38"
                                             VerticalAlignment="Center"
-                                            Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                            CornerRadius="{StaticResource ControlCornerRadius}">
+                                            Background="{ThemeResource BrandIconTileBackgroundBrush}"
+                                            BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="{StaticResource CardHeaderIconCornerRadius}">
                                             <FontIcon
                                                 FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                                FontSize="19"
-                                                Foreground="{ThemeResource AccentFillColorDefaultBrush}"
+                                                FontSize="18"
+                                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                                 Glyph="&#xE728;" />
                                         </Border>
 
@@ -820,23 +881,28 @@
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 Text="{Binding SeasonDateDisplay}"
                                                 TextTrimming="CharacterEllipsis"
-                                                TextWrapping="NoWrap" />
+                                                TextWrapping="NoWrap"
+                                                Typography.NumeralAlignment="Tabular" />
                                         </StackPanel>
 
                                         <Border
                                             Grid.Column="2"
-                                            MinWidth="48"
+                                            MinWidth="50"
                                             Height="32"
                                             Padding="12,0"
                                             VerticalAlignment="Center"
-                                            Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                            Background="{ThemeResource BrandIconTileBackgroundBrush}"
+                                            BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                                            BorderThickness="1"
                                             CornerRadius="16">
                                             <TextBlock
                                                 HorizontalAlignment="Center"
                                                 VerticalAlignment="Center"
                                                 FontSize="17"
                                                 FontWeight="SemiBold"
-                                                Text="{Binding PollutionTotal}" />
+                                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                Text="{Binding PollutionTotal}"
+                                                Typography.NumeralAlignment="Tabular" />
                                         </Border>
                                     </Grid>
                                 </Border>

@@ -5,6 +5,7 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -12,6 +13,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using RocoPilot.Helpers;
 using RocoPilot.Models.Capture;
 using RocoPilot.Models.Overlay;
+using RocoPilot.Services;
 
 using Windows.Graphics;
 using Windows.Foundation;
@@ -30,7 +32,9 @@ public sealed partial class InfoOverlayWindow : WindowEx
     private static readonly Color IslandStatusForeground = Color.FromArgb(0xFF, 0x34, 0xD3, 0x99);
     private static readonly Color CounterPrimaryForeground = Color.FromArgb(0xFF, 0xF6, 0xF4, 0xF8);
     private static readonly Color CounterSecondaryForeground = Color.FromArgb(0xFF, 0x9B, 0x9B, 0xAA);
-    private static readonly Color CounterAccentForeground = Color.FromArgb(0xFF, 0xDE, 0xA6, 0xEA);
+
+    private Color _accentPrimaryColor = AppAccentPaletteManager.AmberPalette.DarkTextPrimary;
+    private Color _accentFillColor = AppAccentPaletteManager.AmberPalette.DarkFillDefault;
 
     private readonly CaptureTargetWindow _targetWindow;
     private readonly DispatcherQueueTimer _followTimer;
@@ -71,6 +75,8 @@ public sealed partial class InfoOverlayWindow : WindowEx
         InitializeComponent();
         InfoPanel.Visibility = isIsland ? Visibility.Collapsed : Visibility.Visible;
         IslandPanel.Visibility = isIsland ? Visibility.Visible : Visibility.Collapsed;
+        ApplyPaletteColors(AppAccentPaletteManager.CurrentPaletteColors);
+        AppAccentPaletteManager.PaletteChanged += OnPaletteChanged;
         UpdateTaskIndicators(isEncounterStatisticsEnabled, isAutoBattleEnabled);
 
         SystemBackdrop = new TransparentTintBackdrop(Color.FromArgb(0, 0, 0, 0));
@@ -253,7 +259,13 @@ public sealed partial class InfoOverlayWindow : WindowEx
 
         TransparentOverlayWindowHelper.MoveTopMostNoActivate(_hwnd, nextBounds);
         _currentOverlayBounds = nextBounds;
+        var wasVisible = _isOverlayVisible;
         _isOverlayVisible = true;
+        if (_isIsland && !wasVisible)
+        {
+            UiMotionHelper.SetBreathing(IslandStatusDotHalo, isActive: _islandStatusBreathing);
+        }
+
         return true;
     }
 
@@ -303,8 +315,67 @@ public sealed partial class InfoOverlayWindow : WindowEx
             return;
         }
 
+        if (_isIsland)
+        {
+            UiMotionHelper.SetBreathing(IslandStatusDotHalo, isActive: false);
+        }
+
         TransparentOverlayWindowHelper.HideWindow(_hwnd);
         _isOverlayVisible = false;
+    }
+
+    private void OnPaletteChanged(object? sender, BrandPaletteColors colors)
+    {
+        if (_isClosed)
+        {
+            return;
+        }
+
+        if (DispatcherQueue.HasThreadAccess)
+        {
+            ApplyPaletteColors(colors);
+        }
+        else
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (!_isClosed)
+                {
+                    ApplyPaletteColors(colors);
+                }
+            });
+        }
+    }
+
+    private void ApplyPaletteColors(BrandPaletteColors colors)
+    {
+        _accentPrimaryColor = colors.DarkTextPrimary;
+        _accentFillColor = colors.DarkFillDefault;
+
+        if (InfoPanelBorderBrush.GradientStops.Count > 0)
+        {
+            InfoPanelBorderBrush.GradientStops[0].Color = Color.FromArgb(0x52, _accentPrimaryColor.R, _accentPrimaryColor.G, _accentPrimaryColor.B);
+        }
+
+        if (IslandPanelBorderBrush.GradientStops.Count > 0)
+        {
+            IslandPanelBorderBrush.GradientStops[0].Color = Color.FromArgb(0x5A, _accentPrimaryColor.R, _accentPrimaryColor.G, _accentPrimaryColor.B);
+        }
+
+        var accentBrush = new SolidColorBrush(_accentPrimaryColor);
+        IslandMagicHeartPath.Fill = accentBrush;
+        IslandMagicText.Foreground = accentBrush;
+        IslandAvatar.Background = new SolidColorBrush(Color.FromArgb(0x22, _accentFillColor.R, _accentFillColor.G, _accentFillColor.B));
+        IslandAvatar.BorderBrush = new SolidColorBrush(Color.FromArgb(0x42, _accentFillColor.R, _accentFillColor.G, _accentFillColor.B));
+
+        if (_isIsland)
+        {
+            RefreshIslandAvatar();
+        }
+        else if (_renderedCounters is not null)
+        {
+            RenderCounters(_renderedCounters, force: true);
+        }
     }
 
     private void RenderCounters(IReadOnlyList<InfoOverlayCounter> counters, bool force = false)
@@ -328,7 +399,7 @@ public sealed partial class InfoOverlayWindow : WindowEx
         }
     }
 
-    private Grid CreateCounterRow(InfoOverlayCounter counter, int rank)
+    private Border CreateCounterRow(InfoOverlayCounter counter, int rank)
     {
         var featured = rank == 1;
         var row = new Grid { ColumnSpacing = 8, Height = featured ? 40 : 26 };
@@ -336,14 +407,16 @@ public sealed partial class InfoOverlayWindow : WindowEx
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.Children.Add(new TextBlock
+        var rankText = new TextBlock
         {
             Text = rank.ToString("00"),
             FontSize = 10,
             FontWeight = featured ? FontWeights.SemiBold : FontWeights.Normal,
-            Foreground = new SolidColorBrush(featured ? CounterAccentForeground : CounterSecondaryForeground),
+            Foreground = new SolidColorBrush(featured ? _accentPrimaryColor : CounterSecondaryForeground),
             VerticalAlignment = VerticalAlignment.Center
-        });
+        };
+        Typography.SetNumeralAlignment(rankText, FontNumeralAlignment.Tabular);
+        row.Children.Add(rankText);
         var avatar = CreateCounterAvatar(counter.CreatureName, featured ? 36 : 24);
         Grid.SetColumn(avatar, 1);
         row.Children.Add(avatar);
@@ -365,13 +438,27 @@ public sealed partial class InfoOverlayWindow : WindowEx
             Text = counter.PollutionCount.ToString(),
             FontSize = featured ? GetFeaturedCounterFontSize(counter.PollutionCount) : 14,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(CounterAccentForeground),
+            Foreground = new SolidColorBrush(_accentPrimaryColor),
             VerticalAlignment = VerticalAlignment.Center,
             TextAlignment = TextAlignment.Right
         };
+        Typography.SetNumeralAlignment(count, FontNumeralAlignment.Tabular);
         Grid.SetColumn(count, 3);
         row.Children.Add(count);
-        return row;
+
+        return new Border
+        {
+            Padding = featured ? new Thickness(6, 4, 8, 4) : new Thickness(6, 1, 8, 1),
+            CornerRadius = new CornerRadius(8),
+            BorderThickness = new Thickness(1),
+            Background = featured
+                ? new SolidColorBrush(Color.FromArgb(0x14, _accentFillColor.R, _accentFillColor.G, _accentFillColor.B))
+                : new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
+            BorderBrush = featured
+                ? new SolidColorBrush(Color.FromArgb(0x2C, _accentFillColor.R, _accentFillColor.G, _accentFillColor.B))
+                : new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
+            Child = row
+        };
     }
 
     private Border CreateCounterAvatar(string creatureName, double size)
@@ -469,6 +556,12 @@ public sealed partial class InfoOverlayWindow : WindowEx
     private void InfoOverlayWindow_Closed(object sender, WindowEventArgs args)
     {
         _isClosed = true;
+        AppAccentPaletteManager.PaletteChanged -= OnPaletteChanged;
+        if (_isIsland)
+        {
+            UiMotionHelper.SetBreathing(IslandStatusDotHalo, isActive: false);
+        }
+
         _followTimer.Stop();
         _islandAnimationTimer?.Stop();
         _messageHook?.Dispose();

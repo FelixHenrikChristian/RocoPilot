@@ -53,6 +53,47 @@
                         </Rectangle.Fill>
                     </Rectangle>
 
+                    <Border
+                        x:Name="RealtimeStatusPill"
+                        Margin="16,14,0,0"
+                        Padding="10,5,12,5"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        BorderBrush="#33FFFFFF"
+                        BorderThickness="1"
+                        CornerRadius="14">
+                        <Border.Background>
+                            <AcrylicBrush
+                                FallbackColor="#B014161B"
+                                TintColor="#14161B"
+                                TintLuminosityOpacity="0.62"
+                                TintOpacity="0.58" />
+                        </Border.Background>
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Grid Width="12" Height="12" VerticalAlignment="Center">
+                                <Ellipse
+                                    x:Name="RealtimeStatusDotHalo"
+                                    Width="12"
+                                    Height="12"
+                                    Fill="#5934D399"
+                                    Opacity="0" />
+                                <Ellipse
+                                    x:Name="RealtimeStatusDotCore"
+                                    Width="7"
+                                    Height="7"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Fill="#9CA3AF" />
+                            </Grid>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="#F3F5F8"
+                                Text="{x:Bind ViewModel.RealtimeStatusText, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+
                     <StackPanel
                         MaxWidth="520"
                         Margin="16,0,24,20"
@@ -104,6 +145,7 @@
                         <Button
                             Grid.Column="2"
                             VerticalAlignment="Center"
+                            helpers:UiMotionHelper.EnablePressScale="True"
                             Command="{x:Bind ViewModel.ToggleRealtimeCaptureCommand}"
                             Style="{StaticResource AccentButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="8">

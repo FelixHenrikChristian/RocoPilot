@@ -63,6 +63,13 @@
                 <GradientStop Offset="0" Color="#26EBB05B" />
                 <GradientStop Offset="1" Color="#0FC87D28" />
             </LinearGradientBrush>
+            <SolidColorBrush x:Key="BrandBannerBorderBrush" Color="#28EBB05B" />
+
+            <!-- 统计奇遇柔和渐变进度条 -->
+            <LinearGradientBrush x:Key="BrandProgressBarGradientBrush" StartPoint="0,0.5" EndPoint="1,0.5">
+                <GradientStop Offset="0" Color="#FFD49A47" />
+                <GradientStop Offset="1" Color="#FFF4C67D" />
+            </LinearGradientBrush>
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
@@ -121,6 +128,13 @@
                 <GradientStop Offset="0" Color="#1FD99530" />
                 <GradientStop Offset="1" Color="#0CB87314" />
             </LinearGradientBrush>
+            <SolidColorBrush x:Key="BrandBannerBorderBrush" Color="#24B87314" />
+
+            <!-- 统计奇遇柔和渐变进度条 -->
+            <LinearGradientBrush x:Key="BrandProgressBarGradientBrush" StartPoint="0,0.5" EndPoint="1,0.5">
+                <GradientStop Offset="0" Color="#FFA3630E" />
+                <GradientStop Offset="1" Color="#FFD4943A" />
+            </LinearGradientBrush>
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="HighContrast">
@@ -130,6 +144,8 @@
             <SolidColorBrush x:Key="BrandIconTileBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="BrandIconTileBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="BrandBannerGradientBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="BrandBannerBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="BrandProgressBarGradientBrush" Color="{ThemeResource SystemColorHighlightColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

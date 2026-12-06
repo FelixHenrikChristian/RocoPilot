@@ -74,4 +74,25 @@ public sealed class AppAccentPaletteTests
         await reloaded.InitializeAsync();
         Assert.AreEqual(AppAccentPalette.Teal, reloaded.AccentPalette);
     }
+
+    [TestMethod]
+    public void ApplyPaletteUpdatesCurrentPaletteColorsAndNotifiesSubscribers()
+    {
+        BrandPaletteColors? notified = null;
+        void Handler(object? sender, BrandPaletteColors colors) => notified = colors;
+
+        AppAccentPaletteManager.PaletteChanged += Handler;
+        try
+        {
+            AppAccentPaletteManager.ApplyPalette(AppAccentPalette.Teal, Microsoft.UI.Xaml.ElementTheme.Default, refreshVisualTree: false);
+            Assert.AreEqual(AppAccentPaletteManager.TealPalette, AppAccentPaletteManager.CurrentPaletteColors);
+            Assert.AreEqual(AppAccentPaletteManager.TealPalette, notified);
+            Assert.AreNotEqual(AppAccentPaletteManager.TealPalette.DarkProgressStart, AppAccentPaletteManager.TealPalette.DarkProgressEnd);
+        }
+        finally
+        {
+            AppAccentPaletteManager.PaletteChanged -= Handler;
+            AppAccentPaletteManager.ApplyPalette(AppAccentPalette.Amber, Microsoft.UI.Xaml.ElementTheme.Default, refreshVisualTree: false);
+        }
+    }
 }

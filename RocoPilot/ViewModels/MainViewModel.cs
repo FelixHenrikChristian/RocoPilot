@@ -55,6 +55,7 @@ public partial class MainViewModel : ObservableRecipient
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StartStopButtonText))]
     [NotifyPropertyChangedFor(nameof(StartStopButtonGlyph))]
+    [NotifyPropertyChangedFor(nameof(RealtimeStatusText))]
     [NotifyPropertyChangedFor(nameof(IsLaunchConfigurationEnabled))]
     public partial bool IsRealtimeCaptureRunning { get; set; }
 
@@ -85,6 +86,8 @@ public partial class MainViewModel : ObservableRecipient
     public string StartStopButtonText => IsRealtimeCaptureRunning ? "停止" : "启动";
 
     public string StartStopButtonGlyph => IsRealtimeCaptureRunning ? "\uF2D9" : "\uE768";
+
+    public string RealtimeStatusText => IsRealtimeCaptureRunning ? "已启动" : "待机中";
 
     public bool IsLaunchConfigurationEnabled => !IsRealtimeCaptureRunning;
 

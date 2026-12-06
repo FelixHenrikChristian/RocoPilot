@@ -80,6 +80,7 @@
                     <Button
                         Grid.Column="1"
                         VerticalAlignment="Center"
+                        helpers:UiMotionHelper.EnablePressScale="True"
                         AutomationProperties.Name="{x:Bind ViewModel.StartButtonText, Mode=OneWay}"
                         Command="{x:Bind ViewModel.ToggleRunCommand}"
                         IsEnabled="{x:Bind ViewModel.CanStartOrStop, Mode=OneWay}"

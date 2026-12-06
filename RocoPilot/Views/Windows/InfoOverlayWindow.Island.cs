@@ -2,7 +2,10 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+
+using RocoPilot.Helpers;
 using RocoPilot.Models.Overlay;
+
 using Windows.UI;
 
 namespace RocoPilot.Views.Windows;
@@ -19,10 +22,12 @@ public sealed partial class InfoOverlayWindow
     private DateTimeOffset _islandAnimationStartedAt;
     private bool _islandExpanding;
     private bool _hasPendingShinyBadge;
+    private bool _islandStatusBreathing = true;
     private InfoOverlayPendingShinyCapture? _pendingShinyReminder;
 
     private void InitializeIsland()
     {
+        UpdateIslandStatusDot(IslandStatusForeground, isBreathing: true);
         _islandAnimationTimer = DispatcherQueue.GetForCurrentThread().CreateTimer();
         _islandAnimationTimer.Interval = TimeSpan.FromMilliseconds(16);
         _islandAnimationTimer.Tick += (_, _) =>
@@ -81,9 +86,10 @@ public sealed partial class InfoOverlayWindow
         _islandPresentation = presentation;
         var warning = presentation?.IsWarning == true;
         var error = presentation?.IsError == true;
+        // 呼吸灯严格遵循语义色：绿 = 正常运行，琥珀黄 = 提醒/警告，珊瑚红 = 异常。
         var tint = warning ? Color.FromArgb(255, 251, 191, 36)
             : error ? Color.FromArgb(255, 255, 145, 160) : IslandStatusForeground;
-        IslandStatusDot.Background = new SolidColorBrush(tint);
+        UpdateIslandStatusDot(tint, isBreathing: !error);
         if (presentation is not null)
         {
             IslandCategoryText.Text = presentation.Category;
@@ -109,13 +115,21 @@ public sealed partial class InfoOverlayWindow
         _islandAnimationTimer?.Start();
     }
 
+    private void UpdateIslandStatusDot(Color tint, bool isBreathing)
+    {
+        _islandStatusBreathing = isBreathing;
+        IslandStatusDot.Fill = new SolidColorBrush(tint);
+        IslandStatusDotHalo.Fill = new SolidColorBrush(Color.FromArgb(0x59, tint.R, tint.G, tint.B));
+        UiMotionHelper.SetBreathing(IslandStatusDotHalo, isActive: isBreathing && _isOverlayVisible);
+    }
+
     private void RefreshIslandAvatar()
     {
         if (_islandPresentation is not { } presentation) return;
         IslandAvatar.Child = string.IsNullOrWhiteSpace(presentation.CreatureName)
             ? new FontIcon { FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 23,
                 Glyph = presentation.IsWarning || presentation.IsError ? "\uE7BA" : "\uF272",
-                Foreground = new SolidColorBrush(CounterAccentForeground) }
+                Foreground = new SolidColorBrush(_accentPrimaryColor) }
             : CreateCounterAvatar(presentation.CreatureName, 40);
     }
 }

@@ -53,6 +53,7 @@
                             <Button
                                 Grid.Column="2"
                                 VerticalAlignment="Center"
+                                helpers:UiMotionHelper.EnablePressScale="True"
                                 Click="ToggleFlowerSeedChallengeButton_Click"
                                 IsEnabled="{x:Bind ViewModel.IsFlowerSeedChallengeButtonEnabled, Mode=OneWay}"
                                 Style="{StaticResource AccentButtonStyle}">
@@ -287,6 +288,7 @@
                             <Button
                                 Grid.Column="2"
                                 VerticalAlignment="Center"
+                                helpers:UiMotionHelper.EnablePressScale="True"
                                 Command="{x:Bind ViewModel.ToggleLegendaryChallengeCommand}"
                                 IsEnabled="{x:Bind ViewModel.IsLegendaryChallengeButtonEnabled, Mode=OneWay}"
                                 Style="{StaticResource AccentButtonStyle}"

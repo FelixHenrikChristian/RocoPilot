@@ -35,6 +35,9 @@ public sealed record BrandPaletteColors(
     Color DarkIconTileBorder,
     Color DarkBannerStart,
     Color DarkBannerEnd,
+    Color DarkBannerBorder,
+    Color DarkProgressStart,
+    Color DarkProgressEnd,
     // Light theme semantic colors
     Color LightFillDefault,
     Color LightFillSecondary,
@@ -49,7 +52,10 @@ public sealed record BrandPaletteColors(
     Color LightIconTileBackground,
     Color LightIconTileBorder,
     Color LightBannerStart,
-    Color LightBannerEnd);
+    Color LightBannerEnd,
+    Color LightBannerBorder,
+    Color LightProgressStart,
+    Color LightProgressEnd);
 
 /// <summary>
 /// 管理 RocoPilot 品牌主题色（暖金 / 青岚 / 跟随系统）的计算、资源写入与运行期无重启热刷新。
@@ -59,6 +65,11 @@ public static class AppAccentPaletteManager
     public const AppAccentPalette DefaultPalette = AppAccentPalette.Amber;
 
     private static readonly List<WeakReference<Window>> TrackedWindows = [];
+    private static BrandPaletteColors? _currentPaletteColors;
+
+    public static BrandPaletteColors CurrentPaletteColors => _currentPaletteColors ?? AmberPalette;
+
+    public static event EventHandler<BrandPaletteColors>? PaletteChanged;
 
     public static BrandPaletteColors AmberPalette { get; } = new(
         Accent: Hex(0xFF, 0xD9, 0x9A, 0x3E),
@@ -83,6 +94,9 @@ public static class AppAccentPaletteManager
         DarkIconTileBorder: Hex(0x3A, 0xEB, 0xB0, 0x5B),
         DarkBannerStart: Hex(0x26, 0xEB, 0xB0, 0x5B),
         DarkBannerEnd: Hex(0x0F, 0xC8, 0x7D, 0x28),
+        DarkBannerBorder: Hex(0x28, 0xEB, 0xB0, 0x5B),
+        DarkProgressStart: Hex(0xFF, 0xD4, 0x9A, 0x47),
+        DarkProgressEnd: Hex(0xFF, 0xF4, 0xC6, 0x7D),
         // Light
         LightFillDefault: Hex(0xFF, 0xA3, 0x63, 0x0E),
         LightFillSecondary: Hex(0xFF, 0x92, 0x57, 0x0B),
@@ -97,7 +111,10 @@ public static class AppAccentPaletteManager
         LightIconTileBackground: Hex(0x18, 0xB8, 0x73, 0x14),
         LightIconTileBorder: Hex(0x30, 0xB8, 0x73, 0x14),
         LightBannerStart: Hex(0x1F, 0xD9, 0x95, 0x30),
-        LightBannerEnd: Hex(0x0C, 0xB8, 0x73, 0x14));
+        LightBannerEnd: Hex(0x0C, 0xB8, 0x73, 0x14),
+        LightBannerBorder: Hex(0x24, 0xB8, 0x73, 0x14),
+        LightProgressStart: Hex(0xFF, 0xA3, 0x63, 0x0E),
+        LightProgressEnd: Hex(0xFF, 0xD4, 0x94, 0x3A));
 
     public static BrandPaletteColors TealPalette { get; } = new(
         Accent: Hex(0xFF, 0x3A, 0x8E, 0xAE),
@@ -122,6 +139,9 @@ public static class AppAccentPaletteManager
         DarkIconTileBorder: Hex(0x3A, 0x68, 0xB8, 0xD6),
         DarkBannerStart: Hex(0x26, 0x5B, 0xB0, 0xD2),
         DarkBannerEnd: Hex(0x0F, 0x3A, 0x8E, 0xAE),
+        DarkBannerBorder: Hex(0x28, 0x68, 0xB8, 0xD6),
+        DarkProgressStart: Hex(0xFF, 0x4E, 0x9F, 0xBE),
+        DarkProgressEnd: Hex(0xFF, 0x88, 0xCF, 0xE8),
         // Light
         LightFillDefault: Hex(0xFF, 0x20, 0x6B, 0x88),
         LightFillSecondary: Hex(0xFF, 0x1B, 0x5E, 0x78),
@@ -136,7 +156,10 @@ public static class AppAccentPaletteManager
         LightIconTileBackground: Hex(0x18, 0x29, 0x7B, 0x9B),
         LightIconTileBorder: Hex(0x2E, 0x29, 0x7B, 0x9B),
         LightBannerStart: Hex(0x1F, 0x3D, 0x91, 0xB2),
-        LightBannerEnd: Hex(0x0C, 0x29, 0x7B, 0x9B));
+        LightBannerEnd: Hex(0x0C, 0x29, 0x7B, 0x9B),
+        LightBannerBorder: Hex(0x24, 0x29, 0x7B, 0x9B),
+        LightProgressStart: Hex(0xFF, 0x20, 0x6B, 0x88),
+        LightProgressEnd: Hex(0xFF, 0x4F, 0xA3, 0xC2));
 
     public static AppAccentPalette ParseOrDefault(string? value)
     {
@@ -193,6 +216,9 @@ public static class AppAccentPaletteManager
             DarkIconTileBorder: WithAlpha(light2, 0x3A),
             DarkBannerStart: WithAlpha(accent, 0x24),
             DarkBannerEnd: WithAlpha(light1, 0x10),
+            DarkBannerBorder: WithAlpha(light2, 0x28),
+            DarkProgressStart: light1,
+            DarkProgressEnd: light3,
             // Light
             LightFillDefault: dark1,
             LightFillSecondary: WithAlpha(dark1, 0xE6),
@@ -207,7 +233,10 @@ public static class AppAccentPaletteManager
             LightIconTileBackground: WithAlpha(accent, 0x18),
             LightIconTileBorder: WithAlpha(accent, 0x30),
             LightBannerStart: WithAlpha(accent, 0x1E),
-            LightBannerEnd: WithAlpha(light1, 0x0C));
+            LightBannerEnd: WithAlpha(light1, 0x0C),
+            LightBannerBorder: WithAlpha(accent, 0x24),
+            LightProgressStart: dark1,
+            LightProgressEnd: light1);
     }
 
     public static BrandPaletteColors ReadSystemPaletteColors()
@@ -246,13 +275,16 @@ public static class AppAccentPaletteManager
 
     public static void ApplyPalette(AppAccentPalette palette, ElementTheme requestedTheme, bool refreshVisualTree = true)
     {
+        var colors = ResolvePaletteColors(palette);
+        _currentPaletteColors = colors;
+
         var app = TryGetCurrentApplication();
         if (app is null)
         {
+            PaletteChanged?.Invoke(null, colors);
             return;
         }
 
-        var colors = ResolvePaletteColors(palette);
         var resources = app.Resources;
         var brandDict = FindBrandThemeDictionary(resources) ?? resources;
 
@@ -282,6 +314,8 @@ public static class AppAccentPaletteManager
                 }
             }
         }
+
+        PaletteChanged?.Invoke(null, colors);
     }
 
     public static void RefreshTrackedChildWindows(ElementTheme requestedTheme)
@@ -373,10 +407,12 @@ public static class AppAccentPaletteManager
 
         SetBrushColor(dict, "BrandIconTileBackgroundBrush", c.DarkIconTileBackground);
         SetBrushColor(dict, "BrandIconTileBorderBrush", c.DarkIconTileBorder);
+        SetBrushColor(dict, "BrandBannerBorderBrush", c.DarkBannerBorder);
 
         SetRadialGlow(dict, "BrandAmbientGlowPrimaryBrush", c.DarkGlowPrimary, midAlpha: 0x06);
         SetRadialGlow(dict, "BrandAmbientGlowSecondaryBrush", c.DarkGlowSecondary, midAlpha: 0x03);
         SetLinearGradient(dict, "BrandBannerGradientBrush", c.DarkBannerStart, c.DarkBannerEnd);
+        SetLinearGradient(dict, "BrandProgressBarGradientBrush", c.DarkProgressStart, c.DarkProgressEnd);
     }
 
     private static void ApplyLightDictionary(ResourceDictionary dict, BrandPaletteColors c)
@@ -395,10 +431,12 @@ public static class AppAccentPaletteManager
 
         SetBrushColor(dict, "BrandIconTileBackgroundBrush", c.LightIconTileBackground);
         SetBrushColor(dict, "BrandIconTileBorderBrush", c.LightIconTileBorder);
+        SetBrushColor(dict, "BrandBannerBorderBrush", c.LightBannerBorder);
 
         SetRadialGlow(dict, "BrandAmbientGlowPrimaryBrush", c.LightGlowPrimary, midAlpha: 0x05);
         SetRadialGlow(dict, "BrandAmbientGlowSecondaryBrush", c.LightGlowSecondary, midAlpha: 0x03);
         SetLinearGradient(dict, "BrandBannerGradientBrush", c.LightBannerStart, c.LightBannerEnd);
+        SetLinearGradient(dict, "BrandProgressBarGradientBrush", c.LightProgressStart, c.LightProgressEnd);
     }
 
     private static void SetBrushColor(ResourceDictionary dict, string key, Color color)

@@ -1,6 +1,8 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 
 using RocoPilot.Contracts.Services;
@@ -69,7 +71,7 @@ public class NavigationService : INavigationService
         if (CanGoBack)
         {
             var vmBeforeNavigation = _frame.GetPageViewModel();
-            _frame.GoBack();
+            _frame.GoBack(new SuppressNavigationTransitionInfo());
             if (vmBeforeNavigation is INavigationAware navigationAware)
             {
                 navigationAware.OnNavigatedFrom();
@@ -89,7 +91,7 @@ public class NavigationService : INavigationService
         {
             _frame.Tag = clearNavigation;
             var vmBeforeNavigation = _frame.GetPageViewModel();
-            var navigated = _frame.Navigate(pageType, parameter);
+            var navigated = _frame.Navigate(pageType, parameter, new SuppressNavigationTransitionInfo());
             if (navigated)
             {
                 _lastParameterUsed = parameter;
@@ -118,6 +120,11 @@ public class NavigationService : INavigationService
             if (frame.GetPageViewModel() is INavigationAware navigationAware)
             {
                 navigationAware.OnNavigatedTo(e.Parameter);
+            }
+
+            if (frame.Content is UIElement pageElement)
+            {
+                UiMotionHelper.AnimatePageEntrance(pageElement);
             }
 
             Navigated?.Invoke(sender, e);

@@ -35,6 +35,8 @@ export default defineThemeConfig({
             'vp-c-brand-2': '#cf7a24',
             'vp-c-brand-3': '#e49b46',
             'vp-c-brand-soft': 'rgb(217 137 43 / 0.16)',
+            'vp-read-aid-line-color': '#cf7a24',
+            'vp-read-aid-mask-color': 'rgb(217 137 43 / 0.09)',
           },
         },
       ],

@@ -66,6 +66,8 @@ html[data-theme="dark"][data-reader-brand^="amber"] {
   --vp-c-brand-2: #d8963c;
   --vp-c-brand-3: #b87724;
   --vp-c-brand-soft: rgb(235 176 91 / 0.20);
+  --vp-read-aid-line-color: #9a6526;
+  --vp-read-aid-mask-color: rgb(235 176 91 / 0.085);
 }
 
 html:not([data-theme="dark"])[data-reader-brand^="amber"] .vp-layout button.vp-sign-down {

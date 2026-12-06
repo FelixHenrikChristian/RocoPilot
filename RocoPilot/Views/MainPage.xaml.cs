@@ -1,7 +1,9 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 using RocoPilot.Contracts.Services;
+using RocoPilot.Helpers;
 using RocoPilot.ViewModels;
 
 namespace RocoPilot.Views;
@@ -9,10 +11,15 @@ namespace RocoPilot.Views;
 public sealed partial class MainPage : Page
 {
     private const double CoverAspectRatio = 5.0 / 2.0;
+    private static readonly Uri LightCoverUri = new("ms-appx:///Assets/LaunchPageCover.png");
+    private static readonly Uri DarkCoverUri = new("ms-appx:///Assets/LaunchPageCoverDark.png");
     private readonly IInterceptionDriverService _interceptionDriverService;
+    private readonly IThemeSelectorService _themeSelectorService;
     private KeyboardInputMethodOption? _confirmedKeyboardInputMethod;
     private bool _isKeyboardInputMethodSelectionReady;
     private bool _isRestoringKeyboardInputMethodSelection;
+    private bool _isRuntimeSettingsLoaded;
+    private bool? _isDarkCoverApplied;
 
     public MainViewModel ViewModel
     {
@@ -23,7 +30,9 @@ public sealed partial class MainPage : Page
     {
         ViewModel = App.GetService<MainViewModel>();
         _interceptionDriverService = App.GetService<IInterceptionDriverService>();
+        _themeSelectorService = App.GetService<IThemeSelectorService>();
         InitializeComponent();
+        ApplyCoverImage(ResolveInitialIsDarkTheme());
     }
 
     private string GetEncounterPanelAction(bool isVisible) => isVisible ? "隐藏奇遇计数面板" : "显示奇遇计数面板";
@@ -39,10 +48,50 @@ public sealed partial class MainPage : Page
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        Loaded -= OnLoaded;
+        ActualThemeChanged -= OnActualThemeChanged;
+        ActualThemeChanged += OnActualThemeChanged;
+        ApplyCoverImage(ReleaseNotesHtmlHelper.ResolveIsDarkTheme(this));
+
+        if (_isRuntimeSettingsLoaded)
+        {
+            return;
+        }
+
+        _isRuntimeSettingsLoaded = true;
         await ViewModel.LoadRuntimeTaskSettingsAsync();
         _confirmedKeyboardInputMethod = ViewModel.SelectedKeyboardInputMethod;
         _isKeyboardInputMethodSelectionReady = true;
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        ActualThemeChanged -= OnActualThemeChanged;
+    }
+
+    private void OnActualThemeChanged(FrameworkElement sender, object args)
+    {
+        ApplyCoverImage(ReleaseNotesHtmlHelper.ResolveIsDarkTheme(this));
+    }
+
+    private bool ResolveInitialIsDarkTheme()
+    {
+        return _themeSelectorService.Theme switch
+        {
+            ElementTheme.Dark => true,
+            ElementTheme.Light => false,
+            _ => Application.Current.RequestedTheme == ApplicationTheme.Dark,
+        };
+    }
+
+    private void ApplyCoverImage(bool isDark)
+    {
+        if (_isDarkCoverApplied == isDark)
+        {
+            return;
+        }
+
+        _isDarkCoverApplied = isDark;
+        CoverImageBrush.ImageSource = new BitmapImage(isDark ? DarkCoverUri : LightCoverUri);
     }
 
     private async void KeyboardInputMethodComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

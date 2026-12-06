@@ -6,7 +6,8 @@
     xmlns:helpers="using:RocoPilot.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    Loaded="OnLoaded">
+    Loaded="OnLoaded"
+    Unloaded="OnUnloaded">
 
     <Page.Resources>
         <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ToggleButtonBackground" />
@@ -35,9 +36,10 @@
                 SizeChanged="CoverContainer_SizeChanged">
                 <Border.Background>
                     <ImageBrush
+                        x:Name="CoverImageBrush"
                         AlignmentX="Center"
                         AlignmentY="Center"
-                        ImageSource="/Assets/LaunchPageCover.png"
+                        ImageSource="ms-appx:///Assets/LaunchPageCover.png"
                         Stretch="UniformToFill" />
                 </Border.Background>
                 <Grid>

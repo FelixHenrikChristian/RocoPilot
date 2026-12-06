@@ -1,40 +1,24 @@
-/* 全站默认主题色（暖金）与首页视觉细节，支持在阅读设置中一键切回 Plume 原生「青蓝」 */
+/* 仅作用于首页视觉与「暖金」可选主题色校准，默认完全保留 Plume 原生配色 */
 
-/* 0. 全站默认主题色：暖金（浅色焦糖琥珀金 / 深色灯火暖金） */
-:root {
-  --vp-c-brand-1: #b46212;
-  --vp-c-brand-2: #cf7a24;
-  --vp-c-brand-3: #e49b46;
-  --vp-c-brand-soft: rgb(217 137 43 / 0.16);
-}
-
-[data-theme="dark"] {
-  --vp-c-brand-1: #ebb05b;
-  --vp-c-brand-2: #d8963c;
-  --vp-c-brand-3: #b87724;
-  --vp-c-brand-soft: rgb(235 176 91 / 0.20);
-}
-
-/* 1. 首页底部向下引导箭头（默认跟随暖金） */
+/* 1. 首页底部向下引导箭头：默认主题保持 Plume 原生中性色（仅修正浅色白底不可见） */
 html:not([data-theme="dark"]) .vp-layout button.vp-sign-down {
-  color: rgb(180 98 18 / 0.62);
+  color: var(--vp-c-text-2);
   transition: color 0.25s ease;
 }
 
 html:not([data-theme="dark"]) .vp-layout button.vp-sign-down:hover {
-  color: #b46212;
+  color: var(--vp-c-text-1);
 }
 
 html[data-theme="dark"] .vp-layout button.vp-sign-down {
-  color: rgb(255 224 176 / 0.62);
   transition: color 0.25s ease;
 }
 
 html[data-theme="dark"] .vp-layout button.vp-sign-down:hover {
-  color: rgb(255 230 186 / 0.96);
+  color: var(--vp-c-text-1);
 }
 
-/* 2. 特性卡片区：放大彩色图标 + 默认暖金微光悬停 */
+/* 2. 特性卡片区：放大彩色图标；默认主题沿用 Plume 原生 --vp-c-brand-1 悬停描边 */
 .vp-home-feature .icon {
   font-size: 28px;
 }
@@ -45,10 +29,7 @@ html[data-theme="dark"] .vp-layout button.vp-sign-down:hover {
 
 [data-theme="dark"] .vp-home-feature.link:hover {
   transform: translateY(-2px);
-  border-color: rgb(255 198 118 / 0.42);
-  box-shadow:
-    0 12px 30px rgb(0 0 0 / 0.42),
-    0 0 22px rgb(255 170 68 / 0.08);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.40);
 }
 
 /* 3. 首页展示区背景与全页统一（不强行切生硬的灰黑条带） */
@@ -56,25 +37,33 @@ html[data-theme="dark"] .vp-layout button.vp-sign-down:hover {
   background-color: transparent !important;
 }
 
-/* 4. 切换回 Plume 原生「青蓝」主题色时的深色校准与联动还原 */
-html[data-theme="dark"][data-reader-brand^="turquoise"] {
-  --vp-c-brand-1: #8cccd5;
-  --vp-c-brand-2: #6aa1b7;
-  --vp-c-brand-3: #5086a1;
-  --vp-c-brand-soft: rgb(131 208 218 / 0.314);
+/* 4. 可选「暖金」主题色专属校准与联动光效（仅选中暖金时生效，不影响默认主题） */
+html[data-theme="dark"][data-reader-brand^="amber"] {
+  --vp-c-brand-1: #ebb05b;
+  --vp-c-brand-2: #d8963c;
+  --vp-c-brand-3: #b87724;
+  --vp-c-brand-soft: rgb(235 176 91 / 0.20);
 }
 
-html:not([data-theme="dark"])[data-reader-brand^="turquoise"] .vp-layout button.vp-sign-down,
-html[data-theme="dark"][data-reader-brand^="turquoise"] .vp-layout button.vp-sign-down {
-  color: var(--vp-c-text-2);
+html:not([data-theme="dark"])[data-reader-brand^="amber"] .vp-layout button.vp-sign-down {
+  color: rgb(180 98 18 / 0.62);
 }
 
-html:not([data-theme="dark"])[data-reader-brand^="turquoise"] .vp-layout button.vp-sign-down:hover,
-html[data-theme="dark"][data-reader-brand^="turquoise"] .vp-layout button.vp-sign-down:hover {
-  color: var(--vp-c-text-1);
+html:not([data-theme="dark"])[data-reader-brand^="amber"] .vp-layout button.vp-sign-down:hover {
+  color: #b46212;
 }
 
-html[data-theme="dark"][data-reader-brand^="turquoise"] .vp-home-feature.link:hover {
-  border-color: var(--vp-c-brand-1);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.40);
+html[data-theme="dark"][data-reader-brand^="amber"] .vp-layout button.vp-sign-down {
+  color: rgb(255 224 176 / 0.62);
+}
+
+html[data-theme="dark"][data-reader-brand^="amber"] .vp-layout button.vp-sign-down:hover {
+  color: rgb(255 230 186 / 0.96);
+}
+
+html[data-theme="dark"][data-reader-brand^="amber"] .vp-home-feature.link:hover {
+  border-color: rgb(255 198 118 / 0.42);
+  box-shadow:
+    0 12px 30px rgb(0 0 0 / 0.42),
+    0 0 22px rgb(255 170 68 / 0.08);
 }

@@ -13,7 +13,6 @@ export default defineThemeConfig({
   ],
 
   readerBrandText: '主题色',
-  readerBrandDefaultText: '默认（暖金）',
 
   readerPreferences: {
     readAid: 'left',
@@ -21,14 +20,14 @@ export default defineThemeConfig({
     brand: {
       presets: [
         {
-          name: 'turquoise',
-          label: '青蓝',
-          color: '#5086a1',
+          name: 'amber',
+          label: '暖金',
+          color: '#d9892b',
           tokens: {
-            'vp-c-brand-1': '#3f7189',
-            'vp-c-brand-2': '#6aa1b7',
-            'vp-c-brand-3': '#8cccd5',
-            'vp-c-brand-soft': 'rgb(131 208 218 / 0.314)',
+            'vp-c-brand-1': '#b46212',
+            'vp-c-brand-2': '#cf7a24',
+            'vp-c-brand-3': '#e49b46',
+            'vp-c-brand-soft': 'rgb(217 137 43 / 0.16)',
           },
         },
       ],

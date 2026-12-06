@@ -7,8 +7,8 @@ config:
     full: true
     hero:
       name: RocoPilot
-      text: 《洛克王国：世界》
-      tagline: 桌面辅助工具，支持自动战斗、奇遇与异色统计、花种传说挑战与每日清单。
+      text: 让冒险更轻松
+      tagline: 《洛克王国：世界》桌面辅助工具，支持自动战斗、奇遇统计与每日清单。
       image:
         light: /hero-island-light.png
         dark: /hero-island-dark.png

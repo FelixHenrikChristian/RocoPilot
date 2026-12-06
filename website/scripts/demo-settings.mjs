@@ -211,6 +211,7 @@ const statisticsData = {
 
 const localSettings = {
   AppBackgroundRequestedTheme: JSON.stringify('Dark'),
+  AppAccentPalette: JSON.stringify('Amber'),
   EncounterStatisticsEnabled: JSON.stringify(true),
   InfoOverlayEncounterPanelEnabled: JSON.stringify(true),
   NotificationEnabled: JSON.stringify(true),

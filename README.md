@@ -17,15 +17,15 @@
   </p>
 
   <p>
-    <a href="https://felixhenrikchristian.github.io/RocoPilot/">🌐 <strong>官网首页</strong></a>
+    <a href="https://felixhenrikchristian.github.io/RocoPilot/"><strong>官网首页</strong></a>
     &nbsp;·&nbsp;
-    <a href="https://felixhenrikchristian.github.io/RocoPilot/download/">⬇️ <strong>下载安装</strong></a>
+    <a href="https://felixhenrikchristian.github.io/RocoPilot/download/"><strong>下载安装</strong></a>
     &nbsp;·&nbsp;
-    <a href="https://felixhenrikchristian.github.io/RocoPilot/document/">📖 <strong>使用文档</strong></a>
+    <a href="https://felixhenrikchristian.github.io/RocoPilot/document/"><strong>使用文档</strong></a>
     &nbsp;·&nbsp;
-    <a href="https://felixhenrikchristian.github.io/RocoPilot/document/reference/faq.html">❓ <strong>常见问题</strong></a>
+    <a href="https://felixhenrikchristian.github.io/RocoPilot/document/reference/faq.html"><strong>常见问题</strong></a>
     &nbsp;·&nbsp;
-    <a href="https://github.com/FelixHenrikChristian/RocoPilot/issues">💬 <strong>问题反馈</strong></a>
+    <a href="https://github.com/FelixHenrikChristian/RocoPilot/issues"><strong>问题反馈</strong></a>
   </p>
 </div>
 
@@ -54,31 +54,31 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://felixhenrikchristian.github.io/RocoPilot/document/launch/overlay.html"><strong>✨ 奇遇计数与遮罩</strong></a><br />
+      <strong>✨ 奇遇计数与遮罩</strong><br />
       顶部灵动岛与奇遇面板实时刷新，按账号赛季自动累计，识别异色立即暂停待核对。
     </td>
     <td width="50%" valign="top">
-      <a href="https://felixhenrikchristian.github.io/RocoPilot/document/realtime/auto-battle/"><strong>⚔️ 自动战斗与筛选</strong></a><br />
+      <strong>⚔️ 自动战斗与筛选</strong><br />
       分场景维护多套技能顺序与公共序列，支持跳过回合、血脉筛选与进化链黑白名单。
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://felixhenrikchristian.github.io/RocoPilot/document/tasks/flower-seed.html"><strong>🌱 花种与传说挑战</strong></a><br />
+      <strong>🌱 花种与传说挑战</strong><br />
       自动扫描刷新目标、导航传送并连续战斗捕捉，支持自定义难度、次数与印记策略。
     </td>
     <td width="50%" valign="top">
-      <a href="https://felixhenrikchristian.github.io/RocoPilot/document/daily/"><strong>📋 每日清单</strong></a><br />
+      <strong>📋 每日清单</strong><br />
       自由勾选并拖动排序，一键串行完成邮件、挑战、种菜、出售与通行证等日常任务。
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://felixhenrikchristian.github.io/RocoPilot/document/statistics/records.html"><strong>☁️ 统计与云同步</strong></a><br />
+      <strong>☁️ 统计与云同步</strong><br />
       按 UID 与赛季独立记账，支持新赛季暂存归档、导入导出及 Cloudflare R2 云同步。
     </td>
     <td width="50%" valign="top">
-      <a href="https://felixhenrikchristian.github.io/RocoPilot/document/tools/hotkeys.html"><strong>🛠️ 图鉴、热键与通知</strong></a><br />
+      <strong>🛠️ 图鉴、热键与通知</strong><br />
       内置精灵图鉴同步、前台一键截图热键、Windows 原生通知、实时日志与应用更新。
     </td>
   </tr>

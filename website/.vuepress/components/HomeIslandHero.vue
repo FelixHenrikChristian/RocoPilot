@@ -256,14 +256,14 @@ const fireflies = [
   pointer-events: none;
 }
 
-/* 仅围绕树屋与城堡窗火的一小片克制暖琥珀烛光溢出，快速消融进纯黑夜空，不起灰雾 */
+/* 仅围绕树屋与城堡窗火的一小片克制暖琥珀烛光溢出，closest-side 保证抵达盒边界前已彻底归零、绝不裁切 */
 [data-theme="dark"] .rp-hearth-warmth {
   position: absolute;
-  inset: -6%;
+  inset: -24%;
   mix-blend-mode: screen;
   background:
-    radial-gradient(circle at 59% 35%, rgb(255 168 70 / 0.14) 0%, rgb(255 128 38 / 0.05) 26%, transparent 48%),
-    radial-gradient(circle at 43% 38%, rgb(255 178 88 / 0.08) 0%, transparent 32%);
+    radial-gradient(circle closest-side at 56% 40%, rgb(255 168 70 / 0.14) 0%, rgb(255 128 38 / 0.05) 45%, transparent 82%),
+    radial-gradient(circle closest-side at 45% 42%, rgb(255 178 88 / 0.08) 0%, transparent 56%);
   animation: rp-hearth-breathe 7.2s ease-in-out infinite;
 }
 

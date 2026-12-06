@@ -19,11 +19,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Border Style="{StaticResource PageHeaderIconTileStyle}">
-                    <FontIcon
-                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                        FontSize="20"
-                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                        Glyph="&#xEA8F;" />
+                    <FontIcon Style="{StaticResource PageHeaderIconGlyphStyle}" Glyph="{StaticResource NavNotificationGlyph}" />
                 </Border>
 
                 <StackPanel Grid.Column="1" Spacing="4">
@@ -43,7 +39,9 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <FontIcon Style="{StaticResource ExpanderHeaderIconStyle}" Glyph="{StaticResource WindowsNotificationGlyph}" />
+                        <Border Style="{StaticResource CardHeaderIconTileStyle}">
+                            <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource WindowsNotificationGlyph}" />
+                        </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
                             <TextBlock Style="{StaticResource CardTitleTextStyle}" Text="Windows 通知" />
                             <TextBlock

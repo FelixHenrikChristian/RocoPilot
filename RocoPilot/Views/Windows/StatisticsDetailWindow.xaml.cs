@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 
 using RocoPilot.Contracts.Services;
 using RocoPilot.Helpers;
+using RocoPilot.Services;
 
 namespace RocoPilot.Views.Windows;
 
@@ -19,6 +20,7 @@ public sealed partial class StatisticsDetailWindow : WindowEx
         InitializeComponent();
 
         ContentRoot.RequestedTheme = App.GetService<IThemeSelectorService>().Theme;
+        AppAccentPaletteManager.RegisterWindow(this);
         DetailContentPresenter.Content = content;
 
         Title = title;

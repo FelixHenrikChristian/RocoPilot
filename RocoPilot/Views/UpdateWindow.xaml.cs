@@ -6,6 +6,7 @@ using Microsoft.Web.WebView2.Core;
 using RocoPilot.Contracts.Services;
 using RocoPilot.Helpers;
 using RocoPilot.Models;
+using RocoPilot.Services;
 
 using Serilog;
 
@@ -34,6 +35,7 @@ public sealed partial class UpdateWindow : WindowEx
         InitializeComponent();
 
         RootHost.RequestedTheme = App.GetService<IThemeSelectorService>().Theme;
+        AppAccentPaletteManager.RegisterWindow(this);
 
         Title = "发现新版本";
         AppWindow.Title = Title;

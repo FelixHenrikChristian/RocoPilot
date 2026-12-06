@@ -32,7 +32,7 @@
                 x:Name="CoverContainer"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
-                CornerRadius="{StaticResource OverlayCornerRadius}"
+                CornerRadius="{StaticResource CardCornerRadius}"
                 SizeChanged="CoverContainer_SizeChanged">
                 <Border.Background>
                     <ImageBrush
@@ -66,8 +66,8 @@
                             TextWrapping="Wrap" />
                         <TextBlock
                             FontSize="14"
-                            Foreground="#C9D4E5"
-                            Text="基于图像识别的桌面自动化工具"
+                            Foreground="#E5E9F0"
+                            Text="让冒险更轻松"
                             TextWrapping="Wrap" />
                     </StackPanel>
                 </Grid>
@@ -82,7 +82,9 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <FontIcon Style="{StaticResource ExpanderHeaderIconStyle}" Glyph="{StaticResource StartGlyph}" />
+                        <Border Style="{StaticResource CardHeaderIconTileStyle}">
+                            <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource StartGlyph}" />
+                        </Border>
 
                         <StackPanel
                             Grid.Column="1"
@@ -242,7 +244,9 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <FontIcon Style="{StaticResource ExpanderHeaderIconStyle}" Glyph="{StaticResource OverlayInfoGlyph}" />
+                        <Border Style="{StaticResource CardHeaderIconTileStyle}">
+                            <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource OverlayInfoGlyph}" />
+                        </Border>
 
                         <StackPanel
                             Grid.Column="1"

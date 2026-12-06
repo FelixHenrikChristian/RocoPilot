@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 
 using RocoPilot.Contracts.Services;
 using RocoPilot.Helpers;
+using RocoPilot.Services;
 using RocoPilot.Views.Windows.AutoBattleConfigPages;
 
 namespace RocoPilot.Views.Windows;
@@ -39,6 +40,7 @@ public sealed partial class AutoBattleConfigWindow : WindowEx
 
         var themeSelectorService = App.GetService<IThemeSelectorService>();
         ContentRoot.RequestedTheme = themeSelectorService.Theme;
+        AppAccentPaletteManager.RegisterWindow(this);
 
         Title = "战斗配置";
         AppWindow.Title = Title;

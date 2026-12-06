@@ -11,7 +11,36 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- Microsoft Fluent System Icons, Regular, 20 px. -->
+    <Style x:Key="CardHeaderIconGlyphStyle" TargetType="FontIcon">
+        <Setter Property="FontFamily" Value="{StaticResource AppIconFont}" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="PageHeaderIconGlyphStyle" TargetType="FontIcon">
+        <Setter Property="FontFamily" Value="{StaticResource AppIconFont}" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Microsoft Fluent System Icons, Regular, 20 px（均已核验存在于内置 TTF 字体 BMP 码位）。 -->
+    <x:String x:Key="NavLaunchGlyph">&#xF605;</x:String>
+    <x:String x:Key="NavRealtimeGlyph">&#xED88;</x:String>
+    <x:String x:Key="NavTasksGlyph">&#xEC92;</x:String>
+    <x:String x:Key="NavDailyGlyph">&#xF21C;</x:String>
+    <x:String x:Key="NavStatisticsGlyph">&#xE45D;</x:String>
+    <x:String x:Key="NavHotkeyGlyph">&#xF4B8;</x:String>
+    <x:String x:Key="NavNotificationGlyph">&#xF114;</x:String>
+    <x:String x:Key="NavLogGlyph">&#xE557;</x:String>
+    <x:String x:Key="NavSettingsGlyph">&#xF6A9;</x:String>
+    <x:String x:Key="NavTestGlyph">&#xF1D7;</x:String>
+    <x:String x:Key="AccentPaletteGlyph">&#xF2F5;</x:String>
+    <x:String x:Key="StarGlyph">&#xF70F;</x:String>
+
     <x:String x:Key="FlowerSeedGlyph">&#xF4D1;</x:String>
     <x:String x:Key="LegendaryPetGlyph">&#xF06F;</x:String>
     <x:String x:Key="ChallengeTargetGlyph">&#xF7B8;</x:String>

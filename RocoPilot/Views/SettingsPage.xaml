@@ -19,11 +19,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Border Style="{StaticResource PageHeaderIconTileStyle}">
-                    <FontIcon
-                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                        FontSize="20"
-                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                        Glyph="&#xE713;" />
+                    <FontIcon Style="{StaticResource PageHeaderIconGlyphStyle}" Glyph="{StaticResource NavSettingsGlyph}" />
                 </Border>
 
                 <StackPanel Grid.Column="1" Spacing="4">
@@ -34,44 +30,76 @@
                 </StackPanel>
             </Grid>
 
-            <Border Margin="0,0,0,8" Style="{StaticResource CardStyle}">
-                <Grid ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="24" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="160" />
-                    </Grid.ColumnDefinitions>
-                    <FontIcon
-                        Grid.Column="0"
-                        Style="{StaticResource ExpanderHeaderIconStyle}"
-                        Glyph="{StaticResource ThemeSwitchGlyph}" />
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                        <TextBlock Style="{StaticResource CardTitleTextStyle}" Text="切换主题" />
-                        <TextBlock
-                            Style="{StaticResource CardDescriptionTextStyle}"
-                            Text="在浅色与暗色主题间进行切换，默认为系统主题" />
-                    </StackPanel>
-                    <ComboBox
-                        Grid.Column="2"
-                        MinWidth="120"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Center"
-                        DisplayMemberPath="Name"
-                        ItemsSource="{x:Bind ViewModel.ThemeOptions}"
-                        SelectedItem="{x:Bind ViewModel.SelectedThemeOption, Mode=TwoWay}" />
-                </Grid>
+            <Border Margin="0,0,0,8" Padding="0" Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="0">
+                    <Grid Padding="16,14" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="160" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource CardHeaderIconTileStyle}">
+                            <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource ThemeSwitchGlyph}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                            <TextBlock Style="{StaticResource CardTitleTextStyle}" Text="切换主题" />
+                            <TextBlock
+                                Style="{StaticResource CardDescriptionTextStyle}"
+                                Text="在浅色与暗色主题间进行切换，默认为系统主题" />
+                        </StackPanel>
+                        <ComboBox
+                            Grid.Column="2"
+                            MinWidth="120"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="切换主题"
+                            DisplayMemberPath="Name"
+                            ItemsSource="{x:Bind ViewModel.ThemeOptions}"
+                            SelectedItem="{x:Bind ViewModel.SelectedThemeOption, Mode=TwoWay}" />
+                    </Grid>
+
+                    <Border
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,1,0,0" />
+
+                    <Grid Padding="16,14" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="160" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource CardHeaderIconTileStyle}">
+                            <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource AccentPaletteGlyph}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                            <TextBlock Style="{StaticResource CardTitleTextStyle}" Text="主题色" />
+                            <TextBlock
+                                Style="{StaticResource CardDescriptionTextStyle}"
+                                Text="切换界面强调色与氛围光，默认使用暖金品牌色" />
+                        </StackPanel>
+                        <ComboBox
+                            Grid.Column="2"
+                            MinWidth="120"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="主题色"
+                            DisplayMemberPath="Name"
+                            ItemsSource="{x:Bind ViewModel.AccentPaletteOptions}"
+                            SelectedItem="{x:Bind ViewModel.SelectedAccentPaletteOption, Mode=TwoWay}" />
+                    </Grid>
+                </StackPanel>
             </Border>
 
             <Expander Margin="0,0,0,8" Style="{StaticResource CardExpanderStyle}">
                 <Expander.Header>
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <FontIcon
-                            Style="{StaticResource ExpanderHeaderIconStyle}"
-                            Glyph="{StaticResource FileFolderGlyph}" />
+                        <Border Style="{StaticResource CardHeaderIconTileStyle}">
+                            <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource FileFolderGlyph}" />
+                        </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
                             <TextBlock Style="{StaticResource CardTitleTextStyle}" Text="文件目录" />
                             <TextBlock
@@ -166,14 +194,13 @@
             <Border Margin="0,0,0,8" Style="{StaticResource CardStyle}">
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="24" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <FontIcon
-                        Grid.Column="0"
-                        Style="{StaticResource ExpanderHeaderIconStyle}"
-                        Glyph="{StaticResource ResetSettingsGlyph}" />
+                    <Border Grid.Column="0" Style="{StaticResource CardHeaderIconTileStyle}">
+                        <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource ResetSettingsGlyph}" />
+                    </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
                         <TextBlock Style="{StaticResource CardTitleTextStyle}" Text="恢复设置" />
                         <TextBlock
@@ -206,22 +233,19 @@
             <Border
                 Margin="0,0,0,8"
                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderBrush="{ThemeResource BrandCardBorderBrush}"
                 BorderThickness="1"
-                CornerRadius="{StaticResource OverlayCornerRadius}">
+                CornerRadius="{StaticResource CardCornerRadius}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" CornerRadius="8,8,0,0">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Offset="0" Color="#1A6366F1" />
-                                <GradientStop Offset="1" Color="#1A8B5CF6" />
-                            </LinearGradientBrush>
-                        </Border.Background>
+                    <Border
+                        Grid.Row="0"
+                        Background="{ThemeResource BrandBannerGradientBrush}"
+                        CornerRadius="10,10,0,0">
                         <Grid Padding="20,16" ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -376,7 +400,7 @@
                                 VerticalAlignment="Center"
                                 Padding="8,4,0,4"
                                 Content="查看文档"
-                                NavigateUri="https://github.com/FelixHenrikChristian/RocoPilot#readme" />
+                                NavigateUri="https://felixhenrikchristian.github.io/RocoPilot/document/" />
                         </Grid>
 
                         <Border

@@ -69,11 +69,21 @@ public partial class App : Application
 
     public App()
     {
-        InitializeComponent();
-
-        // 在主机之前创建，启动信息也能出现在日志页。
+        // 在 InitializeComponent 之前创建日志，确保任何启动期 XAML 解析异常也能落盘排查。
         var logEntries = new LogEntryStore();
         Log.Logger = LoggingHelper.CreateLogger(LoggingHelper.LogDirectory, logEntries);
+
+        try
+        {
+            InitializeComponent();
+        }
+        catch (Exception ex)
+        {
+            Log.ForContext(typeof(App)).Fatal(ex, "初始化应用 XAML 资源失败");
+            LoggingHelper.CloseAndFlush();
+            throw;
+        }
+
         LoggingHelper.LogStartup();
 
         Host = Microsoft.Extensions.Hosting.Host.
@@ -221,6 +231,15 @@ public partial class App : Application
     {
         base.OnLaunched(args);
 
-        await App.GetService<IActivationService>().ActivateAsync(args);
+        try
+        {
+            await App.GetService<IActivationService>().ActivateAsync(args);
+        }
+        catch (Exception ex)
+        {
+            Log.ForContext(typeof(App)).Fatal(ex, "启动激活阶段发生未处理异常");
+            LoggingHelper.CloseAndFlush();
+            throw;
+        }
     }
 }

@@ -9,6 +9,7 @@ using RocoPilot.Contracts.Services;
 using RocoPilot.Contracts.Services.Spirits;
 using RocoPilot.Helpers;
 using RocoPilot.Models.Spirits;
+using RocoPilot.Services;
 
 using Windows.Graphics;
 
@@ -41,6 +42,7 @@ public sealed partial class SpiritCatalogWindow : WindowEx
         InitializeComponent();
 
         ContentRoot.RequestedTheme = _themeSelectorService.Theme;
+        AppAccentPaletteManager.RegisterWindow(this);
 
         Title = "精灵图鉴数据";
         AppWindow.Title = Title;

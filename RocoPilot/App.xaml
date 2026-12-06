@@ -6,6 +6,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="ms-appx:///Styles/BrandTheme.xaml" />
                 <ResourceDictionary Source="ms-appx:///Styles/FontSizes.xaml" />
                 <ResourceDictionary Source="ms-appx:///Styles/Thickness.xaml" />
                 <ResourceDictionary Source="ms-appx:///Styles/TextBlock.xaml" />
@@ -14,6 +15,15 @@
                 <ResourceDictionary Source="ms-appx:///Styles/Dialogs.xaml" />
                 <ResourceDictionary Source="ms-appx:///Styles/InfoBar.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- 默认品牌强调色（暖金），运行时由 AppAccentPaletteManager 在根字典热更新。 -->
+            <Color x:Key="SystemAccentColor">#FFD99A3E</Color>
+            <Color x:Key="SystemAccentColorLight1">#FFE3A952</Color>
+            <Color x:Key="SystemAccentColorLight2">#FFEBB05B</Color>
+            <Color x:Key="SystemAccentColorLight3">#FFF4C67D</Color>
+            <Color x:Key="SystemAccentColorDark1">#FFA3630E</Color>
+            <Color x:Key="SystemAccentColorDark2">#FF8A5209</Color>
+            <Color x:Key="SystemAccentColorDark3">#FF6B3E06</Color>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

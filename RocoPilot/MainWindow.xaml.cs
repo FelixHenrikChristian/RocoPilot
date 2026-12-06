@@ -94,6 +94,7 @@ public sealed partial class MainWindow : WindowEx
         {
             if (settings is not null && !_shutdownCoordinator.IsShutdownStarted)
             {
+                App.GetService<IThemeSelectorService>().RefreshSystemAccentIfNeeded();
                 TitleBarHelper.ApplySystemThemeToCaptionButtons();
             }
         });

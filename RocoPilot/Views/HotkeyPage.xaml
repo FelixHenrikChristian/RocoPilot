@@ -113,8 +113,7 @@
                     </Grid.ColumnDefinitions>
 
                     <Border Style="{StaticResource PageHeaderIconTileStyle}">
-                        <FontIcon FontSize="20" FontFamily="{StaticResource AppIconFont}" Glyph="&#xF4B8;"
-                                  Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <FontIcon Style="{StaticResource PageHeaderIconGlyphStyle}" Glyph="{StaticResource NavHotkeyGlyph}" />
                     </Border>
 
                     <StackPanel Grid.Column="1" Spacing="4">

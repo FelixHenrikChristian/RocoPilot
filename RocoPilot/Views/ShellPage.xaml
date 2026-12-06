@@ -19,6 +19,7 @@
                    Height="16" />
             <TextBlock x:Name="AppTitleBarText"
                        VerticalAlignment="Center"
+                       FontWeight="SemiBold"
                        TextWrapping="NoWrap"
                        Style="{StaticResource CaptionTextBlockStyle}"
                        Margin="28,0,0,0"/>
@@ -31,33 +32,37 @@
             SelectedItem="{x:Bind ViewModel.Selected, Mode=OneWay}"
             IsSettingsVisible="True"
             PaneDisplayMode="Left"
-            OpenPaneLength="120"
+            OpenPaneLength="136"
             ExpandedModeThresholdWidth="1280"
             DisplayModeChanged="NavigationViewControl_DisplayModeChanged">
+            <NavigationView.Resources>
+                <!-- FluentSystemIcons 20_regular 自带内留白，设为 20 可 1:1 还原饱满图标比例。 -->
+                <x:Double x:Key="NavigationViewItemOnLeftIconBoxHeight">20</x:Double>
+            </NavigationView.Resources>
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="启动" helpers:NavigationHelper.NavigateTo="RocoPilot.ViewModels.MainViewModel">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE768;"/>
+                        <FontIcon FontSize="20" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource NavLaunchGlyph}"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="实时" helpers:NavigationHelper.NavigateTo="RocoPilot.ViewModels.RealtimeViewModel">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE916;"/>
+                        <FontIcon FontSize="20" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource NavRealtimeGlyph}"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="任务" helpers:NavigationHelper.NavigateTo="RocoPilot.ViewModels.TasksViewModel">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE9D5;"/>
+                        <FontIcon FontSize="20" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource NavTasksGlyph}"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="每日" helpers:NavigationHelper.NavigateTo="RocoPilot.ViewModels.DailyViewModel">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE787;"/>
+                        <FontIcon FontSize="20" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource NavDailyGlyph}"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="统计" helpers:NavigationHelper.NavigateTo="RocoPilot.ViewModels.StatisticsViewModel">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE9D2;"/>
+                        <FontIcon FontSize="20" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource NavStatisticsGlyph}"/>
                     </NavigationViewItem.Icon>
                     <NavigationViewItem.InfoBadge>
                         <InfoBadge
@@ -67,27 +72,30 @@
                 </NavigationViewItem>
                 <NavigationViewItem Content="热键" helpers:NavigationHelper.NavigateTo="RocoPilot.ViewModels.HotkeyViewModel">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE765;"/>
+                        <FontIcon FontSize="20" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource NavHotkeyGlyph}"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="通知" helpers:NavigationHelper.NavigateTo="RocoPilot.ViewModels.NotificationSettingsViewModel">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xEA8F;"/>
+                        <FontIcon FontSize="20" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource NavNotificationGlyph}"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
                 <NavigationViewItem Content="日志" helpers:NavigationHelper.NavigateTo="RocoPilot.ViewModels.LogViewModel">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE9F9;"/>
+                        <FontIcon FontSize="20" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource NavLogGlyph}"/>
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
             <Grid>
+                <!-- 极淡品牌氛围微光，不拦截输入并随主题色与明暗模式联动。 -->
+                <Rectangle Fill="{ThemeResource BrandAmbientGlowPrimaryBrush}" IsHitTestVisible="False" />
+                <Rectangle Fill="{ThemeResource BrandAmbientGlowSecondaryBrush}" IsHitTestVisible="False" />
                 <Frame x:Name="NavigationFrame" />
                 <InfoBar
-            Style="{StaticResource AppToastStyle}"
-            Canvas.ZIndex="10"
+                    Style="{StaticResource AppToastStyle}"
+                    Canvas.ZIndex="10"
                     x:Name="StartupUpdateInfoBar"
                     helpers:InfoBarAutoCloseBehavior.AutoCloseDelayMilliseconds="{StaticResource InfoBarAutoCloseDelayMilliseconds}"
                     IsOpen="False" />

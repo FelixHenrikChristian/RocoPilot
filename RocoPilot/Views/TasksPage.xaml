@@ -13,6 +13,24 @@
                 Padding="{StaticResource NavigationViewPageContentPadding}"
                 Spacing="16">
 
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource PageHeaderIconTileStyle}">
+                        <FontIcon Style="{StaticResource PageHeaderIconGlyphStyle}" Glyph="{StaticResource NavTasksGlyph}" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                        <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="任务" />
+                        <TextBlock
+                            Style="{StaticResource PageHeaderDescriptionStyle}"
+                            Text="单独发起花种或传说精灵挑战，可自定义次数、难度与印记策略。" />
+                    </StackPanel>
+                </Grid>
+
                 <Expander Style="{StaticResource CardExpanderStyle}">
                     <Expander.Header>
                         <Grid ColumnSpacing="12">
@@ -21,7 +39,9 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <FontIcon Style="{StaticResource ExpanderHeaderIconStyle}" Glyph="{StaticResource FlowerSeedGlyph}" />
+                            <Border Style="{StaticResource CardHeaderIconTileStyle}">
+                                <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource FlowerSeedGlyph}" />
+                            </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
                                 <TextBlock FontWeight="SemiBold" Text="花种挑战" />
                                 <TextBlock
@@ -245,7 +265,9 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <FontIcon Style="{StaticResource ExpanderHeaderIconStyle}" Glyph="{StaticResource LegendaryPetGlyph}" />
+                            <Border Style="{StaticResource CardHeaderIconTileStyle}">
+                                <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource LegendaryPetGlyph}" />
+                            </Border>
 
                             <StackPanel
                                 Grid.Column="1"

@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Media;
 using RocoPilot.Contracts.Services;
 using RocoPilot.Helpers;
 using RocoPilot.Models.Statistics;
+using RocoPilot.Services;
 using RocoPilot.ViewModels;
 
 using Windows.Graphics;
@@ -33,6 +34,7 @@ public sealed partial class StatisticsSyncWindow : WindowEx
         InitializeComponent();
 
         ContentRoot.RequestedTheme = _themeSelectorService.Theme;
+        AppAccentPaletteManager.RegisterWindow(this);
 
         Title = "统计云同步";
         AppWindow.Title = Title;

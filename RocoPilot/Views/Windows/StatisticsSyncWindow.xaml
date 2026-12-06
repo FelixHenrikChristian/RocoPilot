@@ -12,10 +12,10 @@
     MinHeight="520"
     mc:Ignorable="d">
     <Window.SystemBackdrop>
-        <MicaBackdrop />
+        <MicaBackdrop Kind="BaseAlt" />
     </Window.SystemBackdrop>
 
-    <Grid x:Name="ContentRoot" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" Loaded="ContentRoot_Loaded">
+    <Grid x:Name="ContentRoot" Loaded="ContentRoot_Loaded">
         <Grid.Resources>
             <ResourceDictionary>
                 <ResourceDictionary.MergedDictionaries>

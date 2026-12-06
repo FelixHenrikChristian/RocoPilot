@@ -67,7 +67,12 @@ public sealed partial class ShellPage : Page
         var testItem = new NavigationViewItem
         {
             Content = "测试",
-            Icon = new FontIcon { Glyph = "\uF196" }
+            Icon = new FontIcon
+            {
+                FontSize = 20,
+                FontFamily = (FontFamily)Application.Current.Resources["AppIconFont"],
+                Glyph = "\uF1D7"
+            }
         };
         NavigationHelper.SetNavigateTo(testItem, typeof(TestViewModel).FullName!);
 
@@ -82,6 +87,12 @@ public sealed partial class ShellPage : Page
         if (NavigationViewControl.SettingsItem is NavigationViewItem settingsItem)
         {
             settingsItem.Content = "设置";
+            settingsItem.Icon = new FontIcon
+            {
+                FontSize = 20,
+                FontFamily = (FontFamily)Application.Current.Resources["AppIconFont"],
+                Glyph = "\uF6A9"
+            };
             AutomationProperties.SetName(settingsItem, "设置");
         }
 

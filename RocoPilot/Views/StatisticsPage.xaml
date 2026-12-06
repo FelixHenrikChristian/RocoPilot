@@ -408,9 +408,9 @@
             Grid.Row="0"
             Padding="14,12"
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderBrush="{ThemeResource BrandCardBorderBrush}"
             BorderThickness="1"
-            CornerRadius="{StaticResource OverlayCornerRadius}">
+            CornerRadius="{StaticResource CardCornerRadius}">
         <Grid ColumnSpacing="14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -425,11 +425,13 @@
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="10">
-                <FontIcon
-                    FontFamily="{StaticResource SymbolThemeFontFamily}"
-                    FontSize="17"
-                    Foreground="{ThemeResource AccentFillColorDefaultBrush}"
-                    Glyph="&#xE9D2;" />
+                <Border Width="32" Height="32" Style="{StaticResource CardHeaderIconTileStyle}">
+                    <FontIcon
+                        FontFamily="{StaticResource AppIconFont}"
+                        FontSize="16"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        Glyph="{StaticResource NavStatisticsGlyph}" />
+                </Border>
                 <TextBlock
                     VerticalAlignment="Center"
                     FontSize="18"
@@ -641,13 +643,10 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Border Padding="8" CornerRadius="{StaticResource OverlayCornerRadius}">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Offset="0" Color="#246366F1" />
-                                <GradientStop Offset="1" Color="#148B5CF6" />
-                            </LinearGradientBrush>
-                        </Border.Background>
+                    <Border
+                        Padding="8"
+                        Background="{ThemeResource BrandBannerGradientBrush}"
+                        CornerRadius="{StaticResource OverlayCornerRadius}">
                         <Grid ColumnSpacing="10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -784,13 +783,10 @@
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
 
-                                <Border Padding="8" CornerRadius="{StaticResource OverlayCornerRadius}">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                            <GradientStop Offset="0" Color="#1F0F766E" />
-                                            <GradientStop Offset="1" Color="#146366F1" />
-                                        </LinearGradientBrush>
-                                    </Border.Background>
+                                <Border
+                                    Padding="8"
+                                    Background="{ThemeResource BrandBannerGradientBrush}"
+                                    CornerRadius="{StaticResource OverlayCornerRadius}">
                                     <Grid ColumnSpacing="10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />

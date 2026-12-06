@@ -34,8 +34,33 @@ public partial class SettingsViewModel : ObservableRecipient
         new ThemeOption { ThemeKey = "Dark", Name = "深色" },
     };
 
+    public AccentPaletteOption[] AccentPaletteOptions { get; } =
+    {
+        new AccentPaletteOption
+        {
+            Palette = AppAccentPalette.Amber,
+            Key = nameof(AppAccentPalette.Amber),
+            Name = "暖金",
+        },
+        new AccentPaletteOption
+        {
+            Palette = AppAccentPalette.Teal,
+            Key = nameof(AppAccentPalette.Teal),
+            Name = "青岚",
+        },
+        new AccentPaletteOption
+        {
+            Palette = AppAccentPalette.System,
+            Key = nameof(AppAccentPalette.System),
+            Name = "跟随系统",
+        },
+    };
+
     [ObservableProperty]
     public partial ThemeOption? SelectedThemeOption { get; set; }
+
+    [ObservableProperty]
+    public partial AccentPaletteOption? SelectedAccentPaletteOption { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsUpdateCheckEnabled))]
@@ -81,6 +106,10 @@ public partial class SettingsViewModel : ObservableRecipient
         {
             var key = KeyFromElementTheme(_themeSelectorService.Theme);
             SelectedThemeOption = ThemeOptions.FirstOrDefault(t => t.ThemeKey == key) ?? ThemeOptions[0];
+
+            var palette = _themeSelectorService.AccentPalette;
+            SelectedAccentPaletteOption = AccentPaletteOptions.FirstOrDefault(p => p.Palette == palette)
+                ?? AccentPaletteOptions[0];
         }
         finally
         {
@@ -98,9 +127,24 @@ public partial class SettingsViewModel : ObservableRecipient
         _ = ApplyThemeAsync(value);
     }
 
+    partial void OnSelectedAccentPaletteOptionChanged(AccentPaletteOption? value)
+    {
+        if (_suppressThemeChange || value == null)
+        {
+            return;
+        }
+
+        _ = ApplyAccentPaletteAsync(value);
+    }
+
     private async Task ApplyThemeAsync(ThemeOption option)
     {
         await _themeSelectorService.SetThemeAsync(ElementThemeFromKey(option.ThemeKey));
+    }
+
+    private async Task ApplyAccentPaletteAsync(AccentPaletteOption option)
+    {
+        await _themeSelectorService.SetAccentPaletteAsync(option.Palette);
     }
 
     [RelayCommand]

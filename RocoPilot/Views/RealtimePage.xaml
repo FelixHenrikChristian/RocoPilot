@@ -11,6 +11,24 @@
             Padding="{StaticResource NavigationViewPageContentPadding}"
             Spacing="16">
 
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource PageHeaderIconTileStyle}">
+                    <FontIcon Style="{StaticResource PageHeaderIconGlyphStyle}" Glyph="{StaticResource NavRealtimeGlyph}" />
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                    <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="实时" />
+                    <TextBlock
+                        Style="{StaticResource PageHeaderDescriptionStyle}"
+                        Text="持续识别运行中的游戏场景，按需开启奇遇计数与自动战斗。" />
+                </StackPanel>
+            </Grid>
+
             <Expander Style="{StaticResource CardExpanderStyle}">
                 <Expander.Header>
                     <Grid ColumnSpacing="12">
@@ -20,7 +38,9 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <FontIcon Style="{StaticResource ExpanderHeaderIconStyle}" Glyph="{StaticResource EncounterCountGlyph}" />
+                        <Border Style="{StaticResource CardHeaderIconTileStyle}">
+                            <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource EncounterCountGlyph}" />
+                        </Border>
 
                         <StackPanel
                             Grid.Column="1"
@@ -183,7 +203,9 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <FontIcon Style="{StaticResource ExpanderHeaderIconStyle}" Glyph="{StaticResource AutoBattleGlyph}" />
+                        <Border Style="{StaticResource CardHeaderIconTileStyle}">
+                            <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource AutoBattleGlyph}" />
+                        </Border>
 
                         <StackPanel
                             Grid.Column="1"

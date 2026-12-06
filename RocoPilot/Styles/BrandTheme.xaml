@@ -1,0 +1,136 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 语义画刷集合：由 AppAccentPaletteManager 按当前主题色（暖金 / 青岚 / 跟随系统）原地刷新颜色。 -->
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+            <!-- WinUI 强调色核心画刷（深色模式默认：暖金 #EBB05B） -->
+            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#FFEBB05B" />
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#FFE6B86C" />
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#CCD99E48" />
+            <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#FFF4C67D" />
+            <SolidColorBrush x:Key="AccentTextFillColorSecondaryBrush" Color="#FFEBB05B" />
+            <SolidColorBrush x:Key="AccentTextFillColorTertiaryBrush" Color="#FFD49A47" />
+            <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FF1C1408" />
+            <SolidColorBrush x:Key="TextOnAccentFillColorSecondaryBrush" Color="#B31C1408" />
+            <SolidColorBrush x:Key="SystemControlHighlightAccentBrush" Color="#FFEBB05B" />
+            <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="#FFF4C67D" />
+            <SolidColorBrush x:Key="SystemControlBackgroundAccentBrush" Color="#FFEBB05B" />
+
+            <!-- 内容区极淡品牌氛围径向微光 -->
+            <RadialGradientBrush x:Key="BrandAmbientGlowPrimaryBrush" Center="0.88,0.06" GradientOrigin="0.88,0.06" RadiusX="0.62" RadiusY="0.58">
+                <GradientStop Offset="0" Color="#14EBB05B" />
+                <GradientStop Offset="0.55" Color="#06EBB05B" />
+                <GradientStop Offset="1" Color="#00EBB05B" />
+            </RadialGradientBrush>
+            <RadialGradientBrush x:Key="BrandAmbientGlowSecondaryBrush" Center="0.08,0.94" GradientOrigin="0.08,0.94" RadiusX="0.56" RadiusY="0.52">
+                <GradientStop Offset="0" Color="#0C5BB0D2" />
+                <GradientStop Offset="0.6" Color="#035BB0D2" />
+                <GradientStop Offset="1" Color="#005BB0D2" />
+            </RadialGradientBrush>
+
+            <!-- 卡片顶边克制玻璃高光描边（底端 #0FFFFFFF 与展开内容边框严丝合缝衔接） -->
+            <LinearGradientBrush x:Key="BrandCardBorderBrush" StartPoint="0.5,0" EndPoint="0.5,1">
+                <GradientStop Offset="0" Color="#1AFFFFFF" />
+                <GradientStop Offset="0.28" Color="#11FFFFFF" />
+                <GradientStop Offset="1" Color="#0FFFFFFF" />
+            </LinearGradientBrush>
+
+            <!-- Expander Header 与展开区统一层次：Header 轻柔磨砂抬升，正文略微下沉，左右 1px 描边同色对齐 -->
+            <LinearGradientBrush x:Key="ExpanderHeaderBackground" StartPoint="0.5,0" EndPoint="0.5,1">
+                <GradientStop Offset="0" Color="#12FFFFFF" />
+                <GradientStop Offset="1" Color="#0CFFFFFF" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="ExpanderContentBackground" Color="#08FFFFFF" />
+            <StaticResource x:Key="ExpanderHeaderBorderBrush" ResourceKey="BrandCardBorderBrush" />
+            <LinearGradientBrush x:Key="ExpanderHeaderBorderPointerOverBrush" StartPoint="0.5,0" EndPoint="0.5,1">
+                <GradientStop Offset="0" Color="#24FFFFFF" />
+                <GradientStop Offset="0.35" Color="#16FFFFFF" />
+                <GradientStop Offset="1" Color="#12FFFFFF" />
+            </LinearGradientBrush>
+            <StaticResource x:Key="ExpanderHeaderBorderPressedBrush" ResourceKey="BrandCardBorderBrush" />
+            <StaticResource x:Key="ExpanderHeaderDisabledBorderBrush" ResourceKey="BrandCardBorderBrush" />
+            <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#0FFFFFFF" />
+
+            <!-- 页头与主卡片图标徽章块 -->
+            <SolidColorBrush x:Key="BrandIconTileBackgroundBrush" Color="#20EBB05B" />
+            <SolidColorBrush x:Key="BrandIconTileBorderBrush" Color="#3AEBB05B" />
+
+            <!-- 主题横幅渐变（设置页关于卡片 & 统计页异色/赛季奇遇头部） -->
+            <LinearGradientBrush x:Key="BrandBannerGradientBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#26EBB05B" />
+                <GradientStop Offset="1" Color="#0FC87D28" />
+            </LinearGradientBrush>
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Light">
+            <!-- WinUI 强调色核心画刷（浅色模式默认：暖金 #A3630E，满足白字 WCAG AA 对比度） -->
+            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#FFA3630E" />
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#FF92570B" />
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#FF804B09" />
+            <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#FF8A5209" />
+            <SolidColorBrush x:Key="AccentTextFillColorSecondaryBrush" Color="#FF734307" />
+            <SolidColorBrush x:Key="AccentTextFillColorTertiaryBrush" Color="#FFA3630E" />
+            <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="TextOnAccentFillColorSecondaryBrush" Color="#D9FFFFFF" />
+            <SolidColorBrush x:Key="SystemControlHighlightAccentBrush" Color="#FFA3630E" />
+            <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="#FF8A5209" />
+            <SolidColorBrush x:Key="SystemControlBackgroundAccentBrush" Color="#FFA3630E" />
+
+            <!-- 浅色模式极淡氛围光 -->
+            <RadialGradientBrush x:Key="BrandAmbientGlowPrimaryBrush" Center="0.88,0.06" GradientOrigin="0.88,0.06" RadiusX="0.62" RadiusY="0.58">
+                <GradientStop Offset="0" Color="#11E2A040" />
+                <GradientStop Offset="0.55" Color="#05E2A040" />
+                <GradientStop Offset="1" Color="#00E2A040" />
+            </RadialGradientBrush>
+            <RadialGradientBrush x:Key="BrandAmbientGlowSecondaryBrush" Center="0.08,0.94" GradientOrigin="0.08,0.94" RadiusX="0.56" RadiusY="0.52">
+                <GradientStop Offset="0" Color="#0A4DA6C8" />
+                <GradientStop Offset="0.6" Color="#034DA6C8" />
+                <GradientStop Offset="1" Color="#004DA6C8" />
+            </RadialGradientBrush>
+
+            <!-- 浅色卡片精致描边（底端 #10000000 与展开内容边框无痕衔接） -->
+            <LinearGradientBrush x:Key="BrandCardBorderBrush" StartPoint="0.5,0" EndPoint="0.5,1">
+                <GradientStop Offset="0" Color="#16000000" />
+                <GradientStop Offset="1" Color="#10000000" />
+            </LinearGradientBrush>
+
+            <!-- Expander Header 与展开区统一层次 -->
+            <LinearGradientBrush x:Key="ExpanderHeaderBackground" StartPoint="0.5,0" EndPoint="0.5,1">
+                <GradientStop Offset="0" Color="#E0FFFFFF" />
+                <GradientStop Offset="1" Color="#C2FFFFFF" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="ExpanderContentBackground" Color="#7AFFFFFF" />
+            <StaticResource x:Key="ExpanderHeaderBorderBrush" ResourceKey="BrandCardBorderBrush" />
+            <LinearGradientBrush x:Key="ExpanderHeaderBorderPointerOverBrush" StartPoint="0.5,0" EndPoint="0.5,1">
+                <GradientStop Offset="0" Color="#24000000" />
+                <GradientStop Offset="1" Color="#16000000" />
+            </LinearGradientBrush>
+            <StaticResource x:Key="ExpanderHeaderBorderPressedBrush" ResourceKey="BrandCardBorderBrush" />
+            <StaticResource x:Key="ExpanderHeaderDisabledBorderBrush" ResourceKey="BrandCardBorderBrush" />
+            <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#10000000" />
+
+            <!-- 页头与主卡片图标徽章块 -->
+            <SolidColorBrush x:Key="BrandIconTileBackgroundBrush" Color="#18B87314" />
+            <SolidColorBrush x:Key="BrandIconTileBorderBrush" Color="#30B87314" />
+
+            <!-- 主题横幅渐变 -->
+            <LinearGradientBrush x:Key="BrandBannerGradientBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#1FD99530" />
+                <GradientStop Offset="1" Color="#0CB87314" />
+            </LinearGradientBrush>
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="HighContrast">
+            <SolidColorBrush x:Key="BrandAmbientGlowPrimaryBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="BrandAmbientGlowSecondaryBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="BrandCardBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="BrandIconTileBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="BrandIconTileBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="BrandBannerGradientBrush" Color="{ThemeResource SystemColorWindowColor}" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+</ResourceDictionary>

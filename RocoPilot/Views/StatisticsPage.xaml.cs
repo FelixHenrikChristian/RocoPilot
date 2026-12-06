@@ -459,7 +459,7 @@ public sealed partial class StatisticsPage : Page
             Child = CreateDialogAvatarContent(
                 item.Avatar,
                 "\uE77B",
-                GetResourceBrush("AccentFillColorDefaultBrush", new SolidColorBrush(Color.FromArgb(0xFF, 0x63, 0x66, 0xF1))),
+                GetResourceBrush("AccentFillColorDefaultBrush", new SolidColorBrush(Color.FromArgb(0xFF, 0xEB, 0xB0, 0x5B))),
                 19)
         });
         var titlePanel = new StackPanel { Spacing = 3 };
@@ -731,7 +731,7 @@ public sealed partial class StatisticsPage : Page
         {
             Glyph = glyph,
             FontSize = 13,
-            Foreground = GetResourceBrush("AccentFillColorDefaultBrush", new SolidColorBrush(Color.FromArgb(0xFF, 0x63, 0x66, 0xF1))),
+            Foreground = GetResourceBrush("AccentFillColorDefaultBrush", new SolidColorBrush(Color.FromArgb(0xFF, 0xEB, 0xB0, 0x5B))),
             FontFamily = Application.Current.Resources["SymbolThemeFontFamily"] as FontFamily
         });
         var textPanel = new StackPanel { Spacing = 3 };

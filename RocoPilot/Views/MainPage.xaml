@@ -19,6 +19,78 @@
         <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="ToggleButtonBorderBrush" />
         <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="ToggleButtonBorderBrushPointerOver" />
         <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="ToggleButtonBorderBrushPressed" />
+
+        <!-- 头图内毛玻璃官网胶囊链接：视觉材质与左上状态胶囊一致，保留原生超链接语义与柔和悬停微光 -->
+        <Style x:Key="CoverWebsiteLinkStyle" TargetType="HyperlinkButton">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="11,5,10,5" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="FocusVisualMargin" Value="-2" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="HyperlinkButton">
+                        <Grid x:Name="RootGrid">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="HoverOverlay.Opacity" Value="0.85" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="HoverOverlay.Opacity" Value="0.55" />
+                                            <Setter Target="RootGrid.Opacity" Value="0.9" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="RootGrid.Opacity" Value="0.45" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+
+                            <Border
+                                BorderBrush="#33FFFFFF"
+                                BorderThickness="1"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                                <Border.Background>
+                                    <AcrylicBrush
+                                        FallbackColor="#B014161B"
+                                        TintColor="#14161B"
+                                        TintLuminosityOpacity="0.62"
+                                        TintOpacity="0.58" />
+                                </Border.Background>
+                            </Border>
+
+                            <Border
+                                x:Name="HoverOverlay"
+                                Background="#1CFFFFFF"
+                                BorderBrush="{ThemeResource BrandCoverAccentBarBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                IsHitTestVisible="False"
+                                Opacity="0">
+                                <Border.OpacityTransition>
+                                    <ScalarTransition Duration="0:0:0.15" />
+                                </Border.OpacityTransition>
+                            </Border>
+
+                            <ContentPresenter
+                                Margin="{TemplateBinding Padding}"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Page.Resources>
 
     <Grid>
@@ -124,6 +196,41 @@
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </StackPanel>
+
+                    <HyperlinkButton
+                        x:Name="CoverWebsiteLink"
+                        Margin="0,0,20,18"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        helpers:UiMotionHelper.EnablePressScale="True"
+                        AutomationProperties.Name="官方网站"
+                        NavigateUri="https://felixhenrikchristian.github.io/RocoPilot/"
+                        Style="{StaticResource CoverWebsiteLinkStyle}"
+                        ToolTipService.ToolTip="打开 RocoPilot 官网（文档、下载与更新日志）">
+                        <StackPanel
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="6">
+                            <FontIcon
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="12"
+                                Foreground="{ThemeResource BrandCoverAccentBarBrush}"
+                                Glyph="&#xE774;" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="#F3F5F8"
+                                Text="官方网站" />
+                            <FontIcon
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="10"
+                                Foreground="#B8E4ECF7"
+                                Glyph="&#xE8A7;" />
+                        </StackPanel>
+                    </HyperlinkButton>
                 </Grid>
             </Border>
 

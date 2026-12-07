@@ -226,7 +226,7 @@ function Save-WindowShot([IntPtr]$hwnd, [string]$fileName) {
 
 function Save-CenteredDialogShot([IntPtr]$hwnd, [string]$fileName) {
     # WinUI 3 ContentDialog SmokeLayer can produce semi-transparent edge artifacts under PrintWindow.
-    # Detect the uniform dark modal surface (#202020 = RGB 32,32,32) around the window center and crop cleanly.
+    # Detect the uniform dark modal surface (#282828 = RGB 40,40,40) around the window center and crop cleanly.
     $bmp = Capture-WindowBitmap $hwnd
     try {
         $w = $bmp.Width
@@ -235,7 +235,7 @@ function Save-CenteredDialogShot([IntPtr]$hwnd, [string]$fileName) {
         $probeY = [int]($h * 0.34)
         $isSurface = {
             param($c)
-            ([Math]::Abs($c.R - 32) -le 3) -and ([Math]::Abs($c.G - 32) -le 3) -and ([Math]::Abs($c.B - 32) -le 3)
+            ([Math]::Abs($c.R - 40) -le 2) -and ([Math]::Abs($c.G - 40) -le 2) -and ([Math]::Abs($c.B - 40) -le 2)
         }
 
         $left = -1; $right = -1; $top = -1; $bottom = -1

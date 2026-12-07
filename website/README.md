@@ -26,7 +26,7 @@ config:
     features:
       - title: 自动战斗
         icon: fluent-color:bot-sparkle-24
-        details: 多套技能顺序与公共按键序列，自定义奇遇解除操作，支持血脉与精灵名单捕捉筛选。
+        details: 多套技能顺序与自定义动作，自定义奇遇解除操作，支持血脉与精灵名单捕捉筛选。
         link: /document/realtime/auto-battle/
       - title: 奇遇计数
         icon: fluent-color:data-trending-24
@@ -86,7 +86,7 @@ config:
             description: 顶部动态展开三行操作状态与异色保护提示，右侧悬浮实时更新奇遇累计。
           - icon: lucide:zap
             title: 多套自动战斗配置
-            description: 自由编排技能顺序、公共按键序列、奇遇解除操作，以及血脉和精灵名单捕捉筛选。
+            description: 自由编排技能顺序、自定义动作、奇遇解除操作，以及血脉和精灵名单捕捉筛选。
       - badge: 数据管理
         title: 多账号统计与云端同步
         description: 按游戏 UID 和赛季分开记录，避免换号串账与赛季交替数据混乱。

@@ -39,7 +39,7 @@ description: 在普通战斗中自动按配置顺序执行技能，自定义奇�
     title="战斗配置"
     icon="lucide:sliders-horizontal"
     href="/document/realtime/auto-battle/config.html"
-    description="管理普通战斗、花种战斗与传说精灵的多套命名配置、技能顺序、「跳过」步骤与公共执行序列。"
+    description="管理普通战斗、花种战斗与传说精灵的多套命名配置、技能顺序、「跳过」步骤与自定义动作。"
   />
   <LinkCard
     title="捕捉筛选"

@@ -46,7 +46,8 @@ const autoBattle = {
     { PresetId: '', IsCustom: false, SkillKey: 'X', Name: 'X', Sequence: '' },
   ],
   TurnSequencePresets: [
-    { Id: 'demo-preset-1', Name: '换宠出招', Sequence: 'W, 1, Space' },
+    { Id: 'demo-preset-1', Name: '共鸣魔法', Sequence: 'Q, 1, Space' },
+    { Id: 'demo-preset-2', Name: '恢复瓶', Sequence: 'Q, 2, Space' },
   ],
   NormalReleaseConfigs: [
     {

@@ -38,7 +38,7 @@ $shotCatalog = @(
     @{ Id = 'realtime-overview';        Group = 'realtime';      Desc = '实时页默认总览' }
     @{ Id = 'realtime-options';         Group = 'realtime';      Desc = '实时页展开奇遇计数与自动战斗' }
     @{ Id = 'spirit-catalog';           Group = 'catalog';       Desc = '精灵图鉴子窗口' }
-    @{ Id = 'battle-shared-sequences';  Group = 'battle';        Desc = '战斗配置：公共执行序列' }
+    @{ Id = 'battle-shared-sequences';  Group = 'battle';        Desc = '战斗配置：自定义动作' }
     @{ Id = 'battle-release-order';     Group = 'battle';        Desc = '战斗配置：释放顺序与多套配置' }
     @{ Id = 'battle-bloodline-filter';  Group = 'battle';        Desc = '战斗配置：捕捉筛选' }
     @{ Id = 'flower-seed-options';      Group = 'tasks';         Desc = '任务页：花种挑战展开配置' }

@@ -38,6 +38,72 @@ public sealed class SpiritCatalogShinyDisplayTests
         Assert.IsFalse(SpiritCatalogWindow.CanShowShiny(leaderForm));
     }
 
+    [TestMethod]
+    public void FormatsVariantShortLabelsConcisely()
+    {
+        var regional = new SpiritCatalogItem
+        {
+            Id = "040",
+            Name = "晶石蜗（星彩榴石的样子）",
+            Form = "地区形态",
+            RegionalForm = "星彩榴石的样子"
+        };
+        var bossNamed = new SpiritCatalogItem
+        {
+            Id = "001",
+            Name = "圣光迪莫",
+            Form = "首领形态",
+            Stage = "首领形态"
+        };
+        var original = new SpiritCatalogItem
+        {
+            Id = "001",
+            Name = "迪莫",
+            Form = "原始形态",
+            RegionalForm = "本来的样子"
+        };
+
+        Assert.AreEqual("星彩榴石", SpiritCatalogHelpers.FormatVariantShortLabel(regional, "晶石蜗"));
+        Assert.AreEqual("圣光迪莫", SpiritCatalogHelpers.FormatVariantShortLabel(bossNamed, "迪莫"));
+        Assert.AreEqual("原始形态", SpiritCatalogHelpers.FormatVariantShortLabel(original, "迪莫"));
+    }
+
+    [TestMethod]
+    public void MatchesFilterAcrossIdVariantAliasAttributeAndFlags()
+    {
+        var baseSpirit = new SpiritCatalogItem
+        {
+            Id = "001",
+            Name = "迪莫",
+            BaseName = "迪莫",
+            Form = "原始形态",
+            PrimaryAttribute = "光",
+            HasShiny = true,
+            ShinyAvatarPath = "Avatars/001_shiny.png"
+        };
+        var bossVariant = new SpiritCatalogItem
+        {
+            Id = "001",
+            Name = "圣火迪莫",
+            BaseName = "迪莫",
+            Form = "首领形态",
+            Stage = "首领形态",
+            PrimaryAttribute = "火",
+            Aliases = ["火迪莫"]
+        };
+        var variants = new[] { baseSpirit, bossVariant };
+
+        Assert.IsTrue(SpiritCatalogHelpers.MatchesFilter(baseSpirit, variants, true, "NO.001", false));
+        Assert.IsTrue(SpiritCatalogHelpers.MatchesFilter(baseSpirit, variants, true, "圣火迪莫", false));
+        Assert.IsTrue(SpiritCatalogHelpers.MatchesFilter(baseSpirit, variants, true, "火迪莫", false));
+        Assert.IsTrue(SpiritCatalogHelpers.MatchesFilter(baseSpirit, variants, true, string.Empty, true));
+        Assert.IsFalse(SpiritCatalogHelpers.MatchesFilter(baseSpirit, [baseSpirit], false, string.Empty, true));
+        Assert.IsFalse(SpiritCatalogHelpers.MatchesFilter(baseSpirit, variants, true, "喵喵", false));
+
+        var best = SpiritCatalogHelpers.FindBestMatchingVariant(baseSpirit, variants, "圣火迪莫");
+        Assert.AreSame(bossVariant, best);
+    }
+
     private static SpiritCatalogItem CreateItem(string id, string stage, string form)
     {
         return new SpiritCatalogItem

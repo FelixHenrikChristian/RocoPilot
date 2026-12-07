@@ -76,6 +76,27 @@ internal static class WindowPlacementHelper
         window.AppWindow.ResizeClient(new Windows.Graphics.SizeInt32((int)targetWidth, (int)targetHeight));
     }
 
+    public static void ResizeToDipSize(
+        WindowEx window,
+        WindowEx dpiSource,
+        double dipWidth,
+        double dipHeight)
+    {
+        var dpiSourceHwnd = WindowNative.GetWindowHandle(dpiSource);
+        var dpi = GetDpiForWindow(dpiSourceHwnd);
+        var scale = dpi > 0 ? dpi / 96d : 1d;
+        var workArea = DisplayArea.GetFromWindowId(dpiSource.AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+        var workAreaMargin = Math.Ceiling(24 * scale);
+        var targetWidth = Math.Min(
+            Math.Ceiling(dipWidth * scale),
+            Math.Max(1, workArea.Width - (workAreaMargin * 2)));
+        var targetHeight = Math.Min(
+            Math.Ceiling(dipHeight * scale),
+            Math.Max(1, workArea.Height - (workAreaMargin * 2)));
+
+        window.AppWindow.Resize(new Windows.Graphics.SizeInt32((int)targetWidth, (int)targetHeight));
+    }
+
     public static void CenterOnParent(WindowEx child, WindowEx parent)
     {
         var parentHwnd = WindowNative.GetWindowHandle(parent);
@@ -98,6 +119,10 @@ internal static class WindowPlacementHelper
         var parentHeight = parentRect.Bottom - parentRect.Top;
         var x = parentRect.Left + (parentWidth - width) / 2;
         var y = parentRect.Top + (parentHeight - height) / 2;
+
+        var workArea = DisplayArea.GetFromWindowId(parent.AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+        x = Math.Clamp(x, workArea.X, Math.Max(workArea.X, workArea.X + workArea.Width - width));
+        y = Math.Clamp(y, workArea.Y, Math.Max(workArea.Y, workArea.Y + workArea.Height - height));
 
         child.AppWindow.Move(new Windows.Graphics.PointInt32(x, y));
     }

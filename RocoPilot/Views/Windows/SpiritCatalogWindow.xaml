@@ -3,13 +3,13 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:RocoPilot.Views.Windows"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:controls="using:RocoPilot.Controls"
     xmlns:windowex="using:WinUIEx"
-    Width="760"
-    Height="720"
-    MinWidth="660"
-    MinHeight="520"
+    Width="960"
+    Height="640"
+    MinWidth="760"
+    MinHeight="540"
     mc:Ignorable="d">
     <Window.SystemBackdrop>
         <MicaBackdrop Kind="BaseAlt" />
@@ -17,203 +17,1022 @@
 
     <Grid
         x:Name="ContentRoot"
-        Padding="24,16"
-        RowSpacing="12"
-        Loaded="ContentRoot_Loaded">
+        Padding="20,16,20,14"
+        KeyDown="ContentRoot_KeyDown"
+        Loaded="ContentRoot_Loaded"
+        RowSpacing="12">
         <Grid.Resources>
             <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                    <ResourceDictionary x:Key="Default">
+                        <!-- 低噪筛选胶囊：未选中透明细描边 -->
+                        <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#10FFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#18FFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#18FFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="#28FFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="#20FFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonForeground" Color="#B0FFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundPointerOver" Color="#EBFFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundPressed" Color="#D0FFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#F5F5F5" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#E6FFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#1AFFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#24FFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#2CFFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#3CFFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#4EFFFFFF" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#3CFFFFFF" />
+
+                        <SolidColorBrush x:Key="CatalogShinyStarBrush" Color="#FFFBBF24" />
+                        <SolidColorBrush x:Key="CatalogShinyBadgeBackgroundBrush" Color="#2CFBBF24" />
+                        <SolidColorBrush x:Key="CatalogShinyBadgeBorderBrush" Color="#55FBBF24" />
+                        <SolidColorBrush x:Key="CatalogBossTagBackgroundBrush" Color="#26EBB05B" />
+                        <SolidColorBrush x:Key="CatalogBossTagForegroundBrush" Color="#FFF4C67D" />
+                        <SolidColorBrush x:Key="CatalogArtworkStageBrush" Color="#08FFFFFF" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="Light">
+                        <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#0C000000" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#14000000" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#18000000" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="#28000000" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="#20000000" />
+                        <SolidColorBrush x:Key="ToggleButtonForeground" Color="#99000000" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundPointerOver" Color="#E4000000" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundPressed" Color="#CC000000" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#1B1B1B" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#111111" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#262626" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#12000000" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#1A000000" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#22000000" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#32000000" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#44000000" />
+                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#32000000" />
+
+                        <SolidColorBrush x:Key="CatalogShinyStarBrush" Color="#FFB87314" />
+                        <SolidColorBrush x:Key="CatalogShinyBadgeBackgroundBrush" Color="#26D99530" />
+                        <SolidColorBrush x:Key="CatalogShinyBadgeBorderBrush" Color="#50B87314" />
+                        <SolidColorBrush x:Key="CatalogBossTagBackgroundBrush" Color="#20B87314" />
+                        <SolidColorBrush x:Key="CatalogBossTagForegroundBrush" Color="#FF8A5209" />
+                        <SolidColorBrush x:Key="CatalogArtworkStageBrush" Color="#06000000" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="HighContrast">
+                        <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                        <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{ThemeResource SystemColorHighlightColor}" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                        <SolidColorBrush x:Key="CatalogShinyStarBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                        <SolidColorBrush x:Key="CatalogShinyBadgeBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                        <SolidColorBrush x:Key="CatalogShinyBadgeBorderBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                        <SolidColorBrush x:Key="CatalogBossTagBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                        <SolidColorBrush x:Key="CatalogBossTagForegroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                        <SolidColorBrush x:Key="CatalogArtworkStageBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary.MergedDictionaries>
                     <ResourceDictionary Source="ms-appx:///Styles/DialogControls.xaml" />
                 </ResourceDictionary.MergedDictionaries>
+
+                <Style
+                    x:Key="CatalogFilterPillStyle"
+                    BasedOn="{StaticResource DefaultToggleButtonStyle}"
+                    TargetType="ToggleButton">
+                    <Setter Property="MinHeight" Value="30" />
+                    <Setter Property="Height" Value="30" />
+                    <Setter Property="Padding" Value="10,0" />
+                    <Setter Property="CornerRadius" Value="15" />
+                    <Setter Property="FontSize" Value="12.5" />
+                </Style>
+
+                <Style
+                    x:Key="CatalogMiniTabButtonStyle"
+                    BasedOn="{StaticResource DefaultToggleButtonStyle}"
+                    TargetType="ToggleButton">
+                    <Setter Property="MinHeight" Value="24" />
+                    <Setter Property="Height" Value="24" />
+                    <Setter Property="Padding" Value="8,0" />
+                    <Setter Property="CornerRadius" Value="12" />
+                    <Setter Property="FontSize" Value="11" />
+                </Style>
+
+                <!-- 去除 GridViewItem 默认无圆角方形悬停/按下底色，仅保留卡片自身单层圆角高亮 -->
+                <Style x:Key="CatalogBareGridViewItemStyle" TargetType="GridViewItem">
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="Margin" Value="0" />
+                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                    <Setter Property="UseSystemFocusVisuals" Value="True" />
+                    <Setter Property="FocusVisualMargin" Value="-2" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="GridViewItem">
+                                <ContentPresenter
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
             </ResourceDictionary>
         </Grid.Resources>
+
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border>
-            <StackPanel VerticalAlignment="Center" Spacing="3">
-                <TextBlock
-                    FontSize="18"
-                    FontWeight="SemiBold"
-                    Text="精灵图鉴数据" />
-                <TextBlock
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="{x:Bind Summary, Mode=OneWay}"
-                    TextTrimming="CharacterEllipsis"
-                    TextWrapping="NoWrap" />
-            </StackPanel>
-        </Border>
-
+        <!-- 顶部工具卡片：品牌标题 + 搜索、属性、快捷筛选与全局异色预览开关 -->
         <Border
-            Grid.Row="1"
+            Grid.Row="0"
+            Padding="14,10"
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderBrush="{ThemeResource BrandCardBorderBrush}"
             BorderThickness="1"
-            CornerRadius="{StaticResource OverlayCornerRadius}">
-            <Grid>
-                <ScrollViewer
-                    HorizontalScrollBarVisibility="Disabled"
-                    HorizontalScrollMode="Disabled"
-                    VerticalScrollBarVisibility="Auto"
-                    VerticalScrollMode="Auto">
-                    <ItemsControl
-                        Margin="0,12,16,12"
-                        ItemsSource="{x:Bind Items, Mode=OneWay}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <controls:BalancedWrapPanel
-                                HorizontalInset="12"
-                                ItemHeight="190"
-                                ItemWidth="184" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border
-                                Width="176"
-                                Height="182"
-                                Margin="4"
-                                Padding="10"
-                                HorizontalAlignment="Center"
-                                Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                BorderThickness="1"
-                                CornerRadius="{StaticResource OverlayCornerRadius}">
-                                <Grid RowSpacing="8">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-
-                                    <Grid
-                                        Width="108"
-                                        Height="108"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center">
-                                        <Border
-                                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                            CornerRadius="{StaticResource OverlayCornerRadius}">
-                                            <Image
-                                                MaxWidth="104"
-                                                MaxHeight="104"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                Source="{Binding Avatar}"
-                                                Stretch="Uniform" />
-                                        </Border>
-
-                                        <Button
-                                            Width="28"
-                                            Height="28" MinHeight="28"
-                                            Margin="4"
-                                            HorizontalAlignment="Left"
-                                            VerticalAlignment="Top"
-                                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="14"
-                                            Padding="0"
-                                            Click="ShinyButton_Click"
-                                            ToolTipService.ToolTip="查看异色"
-                                            Visibility="{Binding ShinyButtonVisibility}">
-                                            <FontIcon
-                                                FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                                FontSize="13"
-                                                Foreground="{ThemeResource AccentFillColorDefaultBrush}"
-                                                Glyph="&#xE790;" />
-                                        </Button>
-
-                                        <Button
-                                            Width="28"
-                                            Height="28" MinHeight="28"
-                                            Margin="4"
-                                            HorizontalAlignment="Left"
-                                            VerticalAlignment="Bottom"
-                                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="14"
-                                            Padding="0"
-                                            Click="VariantButton_Click"
-                                            ToolTipService.ToolTip="查看变种"
-                                            Visibility="{Binding VariantButtonVisibility}">
-                                            <FontIcon
-                                                FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                                FontSize="13"
-                                                Glyph="&#xE8AB;" />
-                                        </Button>
-
-                                        <Button
-                                            Width="28"
-                                            Height="28" MinHeight="28"
-                                            Margin="4"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Bottom"
-                                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="14"
-                                            Padding="0"
-                                            Click="EvolutionChainButton_Click"
-                                            ToolTipService.ToolTip="查看进化链"
-                                            Visibility="{Binding ChainButtonVisibility}">
-                                            <FontIcon
-                                                FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                                FontSize="13"
-                                                Glyph="&#xE8F0;" />
-                                        </Button>
-                                    </Grid>
-
-                                    <TextBlock
-                                        Grid.Row="1"
-                                        HorizontalAlignment="Center"
-                                        FontSize="12"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Text="{Binding IdDisplay}" />
-
-                                    <TextBlock
-                                        Grid.Row="2"
-                                        HorizontalAlignment="Center"
-                                        MinHeight="24"
-                                        VerticalAlignment="Center"
-                                        FontSize="13"
-                                        FontWeight="SemiBold"
-                                        Text="{Binding Name}"
-                                        TextTrimming="CharacterEllipsis"
-                                        TextWrapping="NoWrap" />
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+            CornerRadius="{StaticResource CardCornerRadius}">
+            <Grid ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
                 <StackPanel
-                    x:Name="EmptyState"
-                    HorizontalAlignment="Center"
+                    Grid.Column="0"
                     VerticalAlignment="Center"
-                    Spacing="8"
-                    Visibility="Collapsed">
-                    <FontIcon
-                        HorizontalAlignment="Center"
-                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                        FontSize="36"
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        Glyph="&#xE8F1;" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Text="暂无图鉴数据" />
+                    Orientation="Horizontal"
+                    Spacing="10">
+                    <Border
+                        Width="34"
+                        Height="34"
+                        Style="{StaticResource CardHeaderIconTileStyle}">
+                        <FontIcon
+                            FontFamily="{StaticResource AppIconFont}"
+                            FontSize="17"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Glyph="{StaticResource SpiritCatalogGlyph}" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Spacing="1">
+                        <TextBlock
+                            FontSize="16"
+                            FontWeight="SemiBold"
+                            Text="精灵图鉴" />
+                        <TextBlock
+                            x:Name="SummaryText"
+                            FontSize="11.5"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="正在加载图鉴数据"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="NoWrap"
+                            Typography.NumeralAlignment="Tabular" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <AutoSuggestBox
+                        x:Name="SearchBox"
+                        Width="240"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="搜索精灵"
+                        PlaceholderText="搜索名称、变种或编号"
+                        QueryIcon="Find"
+                        TextChanged="SearchBox_TextChanged" />
+
+                    <!-- 异色：筛选有异色的精灵并直接切换为异色立绘，悬停可反向对照普通形态 -->
+                    <ToggleButton
+                        x:Name="ShinyModeToggle"
+                        AutomationProperties.Name="异色"
+                        Click="ShinyModeToggle_Click"
+                        Style="{StaticResource CatalogFilterPillStyle}"
+                        ToolTipService.ToolTip="仅显示拥有异色形态的精灵并切换为异色立绘；悬停卡片可对照普通形态">
+                        <ToggleButton.Resources>
+                            <ResourceDictionary>
+                                <ResourceDictionary.ThemeDictionaries>
+                                    <ResourceDictionary x:Key="Default">
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#26FBBF24" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#32FBBF24" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#3CFBBF24" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#5CFBBF24" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#74FBBF24" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#5CFBBF24" />
+                                    </ResourceDictionary>
+                                    <ResourceDictionary x:Key="Light">
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#1CC87A00" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#26C87A00" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#30C87A00" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#4DC87A00" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#64C87A00" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#4DC87A00" />
+                                    </ResourceDictionary>
+                                    <ResourceDictionary x:Key="HighContrast">
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{ThemeResource SystemColorHighlightColor}" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                        <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                    </ResourceDictionary>
+                                </ResourceDictionary.ThemeDictionaries>
+                            </ResourceDictionary>
+                        </ToggleButton.Resources>
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <FontIcon
+                                FontFamily="{StaticResource AppIconFont}"
+                                FontSize="12"
+                                Foreground="{ThemeResource CatalogShinyStarBrush}"
+                                Glyph="{StaticResource StarGlyph}" />
+                            <TextBlock VerticalAlignment="Center" Text="异色" />
+                        </StackPanel>
+                    </ToggleButton>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <Grid
-            Grid.Row="2"
-            ColumnSpacing="12">
+        <!-- 主体区域：左侧虚拟化极简图鉴网格 + 右侧按需展开的一体化详情面板 -->
+        <Grid Grid.Row="1" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左侧图鉴网格卡片 -->
+            <Border
+                Grid.Column="0"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource BrandCardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource CardCornerRadius}">
+                <Grid>
+                    <GridView
+                        x:Name="CatalogGridView"
+                        Padding="12,12,8,12"
+                        AutomationProperties.Name="精灵图鉴列表"
+                        ContainerContentChanging="CatalogGridView_ContainerContentChanging"
+                        IsItemClickEnabled="True"
+                        ItemClick="CatalogGridView_ItemClick"
+                        ItemsSource="{x:Bind FilteredItems}"
+                        SelectionMode="None">
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsWrapGrid
+                                    HorizontalAlignment="Center"
+                                    ItemHeight="178"
+                                    ItemWidth="160"
+                                    Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                        <GridView.ItemContainerStyle>
+                            <Style BasedOn="{StaticResource CatalogBareGridViewItemStyle}" TargetType="GridViewItem" />
+                        </GridView.ItemContainerStyle>
+                        <GridView.ItemTemplate>
+                            <DataTemplate x:DataType="local:SpiritCatalogGridItem">
+                                <Grid
+                                    Width="148"
+                                    Height="166"
+                                    AutomationProperties.Name="{x:Bind Name}"
+                                    Background="Transparent"
+                                    PointerEntered="CatalogCard_PointerEntered"
+                                    PointerExited="CatalogCard_PointerExited">
+                                    <!-- 基础卡片底框 -->
+                                    <Border
+                                        Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10" />
+
+                                    <!-- 悬停柔和微光框 -->
+                                    <Border
+                                        Tag="HoverHighlight"
+                                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                        BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        IsHitTestVisible="False"
+                                        Opacity="0">
+                                        <Border.OpacityTransition>
+                                            <ScalarTransition Duration="0:0:0.14" />
+                                        </Border.OpacityTransition>
+                                    </Border>
+
+                                    <!-- 选中态品牌强调边框 -->
+                                    <Border
+                                        Background="{ThemeResource BrandIconTileBackgroundBrush}"
+                                        BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                        BorderThickness="1.5"
+                                        CornerRadius="10"
+                                        IsHitTestVisible="False"
+                                        Opacity="{x:Bind SelectedOverlayOpacity, Mode=OneWay}">
+                                        <Border.OpacityTransition>
+                                            <ScalarTransition Duration="0:0:0.16" />
+                                        </Border.OpacityTransition>
+                                    </Border>
+
+                                    <Grid Padding="10,10,10,9" RowSpacing="6">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <!-- 纯净立绘框：无遮挡按钮，仅右上角极轻只读角标 -->
+                                        <Grid
+                                            Grid.Row="0"
+                                            Background="{ThemeResource CatalogArtworkStageBrush}"
+                                            CornerRadius="8">
+                                            <Image
+                                                Margin="7"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Opacity="{x:Bind NormalAvatarOpacity, Mode=OneWay}"
+                                                Source="{x:Bind NormalAvatar}"
+                                                Stretch="Uniform">
+                                                <Image.OpacityTransition>
+                                                    <ScalarTransition Duration="0:0:0.16" />
+                                                </Image.OpacityTransition>
+                                            </Image>
+
+                                            <Image
+                                                Margin="7"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Opacity="{x:Bind ShinyOverlayOpacity, Mode=OneWay}"
+                                                Source="{x:Bind ShinyAvatar, Mode=OneWay}"
+                                                Stretch="Uniform">
+                                                <Image.OpacityTransition>
+                                                    <ScalarTransition Duration="0:0:0.16" />
+                                                </Image.OpacityTransition>
+                                            </Image>
+
+                                            <!-- 右上角只读异色星标（提示悬停可预览异色） -->
+                                            <Border
+                                                Width="18"
+                                                Height="18"
+                                                Margin="5"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Top"
+                                                Background="{ThemeResource CatalogShinyBadgeBackgroundBrush}"
+                                                BorderBrush="{ThemeResource CatalogShinyBadgeBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="9"
+                                                IsHitTestVisible="False"
+                                                Opacity="{x:Bind ShinyBadgeBackgroundOpacity, Mode=OneWay}"
+                                                Visibility="{x:Bind ShinyBadgeVisibility}">
+                                                <FontIcon
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    FontFamily="{StaticResource AppIconFont}"
+                                                    FontSize="10"
+                                                    Foreground="{ThemeResource CatalogShinyStarBrush}"
+                                                    Glyph="{StaticResource StarGlyph}" />
+                                            </Border>
+                                        </Grid>
+
+                                        <!-- 极简编号与名称 -->
+                                        <StackPanel
+                                            Grid.Row="1"
+                                            HorizontalAlignment="Center"
+                                            Spacing="1">
+                                            <TextBlock
+                                                HorizontalAlignment="Center"
+                                                FontSize="11"
+                                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                Text="{x:Bind IdDisplay}"
+                                                Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock
+                                                HorizontalAlignment="Center"
+                                                FontSize="13"
+                                                FontWeight="SemiBold"
+                                                Text="{x:Bind Name}"
+                                                TextTrimming="CharacterEllipsis"
+                                                TextWrapping="NoWrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Grid>
+                            </DataTemplate>
+                        </GridView.ItemTemplate>
+                    </GridView>
+
+                    <StackPanel
+                        x:Name="EmptyState"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="10"
+                        Visibility="Collapsed">
+                        <FontIcon
+                            HorizontalAlignment="Center"
+                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontSize="32"
+                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                            Glyph="&#xE8F1;" />
+                        <TextBlock
+                            x:Name="EmptyStateText"
+                            HorizontalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="暂无图鉴数据" />
+                        <Button
+                            x:Name="ResetFiltersButton"
+                            HorizontalAlignment="Center"
+                            Click="ResetFiltersButton_Click"
+                            Content="重置筛选"
+                            Visibility="Collapsed" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 右侧按需展开的一体化详情面板（零次级弹窗） -->
+            <Border
+                x:Name="DetailPanelHost"
+                Grid.Column="1"
+                Width="344"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource BrandCardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource CardCornerRadius}"
+                Visibility="Collapsed">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- 固定面板顶栏：编号徽章 + 完整形态名 + 关闭按钮 -->
+                    <Border
+                        Grid.Row="0"
+                        Padding="14,12,10,12"
+                        Background="{ThemeResource ExpanderHeaderBackground}"
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,0,0,1"
+                        CornerRadius="9,9,0,0">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Border
+                                        Padding="7,2"
+                                        Background="{ThemeResource BrandIconTileBackgroundBrush}"
+                                        BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="6">
+                                        <TextBlock
+                                            x:Name="DetailIdText"
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                            Typography.NumeralAlignment="Tabular" />
+                                    </Border>
+                                    <Border
+                                        x:Name="DetailStageBadge"
+                                        Padding="7,2"
+                                        Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="6"
+                                        Visibility="Collapsed">
+                                        <TextBlock
+                                            x:Name="DetailStageText"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </Border>
+                                </StackPanel>
+
+                                <TextBlock
+                                    x:Name="DetailTitleText"
+                                    FontSize="16"
+                                    FontWeight="SemiBold"
+                                    MaxLines="2"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <Button
+                                x:Name="CloseDetailButton"
+                                Grid.Column="1"
+                                VerticalAlignment="Top"
+                                AutomationProperties.Name="关闭详情面板"
+                                Click="CloseDetailButton_Click"
+                                Style="{StaticResource DialogHeaderIconButtonStyle}"
+                                ToolTipService.ToolTip="关闭详情 (Esc)">
+                                <FontIcon
+                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Glyph="&#xE711;" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- 可滚动详情正文：大立绘预览台 + 形态与变种阵列 + 进化链节点流 + 别名 -->
+                    <ScrollViewer
+                        x:Name="DetailScrollViewer"
+                        Grid.Row="1"
+                        HorizontalScrollBarVisibility="Disabled"
+                        HorizontalScrollMode="Disabled"
+                        VerticalScrollBarVisibility="Auto"
+                        VerticalScrollMode="Auto">
+                        <StackPanel Padding="14,14,14,16" Spacing="14">
+                            <!-- 大立绘预览台（普通 / 异色平滑切换 + 属性 + Wiki 外链） -->
+                            <Border
+                                Padding="12,10"
+                                Background="{ThemeResource BrandBannerGradientBrush}"
+                                BorderBrush="{ThemeResource BrandBannerBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10">
+                                <Grid RowSpacing="8">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="142" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <!-- 属性标签与异色切换 -->
+                                    <Grid Grid.Row="0" ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <ItemsControl
+                                            x:Name="DetailAttributesList"
+                                            Grid.Column="0"
+                                            VerticalAlignment="Center"
+                                            ItemsSource="{x:Bind DetailAttributes}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="local:SpiritAttributeBadgeItem">
+                                                    <Border
+                                                        Padding="8,3"
+                                                        Background="{x:Bind BackgroundBrush}"
+                                                        BorderBrush="{x:Bind BorderBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="11">
+                                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                                            <Ellipse
+                                                                Width="6"
+                                                                Height="6"
+                                                                VerticalAlignment="Center"
+                                                                Fill="{x:Bind DotBrush}" />
+                                                            <TextBlock
+                                                                VerticalAlignment="Center"
+                                                                FontSize="11.5"
+                                                                FontWeight="SemiBold"
+                                                                Text="{x:Bind Name}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <ToggleButton
+                                            x:Name="DetailShinyToggle"
+                                            Grid.Column="1"
+                                            Height="26"
+                                            MinHeight="26"
+                                            Padding="9,0"
+                                            AutomationProperties.Name="切换异色立绘"
+                                            Click="DetailShinyToggle_Click"
+                                            CornerRadius="13"
+                                            FontSize="11.5"
+                                            ToolTipService.ToolTip="切换普通与异色形态立绘"
+                                            Visibility="Collapsed">
+                                            <ToggleButton.Resources>
+                                                <ResourceDictionary>
+                                                    <ResourceDictionary.ThemeDictionaries>
+                                                        <ResourceDictionary x:Key="Default">
+                                                            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#2EFBBF24" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#3AFBBF24" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#44FBBF24" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#66FBBF24" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#80FBBF24" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#66FBBF24" />
+                                                        </ResourceDictionary>
+                                                        <ResourceDictionary x:Key="Light">
+                                                            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#20C87A00" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#2CC87A00" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#34C87A00" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#55C87A00" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#6EC87A00" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#55C87A00" />
+                                                        </ResourceDictionary>
+                                                        <ResourceDictionary x:Key="HighContrast">
+                                                            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                            <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                        </ResourceDictionary>
+                                                    </ResourceDictionary.ThemeDictionaries>
+                                                </ResourceDictionary>
+                                            </ToggleButton.Resources>
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <FontIcon
+                                                    FontFamily="{StaticResource AppIconFont}"
+                                                    FontSize="11"
+                                                    Foreground="{ThemeResource CatalogShinyStarBrush}"
+                                                    Glyph="{StaticResource StarGlyph}" />
+                                                <TextBlock VerticalAlignment="Center" Text="异色" />
+                                            </StackPanel>
+                                        </ToggleButton>
+                                    </Grid>
+
+                                    <!-- 居中大立绘 -->
+                                    <Grid Grid.Row="1">
+                                        <Image
+                                            x:Name="DetailNormalImage"
+                                            MaxWidth="136"
+                                            MaxHeight="136"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Stretch="Uniform">
+                                            <Image.OpacityTransition>
+                                                <ScalarTransition Duration="0:0:0.16" />
+                                            </Image.OpacityTransition>
+                                        </Image>
+                                        <Image
+                                            x:Name="DetailShinyImage"
+                                            MaxWidth="136"
+                                            MaxHeight="136"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Opacity="0"
+                                            Stretch="Uniform">
+                                            <Image.OpacityTransition>
+                                                <ScalarTransition Duration="0:0:0.16" />
+                                            </Image.OpacityTransition>
+                                        </Image>
+                                    </Grid>
+
+                                    <!-- 形态状态说明与 Wiki 直达 -->
+                                    <Grid Grid.Row="2" ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock
+                                            x:Name="DetailHeroHintText"
+                                            Grid.Column="0"
+                                            VerticalAlignment="Center"
+                                            FontSize="11.5"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            TextTrimming="CharacterEllipsis"
+                                            TextWrapping="NoWrap" />
+
+                                        <HyperlinkButton
+                                            x:Name="DetailWikiLink"
+                                            Grid.Column="1"
+                                            Padding="4,1"
+                                            VerticalAlignment="Center"
+                                            FontSize="11.5"
+                                            ToolTipService.ToolTip="在浏览器中打开 Biligame Wiki 词条"
+                                            Visibility="Collapsed">
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="Wiki 词条" />
+                                                <FontIcon
+                                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                                    FontSize="10"
+                                                    Glyph="&#xE8A7;" />
+                                            </StackPanel>
+                                        </HyperlinkButton>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <!-- 形态与变种预览区（多变种时展示，支持常规/首领分组与悬停看异色） -->
+                            <StackPanel
+                                x:Name="VariantsSection"
+                                Spacing="8"
+                                Visibility="Collapsed">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel
+                                        Grid.Column="0"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        Spacing="6">
+                                        <TextBlock
+                                            FontSize="12.5"
+                                            FontWeight="SemiBold"
+                                            Text="形态与变种" />
+                                        <TextBlock
+                                            x:Name="VariantsCountText"
+                                            VerticalAlignment="Center"
+                                            FontSize="11.5"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Typography.NumeralAlignment="Tabular" />
+                                    </StackPanel>
+
+                                    <!-- 同时包含常规与首领形态时自动出现分组筛选 -->
+                                    <StackPanel
+                                        x:Name="VariantGroupFilterPanel"
+                                        Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        Spacing="4"
+                                        Visibility="Collapsed">
+                                        <ToggleButton
+                                            x:Name="VariantGroupAllToggle"
+                                            Click="VariantGroupFilter_Click"
+                                            Content="全部"
+                                            IsChecked="True"
+                                            Style="{StaticResource CatalogMiniTabButtonStyle}"
+                                            Tag="all" />
+                                        <ToggleButton
+                                            x:Name="VariantGroupRegularToggle"
+                                            Click="VariantGroupFilter_Click"
+                                            Content="常规"
+                                            Style="{StaticResource CatalogMiniTabButtonStyle}"
+                                            Tag="regular" />
+                                        <ToggleButton
+                                            x:Name="VariantGroupBossToggle"
+                                            Click="VariantGroupFilter_Click"
+                                            Content="首领"
+                                            Style="{StaticResource CatalogMiniTabButtonStyle}"
+                                            Tag="boss" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <GridView
+                                    x:Name="VariantsGridView"
+                                    AutomationProperties.Name="形态与变种列表"
+                                    IsItemClickEnabled="True"
+                                    ItemClick="VariantsGridView_ItemClick"
+                                    ItemsSource="{x:Bind VisibleVariants}"
+                                    ScrollViewer.VerticalScrollMode="Disabled"
+                                    SelectionMode="None">
+                                    <GridView.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <ItemsWrapGrid
+                                                HorizontalAlignment="Left"
+                                                ItemHeight="86"
+                                                ItemWidth="96"
+                                                Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </GridView.ItemsPanel>
+                                    <GridView.ItemContainerStyle>
+                                        <Style BasedOn="{StaticResource CatalogBareGridViewItemStyle}" TargetType="GridViewItem" />
+                                    </GridView.ItemContainerStyle>
+                                    <GridView.ItemTemplate>
+                                        <DataTemplate x:DataType="local:SpiritCatalogVariantTileItem">
+                                            <Grid
+                                                Width="90"
+                                                Height="80"
+                                                AutomationProperties.Name="{x:Bind FullName}"
+                                                Background="Transparent"
+                                                PointerEntered="VariantTile_PointerEntered"
+                                                PointerExited="VariantTile_PointerExited"
+                                                ToolTipService.ToolTip="{x:Bind FullName}">
+                                                <Border
+                                                    Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8" />
+                                                <Border
+                                                    Tag="HoverHighlight"
+                                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                                    BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    IsHitTestVisible="False"
+                                                    Opacity="0">
+                                                    <Border.OpacityTransition>
+                                                        <ScalarTransition Duration="0:0:0.14" />
+                                                    </Border.OpacityTransition>
+                                                </Border>
+                                                <Border
+                                                    Background="{ThemeResource BrandIconTileBackgroundBrush}"
+                                                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                                    BorderThickness="1.5"
+                                                    CornerRadius="8"
+                                                    IsHitTestVisible="False"
+                                                    Opacity="{x:Bind SelectedOverlayOpacity, Mode=OneWay}">
+                                                    <Border.OpacityTransition>
+                                                        <ScalarTransition Duration="0:0:0.14" />
+                                                    </Border.OpacityTransition>
+                                                </Border>
+
+                                                <Grid Padding="6,6,6,5" RowSpacing="4">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="*" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+
+                                                    <Grid Grid.Row="0">
+                                                        <Image
+                                                            MaxWidth="46"
+                                                            MaxHeight="46"
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center"
+                                                            Opacity="{x:Bind NormalAvatarOpacity, Mode=OneWay}"
+                                                            Source="{x:Bind NormalAvatar}"
+                                                            Stretch="Uniform">
+                                                            <Image.OpacityTransition>
+                                                                <ScalarTransition Duration="0:0:0.14" />
+                                                            </Image.OpacityTransition>
+                                                        </Image>
+                                                        <Image
+                                                            MaxWidth="46"
+                                                            MaxHeight="46"
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center"
+                                                            Opacity="{x:Bind ShinyOverlayOpacity, Mode=OneWay}"
+                                                            Source="{x:Bind ShinyAvatar, Mode=OneWay}"
+                                                            Stretch="Uniform">
+                                                            <Image.OpacityTransition>
+                                                                <ScalarTransition Duration="0:0:0.14" />
+                                                            </Image.OpacityTransition>
+                                                        </Image>
+
+                                                        <Border
+                                                            Padding="4,1"
+                                                            HorizontalAlignment="Left"
+                                                            VerticalAlignment="Top"
+                                                            Background="{ThemeResource CatalogBossTagBackgroundBrush}"
+                                                            CornerRadius="4"
+                                                            IsHitTestVisible="False"
+                                                            Visibility="{x:Bind BossBadgeVisibility}">
+                                                            <TextBlock
+                                                                FontSize="9.5"
+                                                                FontWeight="SemiBold"
+                                                                Foreground="{ThemeResource CatalogBossTagForegroundBrush}"
+                                                                Text="首领" />
+                                                        </Border>
+
+                                                        <Ellipse
+                                                            Width="6"
+                                                            Height="6"
+                                                            Margin="2"
+                                                            HorizontalAlignment="Right"
+                                                            VerticalAlignment="Top"
+                                                            Fill="{ThemeResource CatalogShinyStarBrush}"
+                                                            IsHitTestVisible="False"
+                                                            Visibility="{x:Bind ShinyDotVisibility}" />
+                                                    </Grid>
+
+                                                    <TextBlock
+                                                        Grid.Row="1"
+                                                        HorizontalAlignment="Center"
+                                                        FontSize="11"
+                                                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                        Text="{x:Bind ShortLabel}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        TextWrapping="NoWrap" />
+                                                </Grid>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </GridView.ItemTemplate>
+                                </GridView>
+                            </StackPanel>
+
+                            <!-- 进化链节点流（点击任意节点原地切换） -->
+                            <StackPanel
+                                x:Name="EvolutionSection"
+                                Spacing="8"
+                                Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock
+                                        FontSize="12.5"
+                                        FontWeight="SemiBold"
+                                        Text="进化链" />
+                                    <TextBlock
+                                        x:Name="EvolutionCountText"
+                                        VerticalAlignment="Center"
+                                        FontSize="11.5"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Typography.NumeralAlignment="Tabular" />
+                                </StackPanel>
+
+                                <Border
+                                    Padding="8,10"
+                                    Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8">
+                                    <ScrollViewer
+                                        HorizontalScrollBarVisibility="Auto"
+                                        HorizontalScrollMode="Auto"
+                                        VerticalScrollBarVisibility="Disabled"
+                                        VerticalScrollMode="Disabled">
+                                        <ItemsControl
+                                            x:Name="EvolutionChainList"
+                                            HorizontalAlignment="Center"
+                                            ItemsSource="{x:Bind EvolutionNodes}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="2" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="local:SpiritCatalogEvolutionNodeItem">
+                                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                                        <FontIcon
+                                                            Margin="2,0"
+                                                            VerticalAlignment="Center"
+                                                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                                            FontSize="10"
+                                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                            Glyph="&#xE76C;"
+                                                            Visibility="{x:Bind ArrowVisibility}" />
+
+                                                        <Button
+                                                            Width="84"
+                                                            Padding="0"
+                                                            AutomationProperties.Name="{x:Bind Name}"
+                                                            Background="Transparent"
+                                                            BorderThickness="0"
+                                                            Click="EvolutionNodeButton_Click"
+                                                            CornerRadius="8"
+                                                            Tag="{x:Bind Id}"
+                                                            ToolTipService.ToolTip="点击查看该阶段详情">
+                                                            <Grid Width="84" Padding="6,7,6,8">
+                                                                <Border
+                                                                    Margin="-6,-7,-6,-8"
+                                                                    Background="{ThemeResource BrandIconTileBackgroundBrush}"
+                                                                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                                                    BorderThickness="1.5"
+                                                                    CornerRadius="8"
+                                                                    IsHitTestVisible="False"
+                                                                    Opacity="{x:Bind CurrentHighlightOpacity}" />
+
+                                                                <StackPanel HorizontalAlignment="Center" Spacing="3">
+                                                                    <Image
+                                                                        Width="44"
+                                                                        Height="44"
+                                                                        HorizontalAlignment="Center"
+                                                                        Source="{x:Bind Avatar}"
+                                                                        Stretch="Uniform" />
+                                                                    <TextBlock
+                                                                        HorizontalAlignment="Center"
+                                                                        FontSize="10"
+                                                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                                        Text="{x:Bind IdDisplay}"
+                                                                        Typography.NumeralAlignment="Tabular" />
+                                                                    <TextBlock
+                                                                        HorizontalAlignment="Center"
+                                                                        FontSize="11.5"
+                                                                        FontWeight="SemiBold"
+                                                                        Text="{x:Bind Name}"
+                                                                        TextTrimming="CharacterEllipsis"
+                                                                        TextWrapping="NoWrap" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- 额外别名（有区别于名称的别名时展示） -->
+                            <StackPanel
+                                x:Name="AliasesSection"
+                                Spacing="4"
+                                Visibility="Collapsed">
+                                <TextBlock
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="别名" />
+                                <TextBlock
+                                    x:Name="AliasesText"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    IsTextSelectionEnabled="True"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 底部信息栏：数据源、交互提示与更新时间 -->
+        <Grid Grid.Row="2" ColumnSpacing="12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -223,26 +1042,41 @@
                 Grid.Column="0"
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
-                Spacing="4">
+                Spacing="6">
                 <TextBlock
+                    VerticalAlignment="Center"
                     FontSize="12"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="来源：" />
                 <HyperlinkButton
+                    x:Name="SourceLink"
                     Padding="0"
-                    Content="{x:Bind SourceDisplayName, Mode=OneWay}"
+                    VerticalAlignment="Center"
+                    FontSize="12" />
+                <TextBlock
+                    VerticalAlignment="Center"
                     FontSize="12"
-                    NavigateUri="{x:Bind SourceUri, Mode=OneWay}" />
+                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                    Text="·" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="11.5"
+                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                    Text="悬停星标预览异色，点击卡片查看变种与进化链"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap" />
             </StackPanel>
+
             <TextBlock
+                x:Name="UpdatedAtText"
                 Grid.Column="1"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Center"
                 FontSize="12"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Text="{x:Bind UpdatedAtDisplay, Mode=OneWay}"
                 TextTrimming="CharacterEllipsis"
-                TextWrapping="NoWrap" />
+                TextWrapping="NoWrap"
+                Typography.NumeralAlignment="Tabular" />
         </Grid>
     </Grid>
 </windowex:WindowEx>

@@ -55,7 +55,7 @@
 
                     <Border
                         x:Name="RealtimeStatusPill"
-                        Margin="16,14,0,0"
+                        Margin="20,16,0,0"
                         Padding="10,5,12,5"
                         HorizontalAlignment="Left"
                         VerticalAlignment="Top"
@@ -96,20 +96,33 @@
 
                     <StackPanel
                         MaxWidth="520"
-                        Margin="16,0,24,20"
+                        Margin="20,0,24,18"
+                        HorizontalAlignment="Left"
                         VerticalAlignment="Bottom"
-                        Spacing="3">
+                        Spacing="5">
                         <TextBlock
-                            FontSize="28"
+                            CharacterSpacing="24"
+                            FontFamily="Segoe UI Variable Display, Segoe UI"
+                            FontSize="25"
                             FontWeight="SemiBold"
-                            Foreground="White"
+                            Foreground="{ThemeResource BrandCoverTitleBrush}"
                             Text="RocoPilot"
                             TextWrapping="Wrap" />
-                        <TextBlock
-                            FontSize="14"
-                            Foreground="#E5E9F0"
-                            Text="让冒险更轻松"
-                            TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border
+                                Width="2.5"
+                                Height="12"
+                                VerticalAlignment="Center"
+                                Background="{ThemeResource BrandCoverAccentBarBrush}"
+                                CornerRadius="1.5" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                CharacterSpacing="110"
+                                FontSize="12.5"
+                                Foreground="#DDE8EEF6"
+                                Text="让冒险更轻松"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
                     </StackPanel>
                 </Grid>
             </Border>

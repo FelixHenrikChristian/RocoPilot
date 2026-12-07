@@ -71,6 +71,14 @@
                 <GradientStop Offset="1" Color="#FFF4C67D" />
             </LinearGradientBrush>
 
+            <!-- 启动页暗幕封面品牌标题渐变与副标题点睛细竖线（深浅模式均叠在暗幕上，保持高亮质感） -->
+            <LinearGradientBrush x:Key="BrandCoverTitleBrush" StartPoint="0,0.3" EndPoint="1,0.8">
+                <GradientStop Offset="0" Color="#FFFFFFFF" />
+                <GradientStop Offset="0.52" Color="#FFFFEED4" />
+                <GradientStop Offset="1" Color="#FFF2BE6E" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="BrandCoverAccentBarBrush" Color="#FFEBB05B" />
+
             <!-- 弹窗语义色徽章与危险提示条（不随品牌主题色变化） -->
             <SolidColorBrush x:Key="DialogCautionTintBackgroundBrush" Color="#20FBBF24" />
             <SolidColorBrush x:Key="DialogCautionTintBorderBrush" Color="#40FBBF24" />
@@ -144,6 +152,14 @@
                 <GradientStop Offset="1" Color="#FFD4943A" />
             </LinearGradientBrush>
 
+            <!-- 启动页暗幕封面品牌标题渐变与副标题点睛细竖线 -->
+            <LinearGradientBrush x:Key="BrandCoverTitleBrush" StartPoint="0,0.3" EndPoint="1,0.8">
+                <GradientStop Offset="0" Color="#FFFFFFFF" />
+                <GradientStop Offset="0.52" Color="#FFFFEED4" />
+                <GradientStop Offset="1" Color="#FFF2BE6E" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="BrandCoverAccentBarBrush" Color="#FFEBB05B" />
+
             <!-- 弹窗语义色徽章与危险提示条 -->
             <SolidColorBrush x:Key="DialogCautionTintBackgroundBrush" Color="#18C87A00" />
             <SolidColorBrush x:Key="DialogCautionTintBorderBrush" Color="#36C87A00" />
@@ -162,6 +178,8 @@
             <SolidColorBrush x:Key="BrandBannerGradientBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="BrandBannerBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="BrandProgressBarGradientBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="BrandCoverTitleBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="BrandCoverAccentBarBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="DialogCautionTintBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="DialogCautionTintBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="DialogCriticalTintBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />

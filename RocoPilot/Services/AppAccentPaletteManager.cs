@@ -413,6 +413,8 @@ public static class AppAccentPaletteManager
         SetRadialGlow(dict, "BrandAmbientGlowSecondaryBrush", c.DarkGlowSecondary, midAlpha: 0x03);
         SetLinearGradient(dict, "BrandBannerGradientBrush", c.DarkBannerStart, c.DarkBannerEnd);
         SetLinearGradient(dict, "BrandProgressBarGradientBrush", c.DarkProgressStart, c.DarkProgressEnd);
+        SetCoverTitleGradient(dict, "BrandCoverTitleBrush", c.DarkTextPrimary);
+        SetBrushColor(dict, "BrandCoverAccentBarBrush", c.DarkFillDefault);
     }
 
     private static void ApplyLightDictionary(ResourceDictionary dict, BrandPaletteColors c)
@@ -437,6 +439,8 @@ public static class AppAccentPaletteManager
         SetRadialGlow(dict, "BrandAmbientGlowSecondaryBrush", c.LightGlowSecondary, midAlpha: 0x03);
         SetLinearGradient(dict, "BrandBannerGradientBrush", c.LightBannerStart, c.LightBannerEnd);
         SetLinearGradient(dict, "BrandProgressBarGradientBrush", c.LightProgressStart, c.LightProgressEnd);
+        SetCoverTitleGradient(dict, "BrandCoverTitleBrush", c.DarkTextPrimary);
+        SetBrushColor(dict, "BrandCoverAccentBarBrush", c.DarkFillDefault);
     }
 
     private static void SetBrushColor(ResourceDictionary dict, string key, Color color)
@@ -457,6 +461,22 @@ public static class AppAccentPaletteManager
         {
             brush.GradientStops[0].Color = start;
             brush.GradientStops[1].Color = end;
+        }
+    }
+
+    private static void SetCoverTitleGradient(ResourceDictionary dict, string key, Color endTint)
+    {
+        if (dict.TryGetValue(key, out var existing) && existing is LinearGradientBrush brush && brush.GradientStops.Count >= 3)
+        {
+            var white = Hex(0xFF, 0xFF, 0xFF, 0xFF);
+            var mid = Hex(
+                0xFF,
+                (byte)((255 * 2 + endTint.R) / 3),
+                (byte)((255 * 2 + endTint.G) / 3),
+                (byte)((255 * 2 + endTint.B) / 3));
+            brush.GradientStops[0].Color = white;
+            brush.GradientStops[1].Color = mid;
+            brush.GradientStops[2].Color = endTint;
         }
     }
 

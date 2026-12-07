@@ -3,9 +3,9 @@
     "id": "biligame",
     "name": "Biligame 洛克王国世界 Wiki 精灵图鉴",
     "listUrl": "https://wiki.biligame.com/nrc/%E7%B2%BE%E7%81%B5%E5%9B%BE%E9%89%B4",
-    "scrapedAt": "2026-11-05T05:43:17.505019+00:00"
+    "scrapedAt": "2026-12-07T11:13:28.1328647+00:00"
   },
-  "count": 493,
+  "count": 496,
   "spirits": [
     {
       "id": "001",
@@ -376,13 +376,15 @@
       "shinyAvatarPath": "",
       "stage": "Ⅰ阶",
       "form": "原始形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "草",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "喵喵"
+        "喵喵",
+        "喵喵(本来的样子)",
+        "喵喵（本来的样子）"
       ],
       "chainId": "002-喵喵",
       "baseId": "002",
@@ -394,41 +396,162 @@
           "name": "喵喵",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "002",
+          "name": "喵喵（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "003",
           "name": "喵呜",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "003",
+          "name": "喵呜（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "魔力猫",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "叶冕魔力猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         },
         {
           "id": "004",
           "name": "武斗酷猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "喵喵",
+        "喵喵（陪伴阿布的样子）",
         "喵呜",
+        "喵呜（陪伴阿布的样子）",
         "魔力猫",
+        "魔力猫（陪伴阿布的样子）",
+        "叶冕魔力猫",
+        "武斗酷猫"
+      ]
+    },
+    {
+      "id": "002",
+      "name": "喵喵（陪伴阿布的样子）",
+      "wikiName": "喵喵",
+      "baseName": "喵喵",
+      "pageUrl": "https://wiki.biligame.com/nrc/喵喵（陪伴阿布的样子）",
+      "avatarUrl": "https://patchwiki.biligame.com/images/nrc/b/b3/ca2qa2krivab56yc9slldytcusn6tph.png",
+      "originalImageUrl": "https://patchwiki.biligame.com/images/nrc/b/b3/ca2qa2krivab56yc9slldytcusn6tph.png",
+      "avatarPath": "Configuration/Spirits/Sources/biligame/Avatars/002_4149e61aee.png",
+      "shinyAvatarUrl": "",
+      "shinyOriginalImageUrl": "",
+      "shinyAvatarPath": "",
+      "stage": "Ⅰ阶",
+      "form": "地区形态",
+      "regionalForm": "陪伴阿布的样子",
+      "hasShiny": false,
+      "primaryAttribute": "草",
+      "secondaryAttribute": "",
+      "updateVersion": "",
+      "aliases": [
+        "喵喵",
+        "喵喵(陪伴阿布的样子)",
+        "喵喵（陪伴阿布的样子）"
+      ],
+      "chainId": "002-喵喵",
+      "baseId": "002",
+      "finalId": "004",
+      "finalName": "魔力猫",
+      "evolutionChain": [
+        {
+          "id": "002",
+          "name": "喵喵",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "002",
+          "name": "喵喵（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "003",
+          "name": "喵呜",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "003",
+          "name": "喵呜（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "004",
+          "name": "叶冕魔力猫",
+          "stage": "首领形态",
+          "form": "首领形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "武斗酷猫",
+          "stage": "首领形态",
+          "form": "首领形态",
+          "regionalForm": "本来的样子"
+        }
+      ],
+      "evolutionChainNames": [
+        "喵喵",
+        "喵喵（陪伴阿布的样子）",
+        "喵呜",
+        "喵呜（陪伴阿布的样子）",
+        "魔力猫",
+        "魔力猫（陪伴阿布的样子）",
         "叶冕魔力猫",
         "武斗酷猫"
       ]
@@ -447,13 +570,15 @@
       "shinyAvatarPath": "",
       "stage": "Ⅱ阶",
       "form": "原始形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "草",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "喵呜"
+        "喵呜",
+        "喵呜(本来的样子)",
+        "喵呜（本来的样子）"
       ],
       "chainId": "002-喵喵",
       "baseId": "002",
@@ -465,41 +590,162 @@
           "name": "喵喵",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "002",
+          "name": "喵喵（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "003",
           "name": "喵呜",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "003",
+          "name": "喵呜（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "魔力猫",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "叶冕魔力猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         },
         {
           "id": "004",
           "name": "武斗酷猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "喵喵",
+        "喵喵（陪伴阿布的样子）",
         "喵呜",
+        "喵呜（陪伴阿布的样子）",
         "魔力猫",
+        "魔力猫（陪伴阿布的样子）",
+        "叶冕魔力猫",
+        "武斗酷猫"
+      ]
+    },
+    {
+      "id": "003",
+      "name": "喵呜（陪伴阿布的样子）",
+      "wikiName": "喵呜",
+      "baseName": "喵喵",
+      "pageUrl": "https://wiki.biligame.com/nrc/喵呜（陪伴阿布的样子）",
+      "avatarUrl": "https://patchwiki.biligame.com/images/nrc/2/21/euexfe52xhvpfd18z1314swuj6wi6vt.png",
+      "originalImageUrl": "https://patchwiki.biligame.com/images/nrc/2/21/euexfe52xhvpfd18z1314swuj6wi6vt.png",
+      "avatarPath": "Configuration/Spirits/Sources/biligame/Avatars/003_327615f2cb.png",
+      "shinyAvatarUrl": "",
+      "shinyOriginalImageUrl": "",
+      "shinyAvatarPath": "",
+      "stage": "Ⅱ阶",
+      "form": "地区形态",
+      "regionalForm": "陪伴阿布的样子",
+      "hasShiny": false,
+      "primaryAttribute": "草",
+      "secondaryAttribute": "",
+      "updateVersion": "",
+      "aliases": [
+        "喵呜",
+        "喵呜(陪伴阿布的样子)",
+        "喵呜（陪伴阿布的样子）"
+      ],
+      "chainId": "002-喵喵",
+      "baseId": "002",
+      "finalId": "004",
+      "finalName": "魔力猫",
+      "evolutionChain": [
+        {
+          "id": "002",
+          "name": "喵喵",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "002",
+          "name": "喵喵（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "003",
+          "name": "喵呜",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "003",
+          "name": "喵呜（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "004",
+          "name": "叶冕魔力猫",
+          "stage": "首领形态",
+          "form": "首领形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "武斗酷猫",
+          "stage": "首领形态",
+          "form": "首领形态",
+          "regionalForm": "本来的样子"
+        }
+      ],
+      "evolutionChainNames": [
+        "喵喵",
+        "喵喵（陪伴阿布的样子）",
+        "喵呜",
+        "喵呜（陪伴阿布的样子）",
+        "魔力猫",
+        "魔力猫（陪伴阿布的样子）",
         "叶冕魔力猫",
         "武斗酷猫"
       ]
@@ -518,13 +764,15 @@
       "shinyAvatarPath": "",
       "stage": "首领形态",
       "form": "首领形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "草",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "叶冕魔力猫"
+        "叶冕魔力猫",
+        "叶冕魔力猫(本来的样子)",
+        "叶冕魔力猫（本来的样子）"
       ],
       "chainId": "002-喵喵",
       "baseId": "002",
@@ -536,41 +784,65 @@
           "name": "喵喵",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "002",
+          "name": "喵喵（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "003",
           "name": "喵呜",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "003",
+          "name": "喵呜（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "魔力猫",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "叶冕魔力猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         },
         {
           "id": "004",
           "name": "武斗酷猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "喵喵",
+        "喵喵（陪伴阿布的样子）",
         "喵呜",
+        "喵呜（陪伴阿布的样子）",
         "魔力猫",
+        "魔力猫（陪伴阿布的样子）",
         "叶冕魔力猫",
         "武斗酷猫"
       ]
@@ -589,13 +861,15 @@
       "shinyAvatarPath": "",
       "stage": "首领形态",
       "form": "首领形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "草",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "武斗酷猫"
+        "武斗酷猫",
+        "武斗酷猫(本来的样子)",
+        "武斗酷猫（本来的样子）"
       ],
       "chainId": "002-喵喵",
       "baseId": "002",
@@ -607,41 +881,65 @@
           "name": "喵喵",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "002",
+          "name": "喵喵（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "003",
           "name": "喵呜",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "003",
+          "name": "喵呜（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "魔力猫",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "叶冕魔力猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         },
         {
           "id": "004",
           "name": "武斗酷猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "喵喵",
+        "喵喵（陪伴阿布的样子）",
         "喵呜",
+        "喵呜（陪伴阿布的样子）",
         "魔力猫",
+        "魔力猫（陪伴阿布的样子）",
         "叶冕魔力猫",
         "武斗酷猫"
       ]
@@ -660,13 +958,15 @@
       "shinyAvatarPath": "",
       "stage": "Ⅲ阶",
       "form": "原始形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "草",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "魔力猫"
+        "魔力猫",
+        "魔力猫(本来的样子)",
+        "魔力猫（本来的样子）"
       ],
       "chainId": "002-喵喵",
       "baseId": "002",
@@ -678,41 +978,162 @@
           "name": "喵喵",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "002",
+          "name": "喵喵（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "003",
           "name": "喵呜",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "003",
+          "name": "喵呜（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "魔力猫",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "叶冕魔力猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         },
         {
           "id": "004",
           "name": "武斗酷猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "喵喵",
+        "喵喵（陪伴阿布的样子）",
         "喵呜",
+        "喵呜（陪伴阿布的样子）",
         "魔力猫",
+        "魔力猫（陪伴阿布的样子）",
+        "叶冕魔力猫",
+        "武斗酷猫"
+      ]
+    },
+    {
+      "id": "004",
+      "name": "魔力猫（陪伴阿布的样子）",
+      "wikiName": "魔力猫",
+      "baseName": "喵喵",
+      "pageUrl": "https://wiki.biligame.com/nrc/魔力猫（陪伴阿布的样子）",
+      "avatarUrl": "https://patchwiki.biligame.com/images/nrc/d/d8/hxei1qa355n1cp9qv2gsq9guzmhwyef.png",
+      "originalImageUrl": "https://patchwiki.biligame.com/images/nrc/d/d8/hxei1qa355n1cp9qv2gsq9guzmhwyef.png",
+      "avatarPath": "Configuration/Spirits/Sources/biligame/Avatars/004_ecc6eee95b.png",
+      "shinyAvatarUrl": "",
+      "shinyOriginalImageUrl": "",
+      "shinyAvatarPath": "",
+      "stage": "Ⅲ阶",
+      "form": "地区形态",
+      "regionalForm": "陪伴阿布的样子",
+      "hasShiny": false,
+      "primaryAttribute": "草",
+      "secondaryAttribute": "",
+      "updateVersion": "",
+      "aliases": [
+        "魔力猫",
+        "魔力猫(陪伴阿布的样子)",
+        "魔力猫（陪伴阿布的样子）"
+      ],
+      "chainId": "002-喵喵",
+      "baseId": "002",
+      "finalId": "004",
+      "finalName": "魔力猫",
+      "evolutionChain": [
+        {
+          "id": "002",
+          "name": "喵喵",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "002",
+          "name": "喵喵（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "003",
+          "name": "喵呜",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "003",
+          "name": "喵呜（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "004",
+          "name": "叶冕魔力猫",
+          "stage": "首领形态",
+          "form": "首领形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "武斗酷猫",
+          "stage": "首领形态",
+          "form": "首领形态",
+          "regionalForm": "本来的样子"
+        }
+      ],
+      "evolutionChainNames": [
+        "喵喵",
+        "喵喵（陪伴阿布的样子）",
+        "喵呜",
+        "喵呜（陪伴阿布的样子）",
+        "魔力猫",
+        "魔力猫（陪伴阿布的样子）",
         "叶冕魔力猫",
         "武斗酷猫"
       ]
@@ -731,13 +1152,15 @@
       "shinyAvatarPath": "",
       "stage": "Ⅰ阶",
       "form": "原始形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "火",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "火花"
+        "火花",
+        "火花(本来的样子)",
+        "火花（本来的样子）"
       ],
       "chainId": "005-火花",
       "baseId": "005",
@@ -749,34 +1172,147 @@
           "name": "火花",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "005",
+          "name": "火花（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "006",
           "name": "焰火",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "006",
+          "name": "焰火（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "007",
           "name": "火神",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "007",
+          "name": "火神（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "007",
           "name": "烈火战神",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "火花",
+        "火花（陪伴阿布的样子）",
         "焰火",
+        "焰火（陪伴阿布的样子）",
         "火神",
+        "火神（陪伴阿布的样子）",
+        "烈火战神"
+      ]
+    },
+    {
+      "id": "005",
+      "name": "火花（陪伴阿布的样子）",
+      "wikiName": "火花",
+      "baseName": "火花",
+      "pageUrl": "https://wiki.biligame.com/nrc/火花（陪伴阿布的样子）",
+      "avatarUrl": "https://patchwiki.biligame.com/images/nrc/9/90/hbvi0nhnelegad6ogk8oh95mullteez.png",
+      "originalImageUrl": "https://patchwiki.biligame.com/images/nrc/9/90/hbvi0nhnelegad6ogk8oh95mullteez.png",
+      "avatarPath": "Configuration/Spirits/Sources/biligame/Avatars/005_a40f9ee398.png",
+      "shinyAvatarUrl": "",
+      "shinyOriginalImageUrl": "",
+      "shinyAvatarPath": "",
+      "stage": "Ⅰ阶",
+      "form": "地区形态",
+      "regionalForm": "陪伴阿布的样子",
+      "hasShiny": false,
+      "primaryAttribute": "火",
+      "secondaryAttribute": "",
+      "updateVersion": "",
+      "aliases": [
+        "火花",
+        "火花(陪伴阿布的样子)",
+        "火花（陪伴阿布的样子）"
+      ],
+      "chainId": "005-火花",
+      "baseId": "005",
+      "finalId": "007",
+      "finalName": "火神",
+      "evolutionChain": [
+        {
+          "id": "005",
+          "name": "火花",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "005",
+          "name": "火花（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "006",
+          "name": "焰火",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "006",
+          "name": "焰火（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "007",
+          "name": "火神",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "007",
+          "name": "火神（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "007",
+          "name": "烈火战神",
+          "stage": "首领形态",
+          "form": "首领形态",
+          "regionalForm": "本来的样子"
+        }
+      ],
+      "evolutionChainNames": [
+        "火花",
+        "火花（陪伴阿布的样子）",
+        "焰火",
+        "焰火（陪伴阿布的样子）",
+        "火神",
+        "火神（陪伴阿布的样子）",
         "烈火战神"
       ]
     },
@@ -794,13 +1330,15 @@
       "shinyAvatarPath": "",
       "stage": "Ⅱ阶",
       "form": "原始形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "火",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "焰火"
+        "焰火",
+        "焰火(本来的样子)",
+        "焰火（本来的样子）"
       ],
       "chainId": "005-火花",
       "baseId": "005",
@@ -812,34 +1350,147 @@
           "name": "火花",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "005",
+          "name": "火花（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "006",
           "name": "焰火",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "006",
+          "name": "焰火（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "007",
           "name": "火神",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "007",
+          "name": "火神（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "007",
           "name": "烈火战神",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "火花",
+        "火花（陪伴阿布的样子）",
         "焰火",
+        "焰火（陪伴阿布的样子）",
         "火神",
+        "火神（陪伴阿布的样子）",
+        "烈火战神"
+      ]
+    },
+    {
+      "id": "006",
+      "name": "焰火（陪伴阿布的样子）",
+      "wikiName": "焰火",
+      "baseName": "火花",
+      "pageUrl": "https://wiki.biligame.com/nrc/焰火（陪伴阿布的样子）",
+      "avatarUrl": "https://patchwiki.biligame.com/images/nrc/4/4f/6f3xwj8235621pa17r03ktbi6svx9hz.png",
+      "originalImageUrl": "https://patchwiki.biligame.com/images/nrc/4/4f/6f3xwj8235621pa17r03ktbi6svx9hz.png",
+      "avatarPath": "Configuration/Spirits/Sources/biligame/Avatars/006_9dd1a29f99.png",
+      "shinyAvatarUrl": "",
+      "shinyOriginalImageUrl": "",
+      "shinyAvatarPath": "",
+      "stage": "Ⅱ阶",
+      "form": "地区形态",
+      "regionalForm": "陪伴阿布的样子",
+      "hasShiny": false,
+      "primaryAttribute": "火",
+      "secondaryAttribute": "",
+      "updateVersion": "",
+      "aliases": [
+        "焰火",
+        "焰火(陪伴阿布的样子)",
+        "焰火（陪伴阿布的样子）"
+      ],
+      "chainId": "005-火花",
+      "baseId": "005",
+      "finalId": "007",
+      "finalName": "火神",
+      "evolutionChain": [
+        {
+          "id": "005",
+          "name": "火花",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "005",
+          "name": "火花（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "006",
+          "name": "焰火",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "006",
+          "name": "焰火（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "007",
+          "name": "火神",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "007",
+          "name": "火神（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "007",
+          "name": "烈火战神",
+          "stage": "首领形态",
+          "form": "首领形态",
+          "regionalForm": "本来的样子"
+        }
+      ],
+      "evolutionChainNames": [
+        "火花",
+        "火花（陪伴阿布的样子）",
+        "焰火",
+        "焰火（陪伴阿布的样子）",
+        "火神",
+        "火神（陪伴阿布的样子）",
         "烈火战神"
       ]
     },
@@ -857,13 +1508,15 @@
       "shinyAvatarPath": "",
       "stage": "Ⅲ阶",
       "form": "原始形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "火",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "火神"
+        "火神",
+        "火神(本来的样子)",
+        "火神（本来的样子）"
       ],
       "chainId": "005-火花",
       "baseId": "005",
@@ -875,34 +1528,147 @@
           "name": "火花",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "005",
+          "name": "火花（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "006",
           "name": "焰火",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "006",
+          "name": "焰火（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "007",
           "name": "火神",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "007",
+          "name": "火神（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "007",
           "name": "烈火战神",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "火花",
+        "火花（陪伴阿布的样子）",
         "焰火",
+        "焰火（陪伴阿布的样子）",
         "火神",
+        "火神（陪伴阿布的样子）",
+        "烈火战神"
+      ]
+    },
+    {
+      "id": "007",
+      "name": "火神（陪伴阿布的样子）",
+      "wikiName": "火神",
+      "baseName": "火花",
+      "pageUrl": "https://wiki.biligame.com/nrc/火神（陪伴阿布的样子）",
+      "avatarUrl": "https://patchwiki.biligame.com/images/nrc/7/7d/l4t4kg97fk75426upqt8rvfxs8alrju.png",
+      "originalImageUrl": "https://patchwiki.biligame.com/images/nrc/7/7d/l4t4kg97fk75426upqt8rvfxs8alrju.png",
+      "avatarPath": "Configuration/Spirits/Sources/biligame/Avatars/007_9e54de3cb3.png",
+      "shinyAvatarUrl": "",
+      "shinyOriginalImageUrl": "",
+      "shinyAvatarPath": "",
+      "stage": "Ⅲ阶",
+      "form": "地区形态",
+      "regionalForm": "陪伴阿布的样子",
+      "hasShiny": false,
+      "primaryAttribute": "火",
+      "secondaryAttribute": "",
+      "updateVersion": "",
+      "aliases": [
+        "火神",
+        "火神(陪伴阿布的样子)",
+        "火神（陪伴阿布的样子）"
+      ],
+      "chainId": "005-火花",
+      "baseId": "005",
+      "finalId": "007",
+      "finalName": "火神",
+      "evolutionChain": [
+        {
+          "id": "005",
+          "name": "火花",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "005",
+          "name": "火花（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "006",
+          "name": "焰火",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "006",
+          "name": "焰火（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "007",
+          "name": "火神",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "007",
+          "name": "火神（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "007",
+          "name": "烈火战神",
+          "stage": "首领形态",
+          "form": "首领形态",
+          "regionalForm": "本来的样子"
+        }
+      ],
+      "evolutionChainNames": [
+        "火花",
+        "火花（陪伴阿布的样子）",
+        "焰火",
+        "焰火（陪伴阿布的样子）",
+        "火神",
+        "火神（陪伴阿布的样子）",
         "烈火战神"
       ]
     },
@@ -920,13 +1686,15 @@
       "shinyAvatarPath": "",
       "stage": "首领形态",
       "form": "首领形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "火",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "烈火战神"
+        "烈火战神",
+        "烈火战神(本来的样子)",
+        "烈火战神（本来的样子）"
       ],
       "chainId": "005-火花",
       "baseId": "005",
@@ -938,34 +1706,58 @@
           "name": "火花",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "005",
+          "name": "火花（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "006",
           "name": "焰火",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "006",
+          "name": "焰火（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "007",
           "name": "火神",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "007",
+          "name": "火神（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "007",
           "name": "烈火战神",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "火花",
+        "火花（陪伴阿布的样子）",
         "焰火",
+        "焰火（陪伴阿布的样子）",
         "火神",
+        "火神（陪伴阿布的样子）",
         "烈火战神"
       ]
     },
@@ -983,13 +1775,15 @@
       "shinyAvatarPath": "",
       "stage": "Ⅰ阶",
       "form": "原始形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "水",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "水蓝蓝"
+        "水蓝蓝",
+        "水蓝蓝(本来的样子)",
+        "水蓝蓝（本来的样子）"
       ],
       "chainId": "008-水蓝蓝",
       "baseId": "008",
@@ -1001,34 +1795,147 @@
           "name": "水蓝蓝",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "008",
+          "name": "水蓝蓝（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "009",
           "name": "波波拉",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "009",
+          "name": "波波拉（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "010",
           "name": "水灵",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "010",
+          "name": "水灵（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "010",
           "name": "圣水守护",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "水蓝蓝",
+        "水蓝蓝（陪伴阿布的样子）",
         "波波拉",
+        "波波拉（陪伴阿布的样子）",
         "水灵",
+        "水灵（陪伴阿布的样子）",
+        "圣水守护"
+      ]
+    },
+    {
+      "id": "008",
+      "name": "水蓝蓝（陪伴阿布的样子）",
+      "wikiName": "水蓝蓝",
+      "baseName": "水蓝蓝",
+      "pageUrl": "https://wiki.biligame.com/nrc/水蓝蓝（陪伴阿布的样子）",
+      "avatarUrl": "https://patchwiki.biligame.com/images/nrc/6/6e/8ps4en9gesez6zgo9f14zavwgfqfcta.png",
+      "originalImageUrl": "https://patchwiki.biligame.com/images/nrc/6/6e/8ps4en9gesez6zgo9f14zavwgfqfcta.png",
+      "avatarPath": "Configuration/Spirits/Sources/biligame/Avatars/008_0edb64b710.png",
+      "shinyAvatarUrl": "",
+      "shinyOriginalImageUrl": "",
+      "shinyAvatarPath": "",
+      "stage": "Ⅰ阶",
+      "form": "地区形态",
+      "regionalForm": "陪伴阿布的样子",
+      "hasShiny": false,
+      "primaryAttribute": "水",
+      "secondaryAttribute": "",
+      "updateVersion": "",
+      "aliases": [
+        "水蓝蓝",
+        "水蓝蓝(陪伴阿布的样子)",
+        "水蓝蓝（陪伴阿布的样子）"
+      ],
+      "chainId": "008-水蓝蓝",
+      "baseId": "008",
+      "finalId": "010",
+      "finalName": "水灵",
+      "evolutionChain": [
+        {
+          "id": "008",
+          "name": "水蓝蓝",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "008",
+          "name": "水蓝蓝（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "009",
+          "name": "波波拉",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "009",
+          "name": "波波拉（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "010",
+          "name": "水灵",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "010",
+          "name": "水灵（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "010",
+          "name": "圣水守护",
+          "stage": "首领形态",
+          "form": "首领形态",
+          "regionalForm": "本来的样子"
+        }
+      ],
+      "evolutionChainNames": [
+        "水蓝蓝",
+        "水蓝蓝（陪伴阿布的样子）",
+        "波波拉",
+        "波波拉（陪伴阿布的样子）",
+        "水灵",
+        "水灵（陪伴阿布的样子）",
         "圣水守护"
       ]
     },
@@ -1046,13 +1953,15 @@
       "shinyAvatarPath": "",
       "stage": "Ⅱ阶",
       "form": "原始形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "水",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "波波拉"
+        "波波拉",
+        "波波拉(本来的样子)",
+        "波波拉（本来的样子）"
       ],
       "chainId": "008-水蓝蓝",
       "baseId": "008",
@@ -1064,34 +1973,147 @@
           "name": "水蓝蓝",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "008",
+          "name": "水蓝蓝（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "009",
           "name": "波波拉",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "009",
+          "name": "波波拉（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "010",
           "name": "水灵",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "010",
+          "name": "水灵（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "010",
           "name": "圣水守护",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "水蓝蓝",
+        "水蓝蓝（陪伴阿布的样子）",
         "波波拉",
+        "波波拉（陪伴阿布的样子）",
         "水灵",
+        "水灵（陪伴阿布的样子）",
+        "圣水守护"
+      ]
+    },
+    {
+      "id": "009",
+      "name": "波波拉（陪伴阿布的样子）",
+      "wikiName": "波波拉",
+      "baseName": "水蓝蓝",
+      "pageUrl": "https://wiki.biligame.com/nrc/波波拉（陪伴阿布的样子）",
+      "avatarUrl": "https://patchwiki.biligame.com/images/nrc/6/67/0mu2jf2lxd5leazs9sou7z48ld1f2ya.png",
+      "originalImageUrl": "https://patchwiki.biligame.com/images/nrc/6/67/0mu2jf2lxd5leazs9sou7z48ld1f2ya.png",
+      "avatarPath": "Configuration/Spirits/Sources/biligame/Avatars/009_e83f3d5e9d.png",
+      "shinyAvatarUrl": "",
+      "shinyOriginalImageUrl": "",
+      "shinyAvatarPath": "",
+      "stage": "Ⅱ阶",
+      "form": "地区形态",
+      "regionalForm": "陪伴阿布的样子",
+      "hasShiny": false,
+      "primaryAttribute": "水",
+      "secondaryAttribute": "",
+      "updateVersion": "",
+      "aliases": [
+        "波波拉",
+        "波波拉(陪伴阿布的样子)",
+        "波波拉（陪伴阿布的样子）"
+      ],
+      "chainId": "008-水蓝蓝",
+      "baseId": "008",
+      "finalId": "010",
+      "finalName": "水灵",
+      "evolutionChain": [
+        {
+          "id": "008",
+          "name": "水蓝蓝",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "008",
+          "name": "水蓝蓝（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "009",
+          "name": "波波拉",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "009",
+          "name": "波波拉（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "010",
+          "name": "水灵",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "010",
+          "name": "水灵（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "010",
+          "name": "圣水守护",
+          "stage": "首领形态",
+          "form": "首领形态",
+          "regionalForm": "本来的样子"
+        }
+      ],
+      "evolutionChainNames": [
+        "水蓝蓝",
+        "水蓝蓝（陪伴阿布的样子）",
+        "波波拉",
+        "波波拉（陪伴阿布的样子）",
+        "水灵",
+        "水灵（陪伴阿布的样子）",
         "圣水守护"
       ]
     },
@@ -1109,13 +2131,15 @@
       "shinyAvatarPath": "",
       "stage": "首领形态",
       "form": "首领形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "水",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "圣水守护"
+        "圣水守护",
+        "圣水守护(本来的样子)",
+        "圣水守护（本来的样子）"
       ],
       "chainId": "008-水蓝蓝",
       "baseId": "008",
@@ -1127,34 +2151,58 @@
           "name": "水蓝蓝",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "008",
+          "name": "水蓝蓝（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "009",
           "name": "波波拉",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "009",
+          "name": "波波拉（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "010",
           "name": "水灵",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "010",
+          "name": "水灵（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "010",
           "name": "圣水守护",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "水蓝蓝",
+        "水蓝蓝（陪伴阿布的样子）",
         "波波拉",
+        "波波拉（陪伴阿布的样子）",
         "水灵",
+        "水灵（陪伴阿布的样子）",
         "圣水守护"
       ]
     },
@@ -1172,13 +2220,15 @@
       "shinyAvatarPath": "",
       "stage": "Ⅲ阶",
       "form": "原始形态",
-      "regionalForm": "",
+      "regionalForm": "本来的样子",
       "hasShiny": false,
       "primaryAttribute": "水",
       "secondaryAttribute": "",
       "updateVersion": "",
       "aliases": [
-        "水灵"
+        "水灵",
+        "水灵(本来的样子)",
+        "水灵（本来的样子）"
       ],
       "chainId": "008-水蓝蓝",
       "baseId": "008",
@@ -1190,34 +2240,147 @@
           "name": "水蓝蓝",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "008",
+          "name": "水蓝蓝（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "009",
           "name": "波波拉",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "009",
+          "name": "波波拉（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "010",
           "name": "水灵",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "010",
+          "name": "水灵（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "010",
           "name": "圣水守护",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "evolutionChainNames": [
         "水蓝蓝",
+        "水蓝蓝（陪伴阿布的样子）",
         "波波拉",
+        "波波拉（陪伴阿布的样子）",
         "水灵",
+        "水灵（陪伴阿布的样子）",
+        "圣水守护"
+      ]
+    },
+    {
+      "id": "010",
+      "name": "水灵（陪伴阿布的样子）",
+      "wikiName": "水灵",
+      "baseName": "水蓝蓝",
+      "pageUrl": "https://wiki.biligame.com/nrc/水灵（陪伴阿布的样子）",
+      "avatarUrl": "https://patchwiki.biligame.com/images/nrc/b/b6/iqk3nn1cu0r6vjgkj2117g59txvkp6m.png",
+      "originalImageUrl": "https://patchwiki.biligame.com/images/nrc/b/b6/iqk3nn1cu0r6vjgkj2117g59txvkp6m.png",
+      "avatarPath": "Configuration/Spirits/Sources/biligame/Avatars/010_bd4950d8a0.png",
+      "shinyAvatarUrl": "",
+      "shinyOriginalImageUrl": "",
+      "shinyAvatarPath": "",
+      "stage": "Ⅲ阶",
+      "form": "地区形态",
+      "regionalForm": "陪伴阿布的样子",
+      "hasShiny": false,
+      "primaryAttribute": "水",
+      "secondaryAttribute": "",
+      "updateVersion": "",
+      "aliases": [
+        "水灵",
+        "水灵(陪伴阿布的样子)",
+        "水灵（陪伴阿布的样子）"
+      ],
+      "chainId": "008-水蓝蓝",
+      "baseId": "008",
+      "finalId": "010",
+      "finalName": "水灵",
+      "evolutionChain": [
+        {
+          "id": "008",
+          "name": "水蓝蓝",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "008",
+          "name": "水蓝蓝（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "009",
+          "name": "波波拉",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "009",
+          "name": "波波拉（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "010",
+          "name": "水灵",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "010",
+          "name": "水灵（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
+        },
+        {
+          "id": "010",
+          "name": "圣水守护",
+          "stage": "首领形态",
+          "form": "首领形态",
+          "regionalForm": "本来的样子"
+        }
+      ],
+      "evolutionChainNames": [
+        "水蓝蓝",
+        "水蓝蓝（陪伴阿布的样子）",
+        "波波拉",
+        "波波拉（陪伴阿布的样子）",
+        "水灵",
+        "水灵（陪伴阿布的样子）",
         "圣水守护"
       ]
     },
@@ -47794,6 +48957,171 @@
         "阿布",
         "超能阿布"
       ]
+    },
+    {
+      "id": "494",
+      "name": "呆呆铃",
+      "wikiName": "呆呆铃",
+      "baseName": "呆呆铃",
+      "pageUrl": "https://wiki.biligame.com/nrc/呆呆铃",
+      "avatarUrl": "https://patchwiki.biligame.com/images/nrc/d/d4/m2paulx7gda9n7uy684bqzeytzcjvcc.png",
+      "originalImageUrl": "https://patchwiki.biligame.com/images/nrc/d/d4/m2paulx7gda9n7uy684bqzeytzcjvcc.png",
+      "avatarPath": "Configuration/Spirits/Sources/biligame/Avatars/494_f67478bb4b.png",
+      "shinyAvatarUrl": "https://patchwiki.biligame.com/images/nrc/1/13/ada5n1mcihx7foh8ibq4g15i7ngm51d.png",
+      "shinyOriginalImageUrl": "https://patchwiki.biligame.com/images/nrc/1/13/ada5n1mcihx7foh8ibq4g15i7ngm51d.png",
+      "shinyAvatarPath": "Configuration/Spirits/Sources/biligame/Avatars/494_01d45cf9af.png",
+      "stage": "Ⅰ阶",
+      "form": "原始形态",
+      "regionalForm": "",
+      "hasShiny": true,
+      "primaryAttribute": "萌",
+      "secondaryAttribute": "草",
+      "updateVersion": "",
+      "aliases": [
+        "呆呆铃"
+      ],
+      "chainId": "494-呆呆铃",
+      "baseId": "494",
+      "finalId": "496",
+      "finalName": "铃兰夫人",
+      "evolutionChain": [
+        {
+          "id": "494",
+          "name": "呆呆铃",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        },
+        {
+          "id": "495",
+          "name": "跳跳铃",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        },
+        {
+          "id": "496",
+          "name": "铃兰夫人",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        }
+      ],
+      "evolutionChainNames": [
+        "呆呆铃",
+        "跳跳铃",
+        "铃兰夫人"
+      ]
+    },
+    {
+      "id": "495",
+      "name": "跳跳铃",
+      "wikiName": "跳跳铃",
+      "baseName": "呆呆铃",
+      "pageUrl": "https://wiki.biligame.com/nrc/跳跳铃",
+      "avatarUrl": "https://patchwiki.biligame.com/images/nrc/6/64/m48t5963ucbot1wi7j5c1hut4e3te21.png",
+      "originalImageUrl": "https://patchwiki.biligame.com/images/nrc/6/64/m48t5963ucbot1wi7j5c1hut4e3te21.png",
+      "avatarPath": "Configuration/Spirits/Sources/biligame/Avatars/495_440c3a266a.png",
+      "shinyAvatarUrl": "https://patchwiki.biligame.com/images/nrc/6/64/caeygpmx97tvasmot2730icy4hu941t.png",
+      "shinyOriginalImageUrl": "https://patchwiki.biligame.com/images/nrc/6/64/caeygpmx97tvasmot2730icy4hu941t.png",
+      "shinyAvatarPath": "Configuration/Spirits/Sources/biligame/Avatars/495_7559c4a278.png",
+      "stage": "Ⅱ阶",
+      "form": "原始形态",
+      "regionalForm": "",
+      "hasShiny": true,
+      "primaryAttribute": "萌",
+      "secondaryAttribute": "草",
+      "updateVersion": "",
+      "aliases": [
+        "跳跳铃"
+      ],
+      "chainId": "494-呆呆铃",
+      "baseId": "494",
+      "finalId": "496",
+      "finalName": "铃兰夫人",
+      "evolutionChain": [
+        {
+          "id": "494",
+          "name": "呆呆铃",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        },
+        {
+          "id": "495",
+          "name": "跳跳铃",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        },
+        {
+          "id": "496",
+          "name": "铃兰夫人",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        }
+      ],
+      "evolutionChainNames": [
+        "呆呆铃",
+        "跳跳铃",
+        "铃兰夫人"
+      ]
+    },
+    {
+      "id": "496",
+      "name": "铃兰夫人",
+      "wikiName": "铃兰夫人",
+      "baseName": "呆呆铃",
+      "pageUrl": "https://wiki.biligame.com/nrc/铃兰夫人",
+      "avatarUrl": "https://patchwiki.biligame.com/images/nrc/a/a2/he7y3g2xfazw684toaylew2edehmm4b.png",
+      "originalImageUrl": "https://patchwiki.biligame.com/images/nrc/a/a2/he7y3g2xfazw684toaylew2edehmm4b.png",
+      "avatarPath": "Configuration/Spirits/Sources/biligame/Avatars/496_a0c0032683.png",
+      "shinyAvatarUrl": "https://patchwiki.biligame.com/images/nrc/b/b0/hdovcxv5pq8nyylnwy3n9g9d1081qco.png",
+      "shinyOriginalImageUrl": "https://patchwiki.biligame.com/images/nrc/b/b0/hdovcxv5pq8nyylnwy3n9g9d1081qco.png",
+      "shinyAvatarPath": "Configuration/Spirits/Sources/biligame/Avatars/496_ce47491f7c.png",
+      "stage": "Ⅲ阶",
+      "form": "原始形态",
+      "regionalForm": "",
+      "hasShiny": true,
+      "primaryAttribute": "萌",
+      "secondaryAttribute": "草",
+      "updateVersion": "",
+      "aliases": [
+        "铃兰夫人"
+      ],
+      "chainId": "494-呆呆铃",
+      "baseId": "494",
+      "finalId": "496",
+      "finalName": "铃兰夫人",
+      "evolutionChain": [
+        {
+          "id": "494",
+          "name": "呆呆铃",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        },
+        {
+          "id": "495",
+          "name": "跳跳铃",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        },
+        {
+          "id": "496",
+          "name": "铃兰夫人",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        }
+      ],
+      "evolutionChainNames": [
+        "呆呆铃",
+        "跳跳铃",
+        "铃兰夫人"
+      ]
     }
   ],
   "evolutionChains": [
@@ -47897,21 +49225,28 @@
           "name": "魔力猫",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "叶冕魔力猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         },
         {
           "id": "004",
           "name": "武斗酷猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "spirits": [
@@ -47920,41 +49255,65 @@
           "name": "喵喵",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "002",
+          "name": "喵喵（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "003",
           "name": "喵呜",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "003",
+          "name": "喵呜（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "魔力猫",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "004",
+          "name": "魔力猫（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "004",
           "name": "叶冕魔力猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         },
         {
           "id": "004",
           "name": "武斗酷猫",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "names": [
         "喵喵",
+        "喵喵（陪伴阿布的样子）",
         "喵呜",
+        "喵呜（陪伴阿布的样子）",
         "魔力猫",
+        "魔力猫（陪伴阿布的样子）",
         "叶冕魔力猫",
         "武斗酷猫"
       ]
@@ -47971,14 +49330,21 @@
           "name": "火神",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "007",
+          "name": "火神（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "007",
           "name": "烈火战神",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "spirits": [
@@ -47987,34 +49353,58 @@
           "name": "火花",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "005",
+          "name": "火花（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "006",
           "name": "焰火",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "006",
+          "name": "焰火（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "007",
           "name": "火神",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "007",
+          "name": "火神（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "007",
           "name": "烈火战神",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "names": [
         "火花",
+        "火花（陪伴阿布的样子）",
         "焰火",
+        "焰火（陪伴阿布的样子）",
         "火神",
+        "火神（陪伴阿布的样子）",
         "烈火战神"
       ]
     },
@@ -48030,14 +49420,21 @@
           "name": "水灵",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "010",
+          "name": "水灵（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "010",
           "name": "圣水守护",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "spirits": [
@@ -48046,34 +49443,58 @@
           "name": "水蓝蓝",
           "stage": "Ⅰ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "008",
+          "name": "水蓝蓝（陪伴阿布的样子）",
+          "stage": "Ⅰ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "009",
           "name": "波波拉",
           "stage": "Ⅱ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "009",
+          "name": "波波拉（陪伴阿布的样子）",
+          "stage": "Ⅱ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "010",
           "name": "水灵",
           "stage": "Ⅲ阶",
           "form": "原始形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
+        },
+        {
+          "id": "010",
+          "name": "水灵（陪伴阿布的样子）",
+          "stage": "Ⅲ阶",
+          "form": "地区形态",
+          "regionalForm": "陪伴阿布的样子"
         },
         {
           "id": "010",
           "name": "圣水守护",
           "stage": "首领形态",
           "form": "首领形态",
-          "regionalForm": ""
+          "regionalForm": "本来的样子"
         }
       ],
       "names": [
         "水蓝蓝",
+        "水蓝蓝（陪伴阿布的样子）",
         "波波拉",
+        "波波拉（陪伴阿布的样子）",
         "水灵",
+        "水灵（陪伴阿布的样子）",
         "圣水守护"
       ]
     },
@@ -58130,6 +59551,50 @@
       "names": [
         "阿布",
         "超能阿布"
+      ]
+    },
+    {
+      "id": "494-呆呆铃",
+      "baseId": "494",
+      "baseName": "呆呆铃",
+      "highestId": "496",
+      "highestName": "铃兰夫人",
+      "highestCandidates": [
+        {
+          "id": "496",
+          "name": "铃兰夫人",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        }
+      ],
+      "spirits": [
+        {
+          "id": "494",
+          "name": "呆呆铃",
+          "stage": "Ⅰ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        },
+        {
+          "id": "495",
+          "name": "跳跳铃",
+          "stage": "Ⅱ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        },
+        {
+          "id": "496",
+          "name": "铃兰夫人",
+          "stage": "Ⅲ阶",
+          "form": "原始形态",
+          "regionalForm": ""
+        }
+      ],
+      "names": [
+        "呆呆铃",
+        "跳跳铃",
+        "铃兰夫人"
       ]
     }
   ]

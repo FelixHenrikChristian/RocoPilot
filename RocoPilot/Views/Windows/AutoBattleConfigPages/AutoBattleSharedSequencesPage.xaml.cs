@@ -21,6 +21,18 @@ public sealed partial class AutoBattleSharedSequencesPage : Page
         Editor.AddSharedPreset();
     }
 
+    private void AddTemplateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string payload })
+        {
+            var separatorIndex = payload.IndexOf('|');
+            if (separatorIndex > 0 && separatorIndex < payload.Length - 1)
+            {
+                Editor.AddSharedPreset(payload[..separatorIndex], payload[(separatorIndex + 1)..]);
+            }
+        }
+    }
+
     private void DeletePresetButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: AutoBattlePresetEditorItem preset })

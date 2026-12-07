@@ -12,164 +12,233 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Page.Resources>
-    <Grid Padding="24,16,24,20" RowSpacing="16">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
-        <Grid ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Border Width="40" Height="40" CornerRadius="{StaticResource ControlCornerRadius}" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                <FontIcon Glyph="&#xE8F1;" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-            </Border>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                <TextBlock Style="{StaticResource DialogTitleTextStyle}" Text="公共执行序列" />
-                <TextBlock Style="{StaticResource DialogDescriptionTextStyle}" Text="创建可复用的按键组合，在普通战斗中插入使用。" />
-            </StackPanel>
-        </Grid>
-
-        <Border Grid.Row="1" Style="{StaticResource DialogSectionCardStyle}">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-
-                <Grid Style="{StaticResource DialogSectionHeaderStyle}" Visibility="{x:Bind Editor.SharedPresetListVisibility, Mode=OneWay}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+    <ScrollViewer
+        HorizontalContentAlignment="Stretch"
+        HorizontalScrollBarVisibility="Disabled"
+        HorizontalScrollMode="Disabled"
+        VerticalScrollBarVisibility="Auto"
+        VerticalScrollMode="Auto">
+        <StackPanel Style="{StaticResource DialogPageRootStyle}">
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource PageHeaderIconTileStyle}">
                     <FontIcon
-                        VerticalAlignment="Center"
                         FontFamily="{StaticResource SymbolThemeFontFamily}"
-                        FontSize="18"
-                        Foreground="{ThemeResource AccentFillColorDefaultBrush}"
-                        Glyph="&#xE8F1;" />
-                    <StackPanel Grid.Column="1" Spacing="2">
-                        <TextBlock Style="{StaticResource DialogSectionTitleStyle}" Text="序列列表" />
-                        <TextBlock
-                            Style="{StaticResource DialogDescriptionTextStyle}"
-                            Text="{x:Bind Editor.SharedPresetSummary, Mode=OneWay}" />
-                    </StackPanel>
-                    <Button
-                        Grid.Column="2"
-                        VerticalAlignment="Center"
-                        Click="AddPresetButton_Click"
-                        ToolTipService.ToolTip="新增公共序列">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon FontSize="14" Glyph="&#xE710;" />
-                            <TextBlock Text="新增" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
+                        FontSize="19"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        Glyph="&#xE945;" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                    <TextBlock Style="{StaticResource DialogTitleTextStyle}" Text="自定义动作" />
+                    <TextBlock
+                        Style="{StaticResource DialogDescriptionTextStyle}"
+                        Text="创建可复用的单回合按键组合（如使用共鸣魔法、恢复瓶等），可在各战斗类型的释放顺序中直接插入。" />
+                </StackPanel>
+            </Grid>
 
-                <Grid Grid.Row="1" Padding="16,14" RowSpacing="12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+            <Border Style="{StaticResource DialogSectionCardStyle}">
+                <StackPanel>
+                    <Border Style="{StaticResource DialogSectionHeaderBorderStyle}">
+                        <Grid Style="{StaticResource DialogSectionHeaderStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="16"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Glyph="&#xE945;" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Style="{StaticResource DialogSectionTitleStyle}" Text="动作列表" />
+                                <TextBlock
+                                    Style="{StaticResource DialogDescriptionTextStyle}"
+                                    Text="{x:Bind Editor.SharedPresetSummary, Mode=OneWay}" />
+                            </StackPanel>
+                            <Button
+                                Grid.Column="2"
+                                Height="32"
+                                MinHeight="32"
+                                Padding="10,0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="新增自定义动作"
+                                Click="AddPresetButton_Click"
+                                ToolTipService.ToolTip="新增自定义动作">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <FontIcon FontSize="12" Glyph="&#xE710;" />
+                                    <TextBlock FontSize="12.5" Text="新增" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
 
-                    <TextBlock Style="{StaticResource DialogDescriptionTextStyle}"
-                               Visibility="{x:Bind Editor.SharedPresetListVisibility, Mode=OneWay}"
-                               Text="逗号、空格或换行分隔按键；组合键用 +，如 Ctrl+1。"
-                               ToolTipService.ToolTip="支持 A-Z、0-9、F1-F24、方向键、Space、Enter 等。" />
+                    <StackPanel Style="{StaticResource DialogSectionBodyStyle}">
+                        <!-- 常用背包道具快捷模板：一键生成，可自由改名或改键 -->
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="快捷模板" />
+                            <StackPanel
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="8">
+                                <Button
+                                    Height="30"
+                                    MinHeight="30"
+                                    Padding="10,0"
+                                    AutomationProperties.Name="添加共鸣魔法模板"
+                                    Click="AddTemplateButton_Click"
+                                    CornerRadius="6"
+                                    Tag="共鸣魔法|Q, 1, Space"
+                                    ToolTipService.ToolTip="战斗回合打开背包选中第 1 格共鸣魔法（光合治愈 / 进化之力 / 愿力强化）并按 Space 使用">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon
+                                            FontSize="11"
+                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                            Glyph="&#xE710;" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Text="共鸣魔法" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontFamily="Consolas"
+                                            FontSize="11.5"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="Q, 1, Space" />
+                                    </StackPanel>
+                                </Button>
+                                <Button
+                                    Height="30"
+                                    MinHeight="30"
+                                    Padding="10,0"
+                                    AutomationProperties.Name="添加恢复瓶模板"
+                                    Click="AddTemplateButton_Click"
+                                    CornerRadius="6"
+                                    Tag="恢复瓶|Q, 2, Space"
+                                    ToolTipService.ToolTip="战斗回合打开背包选中第 2 格恢复瓶并按 Space 使用（未装备共鸣魔法时可将 2 改为 1）">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon
+                                            FontSize="11"
+                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                            Glyph="&#xE710;" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Text="恢复瓶" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontFamily="Consolas"
+                                            FontSize="11.5"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="Q, 2, Space" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
 
-                    <Grid Grid.Row="1">
-                        <ListView
-                            ItemsSource="{x:Bind Editor.SharedPresetItems, Mode=OneWay}"
-                            SelectionMode="None">
-                            <ListView.ItemContainerStyle>
-                                <Style TargetType="ListViewItem">
-                                    <Setter Property="Margin" Value="0,0,0,10" />
-                                    <Setter Property="Padding" Value="0" />
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                    <Setter Property="MinHeight" Value="0" />
-                                </Style>
-                            </ListView.ItemContainerStyle>
-                            <ListView.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource PresetRowStyle}">
-                                        <Grid ColumnSpacing="12">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="140" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBox
-                                                Header="名称"
-                                                PlaceholderText="例如：爆发"
-                                                Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                            <TextBox
-                                                Grid.Column="1"
-                                                Header="按键序列"
-                                                PlaceholderText="1, Space"
-                                                ToolTipService.ToolTip="逗号、空格或换行分隔；组合键如 Ctrl+1。"
-                                                Text="{Binding Sequence, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                            <Button
-                                                Grid.Column="2"
-                                                VerticalAlignment="Bottom"
-                                                Click="DeletePresetButton_Click"
-                                                ToolTipService.ToolTip="删除">
-                                                <FontIcon FontSize="14" Glyph="&#xE74D;" />
-                                            </Button>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
+                        <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
 
                         <StackPanel
+                            Spacing="11"
+                            Visibility="{x:Bind Editor.SharedPresetListVisibility, Mode=OneWay}">
+                            <TextBlock
+                                Style="{StaticResource DialogCaptionTextStyle}"
+                                Text="按键用逗号、空格或换行分隔，组合键使用 +，如 Q, 1, Space、Ctrl+1。"
+                                ToolTipService.ToolTip="支持 A-Z、0-9、F1-F24、方向键、Space、Enter 等。" />
+
+                            <ItemsControl ItemsSource="{x:Bind Editor.SharedPresetItems, Mode=OneWay}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="10" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource PresetRowStyle}">
+                                            <Grid ColumnSpacing="12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="156" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox
+                                                    Header="名称"
+                                                    PlaceholderText="例如：恢复瓶"
+                                                    Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox
+                                                    Grid.Column="1"
+                                                    FontFamily="Consolas"
+                                                    Header="按键序列"
+                                                    PlaceholderText="例如：Q, 2, Space"
+                                                    Text="{Binding Sequence, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    ToolTipService.ToolTip="逗号、空格或换行分隔；组合键如 Ctrl+1。" />
+                                                <Button
+                                                    Grid.Column="2"
+                                                    Width="34"
+                                                    Height="34"
+                                                    MinWidth="34"
+                                                    MinHeight="34"
+                                                    Padding="0"
+                                                    VerticalAlignment="Bottom"
+                                                    AutomationProperties.Name="删除动作"
+                                                    Click="DeletePresetButton_Click"
+                                                    CornerRadius="6"
+                                                    Style="{StaticResource SubtleButtonStyle}"
+                                                    ToolTipService.ToolTip="删除此动作">
+                                                    <FontIcon
+                                                        FontSize="14"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Glyph="&#xE74D;" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel
+                            Padding="0,24"
+                            HorizontalAlignment="Stretch"
                             Style="{StaticResource EmptyStatePanelStyle}"
                             Visibility="{x:Bind Editor.SharedPresetEmptyVisibility, Mode=OneWay}">
                             <FontIcon
                                 HorizontalAlignment="Center"
                                 FontSize="28"
                                 Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                Glyph="&#xE8F1;" />
+                                Glyph="&#xE945;" />
                             <TextBlock
+                                HorizontalAlignment="Center"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="暂无公共执行序列" />
+                                Text="暂无自定义动作" />
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                Style="{StaticResource DialogDescriptionTextStyle}"
+                                Text="可点击上方快捷模板一键添加，或创建自定义按键组合。" />
                             <Button
-                                Margin="0,4,0,0"
+                                Margin="0,6,0,0"
+                                HorizontalAlignment="Center"
                                 Click="AddPresetButton_Click"
-                                Content="创建序列"
+                                Content="创建动作"
                                 Style="{StaticResource DialogPrimaryButtonStyle}" />
                         </StackPanel>
-                    </Grid>
-                </Grid>
-
-                <Border
-                    Grid.Row="2"
-                    Margin="16,0,16,14"
-                    Padding="12,10"
-                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                    CornerRadius="{StaticResource OverlayCornerRadius}">
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <FontIcon
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE946;" />
-                        <TextBlock
-                            Grid.Column="1"
-                            FontSize="12"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="普通战斗可将序列插入自己的释放顺序。"
-                            TextWrapping="Wrap" />
-                    </Grid>
-                </Border>
-            </Grid>
-        </Border>
-    </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </Page>

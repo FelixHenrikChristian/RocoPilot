@@ -58,8 +58,8 @@ public sealed class InfoOverlayActivityTests
     [DataRow(AutoBattleAction.Skill, "X", "X", "回能")]
     [DataRow(AutoBattleAction.EnergyRecovery, "X", null, "回能")]
     [DataRow(AutoBattleAction.Capture, "W", null, "捕捉")]
-    [DataRow(AutoBattleAction.Skill, "自定义连招", null, "公共序列")]
-    [DataRow(AutoBattleAction.Skill, "1", null, "公共序列")]
+    [DataRow(AutoBattleAction.Skill, "自定义连招", null, "自定义动作")]
+    [DataRow(AutoBattleAction.Skill, "1", null, "自定义动作")]
     public void BattleInputTitleDescribesTheActionWithoutRepeatingItsSequence(
         AutoBattleAction action, string displayKey, string? fallbackSequence, string expected)
     {

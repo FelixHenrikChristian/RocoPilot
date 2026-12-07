@@ -7,9 +7,9 @@ public sealed record InfoOverlayIslandPresentation(string Category, string Title
     {
         AutoBattleAction.Capture => "捕捉",
         AutoBattleAction.EnergyRecovery => "回能",
-        AutoBattleAction.Skill when plan.FallbackSequence is null => "公共序列",
+        AutoBattleAction.Skill when plan.FallbackSequence is null => "自定义动作",
         _ => plan.DisplayKey is "1" or "2" or "3" or "4" ? $"技能 {plan.DisplayKey}"
-            : plan.DisplayKey == "X" ? "回能" : "公共序列"
+            : plan.DisplayKey == "X" ? "回能" : "自定义动作"
     };
 
     public static InfoOverlayIslandPresentation? Resolve(InfoOverlaySnapshot snapshot, InfoOverlayNotice? uidNotice, DateTimeOffset now)

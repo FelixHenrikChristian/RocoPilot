@@ -93,18 +93,18 @@ internal static class AutoBattleReleaseConfigTransfer
                 var sequence = step.Sequence?.Trim() ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(sequence))
                 {
-                    error = $"公共序列步骤「{step.Name}」缺少按键序列。";
+                    error = $"自定义动作步骤「{step.Name}」缺少按键序列。";
                     return false;
                 }
 
                 if (!keyboardInputService.TryParseSequence(sequence, out _, out var parseError))
                 {
-                    error = $"公共序列步骤「{step.Name}」按键序列无效：{parseError}";
+                    error = $"自定义动作步骤「{step.Name}」按键序列无效：{parseError}";
                     return false;
                 }
 
                 step.Sequence = sequence;
-                step.Name = string.IsNullOrWhiteSpace(step.Name) ? "公共序列" : step.Name.Trim();
+                step.Name = string.IsNullOrWhiteSpace(step.Name) ? "自定义动作" : step.Name.Trim();
                 continue;
             }
 

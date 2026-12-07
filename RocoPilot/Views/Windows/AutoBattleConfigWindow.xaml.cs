@@ -25,6 +25,7 @@ public sealed partial class AutoBattleConfigWindow : WindowEx
             _currentWindow = new AutoBattleConfigWindow(runtime);
             _currentWindow.Closed += (_, _) => _currentWindow = null;
             WindowPlacementHelper.SetOwner(_currentWindow, App.MainWindow);
+            WindowPlacementHelper.ResizeToDipSize(_currentWindow, App.MainWindow, 940, 680);
             WindowPlacementHelper.CenterOnParent(_currentWindow, App.MainWindow);
         }
 
@@ -45,7 +46,12 @@ public sealed partial class AutoBattleConfigWindow : WindowEx
         Title = "战斗配置";
         AppWindow.Title = Title;
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets/WindowIcon.ico"));
-        AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
+        AppWindow.TitleBar.PreferredTheme = themeSelectorService.Theme switch
+        {
+            ElementTheme.Light => TitleBarTheme.Light,
+            ElementTheme.Dark => TitleBarTheme.Dark,
+            _ => TitleBarTheme.UseDefaultAppMode
+        };
 
         _editor = new AutoBattleConfigEditor(
             _runtime.AutoBattleSettings,
@@ -85,9 +91,14 @@ public sealed partial class AutoBattleConfigWindow : WindowEx
 
     private void NavigateTo(AutoBattleConfigSection section)
     {
-        if (_pages.TryGetValue(section, out var page))
+        if (_pages.TryGetValue(section, out var page) && !ReferenceEquals(ConfigPageHost.Content, page))
         {
+            var animate = ConfigPageHost.Content is not null;
             ConfigPageHost.Content = page;
+            if (animate)
+            {
+                UiMotionHelper.AnimatePageEntrance(ConfigPageHost);
+            }
         }
 
         BattleNavigationView.SelectedItem = section switch

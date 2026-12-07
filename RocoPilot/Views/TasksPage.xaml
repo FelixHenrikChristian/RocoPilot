@@ -166,7 +166,7 @@
                                     Margin="0,2,0,0"
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="独立配置花种释放顺序，可插入公共执行序列。"
+                                    Text="独立配置花种释放顺序，可插入自定义动作。"
                                     TextWrapping="Wrap" />
                             </StackPanel>
                             <Button
@@ -465,7 +465,7 @@
                                     Margin="0,2,0,0"
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="独立配置传说精灵释放顺序，可插入公共执行序列。"
+                                    Text="独立配置传说精灵释放顺序，可插入自定义动作。"
                                     TextWrapping="Wrap" />
                             </StackPanel>
                             <Button

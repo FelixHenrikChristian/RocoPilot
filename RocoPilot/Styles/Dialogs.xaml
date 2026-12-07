@@ -154,19 +154,26 @@
         <Setter Property="Padding" Value="0" />
     </Style>
 
+    <Style x:Key="DialogSectionHeaderBorderStyle" TargetType="Border">
+        <Setter Property="Padding" Value="18,11" />
+        <Setter Property="Background" Value="{ThemeResource ExpanderHeaderBackground}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="CornerRadius" Value="9,9,0,0" />
+    </Style>
+
     <Style x:Key="DialogSectionHeaderStyle" TargetType="Grid">
-        <Setter Property="Padding" Value="20,16,20,8" />
         <Setter Property="ColumnSpacing" Value="12" />
     </Style>
 
     <Style x:Key="DialogSectionBodyStyle" TargetType="StackPanel">
-        <Setter Property="Padding" Value="20,8,20,20" />
-        <Setter Property="Spacing" Value="12" />
+        <Setter Property="Padding" Value="18,13" />
+        <Setter Property="Spacing" Value="11" />
     </Style>
 
     <Style x:Key="DialogPageRootStyle" TargetType="StackPanel">
-        <Setter Property="Padding" Value="24,16,24,20" />
-        <Setter Property="Spacing" Value="16" />
+        <Setter Property="Padding" Value="24,14,24,18" />
+        <Setter Property="Spacing" Value="12" />
     </Style>
 
     <Style x:Key="ConfigSummaryTextStyle" TargetType="TextBlock">
@@ -176,20 +183,36 @@
         <Setter Property="TextWrapping" Value="NoWrap" />
     </Style>
 
+    <!-- 触感键帽风格：用于添加 1/2/3/4/X 等键盘技能键 -->
     <Style x:Key="SkillKeyButtonStyle" TargetType="Button" BasedOn="{StaticResource DialogButtonStyle}">
-        <Setter Property="MinWidth" Value="36" />
+        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="MinWidth" Value="34" />
         <Setter Property="Height" Value="32" />
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="Padding" Value="10,0" />
-        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+        <Setter Property="BorderThickness" Value="1,1,1,2.5" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
+    <!-- 中文动作键帽：与技能键帽同高同边，使用默认界面字体避免等宽字体渲染中文 -->
+    <Style x:Key="SkillActionKeycapStyle" TargetType="Button" BasedOn="{StaticResource DialogButtonStyle}">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="MinWidth" Value="52" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="11,0" />
+        <Setter Property="BorderThickness" Value="1,1,1,2.5" />
+        <Setter Property="CornerRadius" Value="6" />
     </Style>
 
     <Style x:Key="PresetRowStyle" TargetType="Border">
-        <Setter Property="Padding" Value="12,10" />
-        <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="Padding" Value="14,11" />
+        <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
 
     <Style x:Key="ConfigHintBarStyle" TargetType="Border">

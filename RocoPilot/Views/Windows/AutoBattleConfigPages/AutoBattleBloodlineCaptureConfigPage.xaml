@@ -11,45 +11,126 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="ms-appx:///Styles/DialogControls.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Default">
-                    <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#F3F3F3" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#F3F3F3" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#F3F3F3" />
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#1B1B1B" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#1B1B1B" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#1B1B1B" />
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="HighContrast">
-                    <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="{ThemeResource SystemColorHighlightTextColor}" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{ThemeResource SystemColorHighlightColor}" />
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
-                    <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
-                </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
-            <Style x:Key="BloodlineOptionStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+
+            <!-- 克制低噪血脉选择胶囊：随当前主题色与深浅色自适应，勾选时呈现品牌柔光与对勾 -->
+            <Style x:Key="BloodlineOptionStyle" TargetType="ToggleButton">
                 <Setter Property="HorizontalAlignment" Value="Stretch" />
                 <Setter Property="HorizontalContentAlignment" Value="Center" />
-                <Setter Property="MinHeight" Value="36" />
-                <Setter Property="Padding" Value="14,8" />
-                <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-                <Setter Property="FontSize" Value="13" />
-            </Style>
-            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{ThemeResource SystemAccentColor}" Opacity="0.16" />
-            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SystemAccentColor}" Opacity="0.24" />
-            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SystemAccentColor}" Opacity="0.3" />
-            <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="{ThemeResource SystemAccentColor}" />
-            <!-- 精灵头像格：立绘是透明底的整幅图，留一圈边距完整显示；读不到图时露出占位图标。 -->
-            <Style x:Key="SpiritAvatarStyle" TargetType="Border">
-                <Setter Property="Width" Value="36" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
                 <Setter Property="Height" Value="36" />
-                <Setter Property="Padding" Value="2" />
-                <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-                <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="Padding" Value="10,0" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="UseSystemFocusVisuals" Value="True" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Grid x:Name="RootGrid">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+                                                <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource ControlStrokeColorSecondaryBrush}" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Background" Value="{ThemeResource ControlFillColorTertiaryBrush}" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Opacity" Value="0.42" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Checked">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Background" Value="{ThemeResource BrandIconTileBackgroundBrush}" />
+                                                <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource BrandIconTileBorderBrush}" />
+                                                <Setter Target="CheckIcon.Visibility" Value="Visible" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                                <Setter Target="ContentPresenter.FontWeight" Value="SemiBold" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="CheckedPointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Background" Value="{ThemeResource BrandBannerGradientBrush}" />
+                                                <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource AccentFillColorTertiaryBrush}" />
+                                                <Setter Target="CheckIcon.Visibility" Value="Visible" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                                <Setter Target="ContentPresenter.FontWeight" Value="SemiBold" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="CheckedPressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Background" Value="{ThemeResource BrandIconTileBackgroundBrush}" />
+                                                <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource BrandIconTileBorderBrush}" />
+                                                <Setter Target="RootGrid.Opacity" Value="0.86" />
+                                                <Setter Target="CheckIcon.Visibility" Value="Visible" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                                <Setter Target="ContentPresenter.FontWeight" Value="SemiBold" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="CheckedDisabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootBorder.Background" Value="{ThemeResource BrandIconTileBackgroundBrush}" />
+                                                <Setter Target="RootBorder.BorderBrush" Value="{ThemeResource BrandIconTileBorderBrush}" />
+                                                <Setter Target="RootGrid.Opacity" Value="0.42" />
+                                                <Setter Target="CheckIcon.Visibility" Value="Visible" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                                <Setter Target="ContentPresenter.FontWeight" Value="SemiBold" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border
+                                    x:Name="RootBorder"
+                                    Padding="{TemplateBinding Padding}"
+                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="{TemplateBinding CornerRadius}">
+                                    <StackPanel
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        Spacing="6">
+                                        <FontIcon
+                                            x:Name="CheckIcon"
+                                            VerticalAlignment="Center"
+                                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                            Glyph="&#xE73E;"
+                                            Visibility="Collapsed" />
+                                        <ContentPresenter
+                                            x:Name="ContentPresenter"
+                                            VerticalAlignment="Center"
+                                            Content="{TemplateBinding Content}"
+                                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- 精灵头像格：立绘是透明底整幅图，轻描边 + 基底色保证深浅色下同样清晰 -->
+            <Style x:Key="SpiritAvatarStyle" TargetType="Border">
+                <Setter Property="Width" Value="38" />
+                <Setter Property="Height" Value="38" />
+                <Setter Property="Padding" Value="3" />
+                <Setter Property="CornerRadius" Value="7" />
+                <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
             </Style>
         </ResourceDictionary>
     </Page.Resources>
@@ -60,78 +141,108 @@
         VerticalScrollBarVisibility="Auto"
         VerticalScrollMode="Auto">
         <StackPanel Style="{StaticResource DialogPageRootStyle}">
-            <Grid ColumnSpacing="12">
+            <!-- 页头：统一品牌柔光图标徽章 -->
+            <Grid ColumnSpacing="14">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Width="40" Height="40" CornerRadius="{StaticResource ControlCornerRadius}" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                    <FontIcon Glyph="&#xE71C;" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <Border Style="{StaticResource PageHeaderIconTileStyle}">
+                    <FontIcon
+                        FontFamily="{StaticResource SymbolThemeFontFamily}"
+                        FontSize="19"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        Glyph="&#xE71C;" />
                 </Border>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
                     <TextBlock Style="{StaticResource DialogTitleTextStyle}" Text="捕捉筛选" />
-                    <TextBlock Style="{StaticResource DialogDescriptionTextStyle}" Text="仅用于普通战斗，且「奇遇解除操作」选择捕捉时生效。血脉和名单都通过才会捕捉。" />
+                    <TextBlock
+                        Style="{StaticResource DialogDescriptionTextStyle}"
+                        Text="仅用于普通战斗，且「奇遇解除操作」选择捕捉时生效。血脉和名单都通过才会捕捉。" />
                 </StackPanel>
             </Grid>
 
+            <!-- 卡片 1：血脉筛选 -->
             <Border Style="{StaticResource DialogSectionCardStyle}">
                 <StackPanel>
-                    <Grid Style="{StaticResource DialogSectionHeaderStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <FontIcon
-                            VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
-                            FontSize="18"
-                            Foreground="{ThemeResource AccentFillColorDefaultBrush}"
-                            Glyph="&#xE8D7;" />
-                        <StackPanel Grid.Column="1" Spacing="2">
-                            <TextBlock Style="{StaticResource DialogSectionTitleStyle}" Text="启用血脉筛选" />
-                            <TextBlock
-                                Style="{StaticResource DialogDescriptionTextStyle}"
-                                Text="{x:Bind Editor.BloodlineCaptureFilterSummary, Mode=OneWay}" />
-                        </StackPanel>
-                        <ToggleSwitch
-                            Grid.Column="2"
-                            Width="44"
-                            MinWidth="44"
-                            HorizontalAlignment="Right"
-                            Padding="0"
-                            VerticalAlignment="Center"
-                            IsOn="{x:Bind Editor.BloodlineCaptureFilterEnabled, Mode=TwoWay}"
-                            OffContent=""
-                            OnContent="" />
-                    </Grid>
+                    <Border Style="{StaticResource DialogSectionHeaderBorderStyle}">
+                        <Grid Style="{StaticResource DialogSectionHeaderStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="16"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Glyph="&#xE8D7;" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Style="{StaticResource DialogSectionTitleStyle}" Text="启用血脉筛选" />
+                                <TextBlock
+                                    Style="{StaticResource DialogDescriptionTextStyle}"
+                                    Text="{x:Bind Editor.BloodlineCaptureFilterSummary, Mode=OneWay}" />
+                            </StackPanel>
+                            <ToggleSwitch
+                                Grid.Column="2"
+                                Width="44"
+                                MinWidth="44"
+                                Padding="0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                IsOn="{x:Bind Editor.BloodlineCaptureFilterEnabled, Mode=TwoWay}"
+                                OffContent=""
+                                OnContent="" />
+                        </Grid>
+                    </Border>
 
                     <StackPanel Style="{StaticResource DialogSectionBodyStyle}">
                         <TextBlock
-                            FontSize="12"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="只有选中的血脉可以捕捉，其余按普通战斗配置释放战技。"
-                            TextWrapping="Wrap" />
+                            Style="{StaticResource DialogCaptionTextStyle}"
+                            Text="只有选中的血脉可以捕捉，其余按普通战斗配置释放战技。" />
 
-                        <VariableSizedWrapGrid Orientation="Horizontal" ItemWidth="92" ItemHeight="46">
-                            <ToggleButton Margin="0,0,8,8"
-                                          Style="{StaticResource BloodlineOptionStyle}" Content="奇异"
-                                          IsChecked="{x:Bind Editor.CaptureBloodlineQiYi, Mode=TwoWay}" IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}" />
-                            <ToggleButton Margin="0,0,8,8"
-                                          Style="{StaticResource BloodlineOptionStyle}" Content="污染"
-                                          IsChecked="{x:Bind Editor.CaptureBloodlineWuRan, Mode=TwoWay}" IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}" />
-                            <ToggleButton Margin="0,0,8,8"
-                                          Style="{StaticResource BloodlineOptionStyle}" Content="混血"
-                                          IsChecked="{x:Bind Editor.CaptureBloodlineHunXue, Mode=TwoWay}" IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}" />
-                            <ToggleButton Margin="0,0,8,8"
-                                          Style="{StaticResource BloodlineOptionStyle}" Content="普通"
-                                          IsChecked="{x:Bind Editor.CaptureBloodlineNormal, Mode=TwoWay}" IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}" />
-                            <ToggleButton Margin="0,0,8,8"
-                                          Style="{StaticResource BloodlineOptionStyle}" Content="未识别"
-                                          IsChecked="{x:Bind Editor.CaptureBloodlineUnrecognized, Mode=TwoWay}" IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}" />
-                        </VariableSizedWrapGrid>
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ToggleButton
+                                Grid.Column="0"
+                                Content="奇异"
+                                IsChecked="{x:Bind Editor.CaptureBloodlineQiYi, Mode=TwoWay}"
+                                IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}"
+                                Style="{StaticResource BloodlineOptionStyle}" />
+                            <ToggleButton
+                                Grid.Column="1"
+                                Content="污染"
+                                IsChecked="{x:Bind Editor.CaptureBloodlineWuRan, Mode=TwoWay}"
+                                IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}"
+                                Style="{StaticResource BloodlineOptionStyle}" />
+                            <ToggleButton
+                                Grid.Column="2"
+                                Content="混血"
+                                IsChecked="{x:Bind Editor.CaptureBloodlineHunXue, Mode=TwoWay}"
+                                IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}"
+                                Style="{StaticResource BloodlineOptionStyle}" />
+                            <ToggleButton
+                                Grid.Column="3"
+                                Content="普通"
+                                IsChecked="{x:Bind Editor.CaptureBloodlineNormal, Mode=TwoWay}"
+                                IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}"
+                                Style="{StaticResource BloodlineOptionStyle}" />
+                            <ToggleButton
+                                Grid.Column="4"
+                                Content="未识别"
+                                IsChecked="{x:Bind Editor.CaptureBloodlineUnrecognized, Mode=TwoWay}"
+                                IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}"
+                                Style="{StaticResource BloodlineOptionStyle}" />
+                        </Grid>
 
-                        <Border Style="{StaticResource ConfigHintBarStyle}">
+                        <Border Padding="12,9" Style="{StaticResource ConfigHintBarStyle}">
                             <Grid ColumnSpacing="10">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -147,44 +258,47 @@
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Text="按提示文字识别血脉，不区分赛季。无法识别时使用「未识别」选项。"
-                                    ToolTipService.ToolTip="识别提示中的「奇异、混乱、污染、特性」。"
-                                    TextWrapping="Wrap" />
+                                    TextWrapping="Wrap"
+                                    ToolTipService.ToolTip="识别提示中的「奇异、混乱、污染、特性」。" />
                             </Grid>
                         </Border>
                     </StackPanel>
                 </StackPanel>
             </Border>
 
+            <!-- 卡片 2：精灵名单 -->
             <Border Style="{StaticResource DialogSectionCardStyle}">
                 <StackPanel>
-                    <Grid Style="{StaticResource DialogSectionHeaderStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <FontIcon
-                            VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
-                            FontSize="18"
-                            Foreground="{ThemeResource AccentFillColorDefaultBrush}"
-                            Glyph="&#xE8FD;" />
-                        <StackPanel Grid.Column="1" Spacing="2">
-                            <TextBlock Style="{StaticResource DialogSectionTitleStyle}" Text="精灵名单" />
-                            <TextBlock x:Name="ListSummary" Style="{StaticResource DialogDescriptionTextStyle}" />
-                        </StackPanel>
-                        <ComboBox
-                            x:Name="ListModeBox"
-                            Grid.Column="2"
-                            Width="132"
-                            VerticalAlignment="Center"
-                            AutomationProperties.Name="精灵名单模式"
-                            SelectionChanged="ListModeBox_SelectionChanged">
-                            <ComboBoxItem Content="不使用名单" />
-                            <ComboBoxItem Content="黑名单" />
-                            <ComboBoxItem Content="白名单" />
-                        </ComboBox>
-                    </Grid>
+                    <Border Style="{StaticResource DialogSectionHeaderBorderStyle}">
+                        <Grid Style="{StaticResource DialogSectionHeaderStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="16"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Glyph="&#xE8FD;" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Style="{StaticResource DialogSectionTitleStyle}" Text="精灵名单" />
+                                <TextBlock x:Name="ListSummary" Style="{StaticResource DialogDescriptionTextStyle}" />
+                            </StackPanel>
+                            <ComboBox
+                                x:Name="ListModeBox"
+                                Grid.Column="2"
+                                Width="136"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="精灵名单模式"
+                                SelectionChanged="ListModeBox_SelectionChanged">
+                                <ComboBoxItem Content="不使用名单" />
+                                <ComboBoxItem Content="黑名单" />
+                                <ComboBoxItem Content="白名单" />
+                            </ComboBox>
+                        </Grid>
+                    </Border>
 
                     <StackPanel x:Name="ListOffHint" Style="{StaticResource DialogSectionBodyStyle}">
                         <TextBlock
@@ -204,12 +318,13 @@
                                 Style="{StaticResource DialogCaptionTextStyle}" />
                             <Button
                                 Grid.Column="1"
+                                Padding="11,6"
                                 VerticalAlignment="Center"
                                 AutomationProperties.Name="添加精灵"
                                 ToolTipService.ToolTip="从图鉴里选，整条进化链一起加入">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon FontSize="14" Glyph="&#xE710;" />
-                                    <TextBlock Text="添加精灵" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon FontSize="12" Glyph="&#xE710;" />
+                                    <TextBlock FontSize="12.5" Text="添加精灵" />
                                 </StackPanel>
                                 <Button.Flyout>
                                     <Flyout Opened="CatalogFlyout_Opened" Placement="BottomEdgeAlignedRight">
@@ -286,14 +401,14 @@
                             <ItemsRepeater.Layout>
                                 <UniformGridLayout
                                     ItemsStretch="Fill"
-                                    MinColumnSpacing="8"
+                                    MinColumnSpacing="10"
                                     MinItemWidth="292"
-                                    MinRowSpacing="8" />
+                                    MinRowSpacing="10" />
                             </ItemsRepeater.Layout>
                             <ItemsRepeater.ItemTemplate>
                                 <DataTemplate x:DataType="local:SpiritChainTile">
-                                    <Border Padding="12,10,6,10" Style="{StaticResource PresetRowStyle}">
-                                        <Grid ColumnSpacing="8" RowSpacing="8">
+                                    <Border Padding="12,11,8,11" Style="{StaticResource PresetRowStyle}">
+                                        <Grid ColumnSpacing="8" RowSpacing="9">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
@@ -305,7 +420,7 @@
                                             <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Forms}">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
-                                                        <StackPanel Orientation="Horizontal" Spacing="4" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="5" />
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
@@ -330,15 +445,16 @@
                                             </ItemsControl>
                                             <Button
                                                 Grid.Column="1"
-                                                Width="28"
-                                                Height="28"
-                                                MinHeight="0"
+                                                Width="26"
+                                                Height="26"
+                                                MinWidth="26"
+                                                MinHeight="26"
                                                 Padding="0"
                                                 VerticalAlignment="Top"
                                                 AutomationProperties.Name="{x:Bind RemoveLabel}"
-                                                Background="Transparent"
-                                                BorderThickness="0"
                                                 Click="RemoveChain_Click"
+                                                CornerRadius="5"
+                                                Style="{StaticResource SubtleButtonStyle}"
                                                 Tag="{x:Bind Chain}"
                                                 ToolTipService.ToolTip="移出名单">
                                                 <FontIcon
@@ -350,7 +466,7 @@
                                                 Grid.Row="1"
                                                 Grid.ColumnSpan="2"
                                                 Margin="0,0,6,0"
-                                                Spacing="1">
+                                                Spacing="2">
                                                 <TextBlock
                                                     Style="{StaticResource DialogFieldTitleStyle}"
                                                     Text="{x:Bind Title}"
@@ -371,7 +487,7 @@
 
                         <StackPanel
                             x:Name="ListEmpty"
-                            Padding="0,10"
+                            Padding="0,12"
                             HorizontalAlignment="Center"
                             Spacing="6"
                             Visibility="Collapsed">
@@ -394,7 +510,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel x:Name="UnknownNameText" VerticalAlignment="Center" Spacing="2">
-                                <TextBlock Text="识别不出精灵名时仍然捕捉" />
+                                <TextBlock FontWeight="SemiBold" Text="识别不出精灵名时仍然捕捉" />
                                 <TextBlock
                                     Style="{StaticResource DialogDescriptionTextStyle}"
                                     Text="捕捉前最多等 4 秒来识别精灵名。识别不出就没法对照名单：开启时只看血脉设置，关闭时不捕捉。"

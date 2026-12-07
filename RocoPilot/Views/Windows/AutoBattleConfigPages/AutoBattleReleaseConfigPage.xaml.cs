@@ -20,6 +20,8 @@ public sealed partial class AutoBattleReleaseConfigPage : Page
 
     internal string BattleTypeName { get; }
 
+    internal string BattleTypeGlyph { get; }
+
     internal string Description { get; }
 
     /// <summary>普通战斗没有出招队列，不能跳过回合；跳过步骤按钮仅在花种/传说战斗显示。</summary>
@@ -32,15 +34,15 @@ public sealed partial class AutoBattleReleaseConfigPage : Page
     {
         Editor = editor;
         _owner = owner;
-        (Set, BattleTypeName) = section switch
+        (Set, BattleTypeName, BattleTypeGlyph) = section switch
         {
-            AutoBattleConfigSection.FlowerSeed => (editor.FlowerSeedConfigs, "花种战斗"),
-            AutoBattleConfigSection.Legendary => (editor.LegendaryConfigs, "传说精灵战斗"),
-            _ => (editor.NormalConfigs, "普通战斗")
+            AutoBattleConfigSection.FlowerSeed => (editor.FlowerSeedConfigs, "花种战斗", "\uF4D1"),
+            AutoBattleConfigSection.Legendary => (editor.LegendaryConfigs, "传说精灵战斗", "\uF06F"),
+            _ => (editor.NormalConfigs, "普通战斗", "\uF6BE")
         };
         Description = section is AutoBattleConfigSection.FlowerSeed or AutoBattleConfigSection.Legendary
-            ? "轮到自己操作时按顺序释放技能，每场挑战从第一步开始，可插入公共执行序列。"
-            : "按顺序循环执行每个技能回合的动作。";
+            ? "轮到自己操作时按顺序释放技能，每场挑战从第一步开始，可插入自定义动作。"
+            : "按顺序循环执行每个技能回合的动作，可插入自定义动作。";
         SkipTurnButtonVisibility = section is AutoBattleConfigSection.FlowerSeed or AutoBattleConfigSection.Legendary
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -52,6 +54,7 @@ public sealed partial class AutoBattleReleaseConfigPage : Page
         if (sender is FrameworkElement { Tag: string skillKey })
         {
             Set.SelectedSequence.AppendSkill(skillKey);
+            StepGridView.UpdateLayout();
         }
     }
 
@@ -68,6 +71,33 @@ public sealed partial class AutoBattleReleaseConfigPage : Page
         }
     }
 
+    private void StepCard_PointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        SetStepCardHoverOpacity(sender, 1d);
+    }
+
+    private void StepCard_PointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        SetStepCardHoverOpacity(sender, 0d);
+    }
+
+    private static void SetStepCardHoverOpacity(object sender, double opacity)
+    {
+        if (sender is not Panel panel)
+        {
+            return;
+        }
+
+        foreach (var child in panel.Children)
+        {
+            if (child is Border { Tag: "HoverHighlight" } highlight)
+            {
+                highlight.Opacity = opacity;
+                break;
+            }
+        }
+    }
+
     private void InsertPresetButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: AutoBattlePresetEditorItem preset })
@@ -78,7 +108,10 @@ public sealed partial class AutoBattleReleaseConfigPage : Page
         if (!Editor.TryInsertSharedPreset(preset, Set.SelectedSequence, out var error))
         {
             _owner.ShowMessage(error.Title, error.Message);
+            return;
         }
+
+        StepGridView.UpdateLayout();
     }
 
     private void NewConfigButton_Click(object sender, RoutedEventArgs e)

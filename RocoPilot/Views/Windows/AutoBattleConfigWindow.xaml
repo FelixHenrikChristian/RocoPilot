@@ -6,10 +6,10 @@
     xmlns:helpers="using:RocoPilot.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:windowex="using:WinUIEx"
-    Width="920"
+    Width="940"
     Height="680"
-    MinWidth="800"
-    MinHeight="640"
+    MinWidth="820"
+    MinHeight="620"
     mc:Ignorable="d">
     <Window.SystemBackdrop>
         <MicaBackdrop Kind="BaseAlt" />
@@ -34,17 +34,17 @@
             IsBackButtonVisible="Collapsed"
             IsPaneToggleButtonVisible="False"
             IsSettingsVisible="False"
-            OpenPaneLength="156"
+            OpenPaneLength="168"
             PaneDisplayMode="Left"
             SelectionChanged="BattleNavigationView_SelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItemHeader Content="资源" />
+                <NavigationViewItemHeader Content="通用" />
                 <NavigationViewItem
                     x:Name="SharedSequencesNavigationItem"
-                    Content="公共执行序列"
+                    Content="自定义动作"
                     Tag="SharedSequences">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8F1;" />
+                        <FontIcon FontSize="16" Glyph="&#xE945;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem
@@ -52,7 +52,7 @@
                     Content="捕捉筛选"
                     Tag="BloodlineCapture">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE71C;" />
+                        <FontIcon FontSize="16" Glyph="&#xE71C;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItemHeader Content="战斗类型" />
@@ -61,7 +61,7 @@
                     Content="普通战斗"
                     Tag="Normal">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontSize="20" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource NormalBattleGlyph}" />
+                        <FontIcon FontSize="18" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource NormalBattleGlyph}" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem
@@ -69,7 +69,7 @@
                     Content="花种战斗"
                     Tag="FlowerSeed">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontSize="20" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource FlowerSeedGlyph}" />
+                        <FontIcon FontSize="18" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource FlowerSeedGlyph}" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem
@@ -77,12 +77,12 @@
                     Content="传说精灵"
                     Tag="Legendary">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontSize="20" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource LegendaryPetGlyph}" />
+                        <FontIcon FontSize="18" FontFamily="{StaticResource AppIconFont}" Glyph="{StaticResource LegendaryPetGlyph}" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
 
-            <ContentPresenter x:Name="ConfigPageHost" Margin="0,4,8,8" />
+            <ContentPresenter x:Name="ConfigPageHost" Margin="0" />
         </NavigationView>
 
         <Grid Grid.Row="1" Style="{StaticResource DialogFooterStyle}">
@@ -92,8 +92,15 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
+            <TextBlock
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                FontSize="12"
+                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                Text="修改将在点击「保存」后统一生效" />
             <Button
                 Grid.Column="1"
+                MinWidth="84"
                 Click="CancelButton_Click"
                 Content="取消"
                 Style="{StaticResource DialogButtonStyle}" />

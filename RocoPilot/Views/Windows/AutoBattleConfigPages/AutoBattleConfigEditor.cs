@@ -201,8 +201,8 @@ internal sealed class AutoBattleConfigEditor : ObservableObject
         : Visibility.Collapsed;
 
     public string SharedPresetSummary => SharedPresetItems.Count == 0
-        ? "尚未创建公共序列"
-        : $"已创建 {SharedPresetItems.Count} 个公共序列";
+        ? "尚未创建自定义动作"
+        : $"已创建 {SharedPresetItems.Count} 个自定义动作";
 
     public AutoBattleConfigEditor(
         AutoBattleSettings settings,
@@ -217,10 +217,15 @@ internal sealed class AutoBattleConfigEditor : ObservableObject
 
     public void AddSharedPreset()
     {
+        AddSharedPreset($"动作 {SharedPresetItems.Count + 1}", "1");
+    }
+
+    public void AddSharedPreset(string name, string sequence)
+    {
         SharedPresetItems.Add(new AutoBattlePresetEditorItem
         {
-            Name = $"序列 {SharedPresetItems.Count + 1}",
-            Sequence = "1"
+            Name = name,
+            Sequence = sequence
         });
     }
 
@@ -255,7 +260,7 @@ internal sealed class AutoBattleConfigEditor : ObservableObject
         if (!TryValidateNamedSequence(
                 preset.Name,
                 preset.Sequence,
-                "公共单回合执行序列",
+                "自定义动作",
                 AutoBattleConfigSection.SharedSequences,
                 out error))
         {
@@ -325,7 +330,7 @@ internal sealed class AutoBattleConfigEditor : ObservableObject
             if (!TryValidateNamedSequence(
                     name,
                     sequence,
-                    "公共单回合执行序列",
+                    "自定义动作",
                     AutoBattleConfigSection.SharedSequences,
                     out error))
             {
@@ -681,6 +686,8 @@ internal sealed class AutoBattleReleaseSequenceEditor : ObservableObject
 
     public ObservableCollection<AutoBattleReleaseEditorItem> Items { get; } = [];
 
+    public bool HasItems => Items.Count > 0;
+
     public Visibility EmptyVisibility => Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public string Summary => Items.Count == 0
@@ -723,6 +730,7 @@ internal sealed class AutoBattleReleaseSequenceEditor : ObservableObject
             Items[index].Position = index + 1;
         }
 
+        OnPropertyChanged(nameof(HasItems));
         OnPropertyChanged(nameof(EmptyVisibility));
         OnPropertyChanged(nameof(Summary));
     }
@@ -781,6 +789,7 @@ internal sealed class AutoBattleReleaseEditorItem : ObservableObject
             if (SetProperty(ref _name, value))
             {
                 OnPropertyChanged(nameof(StepTitle));
+                OnPropertyChanged(nameof(StepDisplayTitle));
                 OnPropertyChanged(nameof(DisplayText));
             }
         }
@@ -794,6 +803,7 @@ internal sealed class AutoBattleReleaseEditorItem : ObservableObject
             if (SetProperty(ref _sequence, value))
             {
                 OnPropertyChanged(nameof(DetailText));
+                OnPropertyChanged(nameof(StepSubtitle));
             }
         }
     }
@@ -817,10 +827,40 @@ internal sealed class AutoBattleReleaseEditorItem : ObservableObject
     }
 
     public string StepTitle => IsCustom
-        ? $"公共序列 · {Name}"
+        ? $"自定义动作 · {Name}"
         : SkillKey == RocoPilot.Core.Battle.AutoBattleSettingsRules.SkipTurnSkillKey
             ? SkipIgnored ? "跳过回合（普通战斗忽略）" : "跳过回合"
             : $"技能 {SkillKey}";
+
+    /// <summary>步骤卡片主标题：自定义动作直接显示名称，跳过回合精简展示，技能显示键位名。</summary>
+    public string StepDisplayTitle => IsCustom
+        ? Name
+        : IsSkipStep
+            ? "跳过回合"
+            : $"技能 {SkillKey}";
+
+    /// <summary>步骤卡片副标题：自定义序列显示按键串，普通战斗的忽略跳过显示提示。</summary>
+    public string StepSubtitle => IsCustom
+        ? Sequence
+        : SkipIgnored
+            ? "普通战斗忽略"
+            : string.Empty;
+
+    public Visibility StepSubtitleVisibility => IsCustom || SkipIgnored
+        ? Visibility.Visible
+        : Visibility.Collapsed;
+
+    public Visibility SkillBadgeVisibility => !IsCustom && !IsSkipStep
+        ? Visibility.Visible
+        : Visibility.Collapsed;
+
+    public Visibility SkipBadgeVisibility => IsSkipStep
+        ? Visibility.Visible
+        : Visibility.Collapsed;
+
+    public Visibility CustomBadgeVisibility => IsCustom
+        ? Visibility.Visible
+        : Visibility.Collapsed;
 
     /// <summary>普通战斗中被忽略的跳过步骤整卡置灰。</summary>
     public double CardOpacity => SkipIgnored ? 0.45 : 1.0;

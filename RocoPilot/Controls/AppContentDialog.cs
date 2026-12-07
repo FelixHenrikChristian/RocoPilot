@@ -2,6 +2,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
+using RocoPilot.Helpers;
+
 namespace RocoPilot.Controls;
 
 /// <summary>Semantic tone of a dialog; drives the title icon color.</summary>
@@ -33,6 +35,8 @@ public class AppContentDialog : ContentDialog
         nameof(Tone), typeof(AppDialogTone), typeof(AppContentDialog),
         new PropertyMetadata(AppDialogTone.Accent, (d, _) => ((AppContentDialog)d).UpdateTitle()));
 
+    private Grid? _titleHeader;
+    private Border? _titleBadge;
     private FontIcon? _titleIcon;
     private bool _updatingTitle;
 
@@ -44,6 +48,21 @@ public class AppContentDialog : ContentDialog
         });
         Style = (Style)Application.Current.Resources["AppContentDialogStyle"];
         RegisterPropertyChangedCallback(TitleProperty, (_, _) => UpdateTitle());
+        Loaded += OnLoaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        SyncThemeWithXamlRoot();
+    }
+
+    private void SyncThemeWithXamlRoot()
+    {
+        if (RequestedTheme == ElementTheme.Default
+            && XamlRoot?.Content is FrameworkElement rootElement)
+        {
+            RequestedTheme = rootElement.ActualTheme;
+        }
     }
 
     /// <summary>Segoe Fluent Icons glyph shown before the title.</summary>
@@ -65,13 +84,14 @@ public class AppContentDialog : ContentDialog
     /// </summary>
     public void UseDestructiveButtons()
     {
-        PrimaryButtonStyle = (Style)Application.Current.Resources["DialogButtonStyle"];
+        PrimaryButtonStyle = (Style)Application.Current.Resources["DialogDangerButtonStyle"];
         CloseButtonStyle = (Style)Application.Current.Resources["DialogPrimaryButtonStyle"];
         DefaultButton = ContentDialogButton.Close;
     }
 
     protected override void OnApplyTemplate()
     {
+        SyncThemeWithXamlRoot();
         base.OnApplyTemplate();
 
         // WinUI swaps the default button's Style in its visual states, which drops
@@ -85,6 +105,7 @@ public class AppContentDialog : ContentDialog
             button.MinWidth = 96;
             button.Padding = new Thickness(14, 6, 14, 6);
             button.CornerRadius = radius;
+            UiMotionHelper.SetEnablePressScale(button, true);
         }
     }
 
@@ -100,9 +121,17 @@ public class AppContentDialog : ContentDialog
                 BuildTitleHeader(text);
             }
 
-            if (_titleIcon is null || !ReferenceEquals(Title, _titleIcon.Parent)) return;
+            if (_titleIcon is null || _titleBadge is null || _titleHeader is null) return;
+            var hasGlyph = !string.IsNullOrEmpty(TitleGlyph);
             _titleIcon.Glyph = TitleGlyph ?? string.Empty;
-            _titleIcon.Visibility = string.IsNullOrEmpty(TitleGlyph) ? Visibility.Collapsed : Visibility.Visible;
+            _titleBadge.Visibility = hasGlyph ? Visibility.Visible : Visibility.Collapsed;
+            _titleBadge.Style = (Style)Application.Current.Resources[Tone switch
+            {
+                AppDialogTone.Caution => "DialogTitleBadgeCautionStyle",
+                AppDialogTone.Critical => "DialogTitleBadgeCriticalStyle",
+                AppDialogTone.Success => "DialogTitleBadgeSuccessStyle",
+                _ => "DialogTitleBadgeAccentStyle"
+            }];
             _titleIcon.Style = (Style)Application.Current.Resources[Tone switch
             {
                 AppDialogTone.Caution => "DialogTitleIconCautionStyle",
@@ -126,12 +155,17 @@ public class AppContentDialog : ContentDialog
             VerticalAlignment = VerticalAlignment.Center
         };
         _titleIcon = new FontIcon();
-        var header = new Grid { ColumnSpacing = 10 };
+        _titleBadge = new Border
+        {
+            Child = _titleIcon
+        };
+        var header = new Grid { ColumnSpacing = 12 };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         Grid.SetColumn(titleText, 1);
-        header.Children.Add(_titleIcon);
+        header.Children.Add(_titleBadge);
         header.Children.Add(titleText);
+        _titleHeader = header;
 
         // A UIElement title bypasses TitleTemplate, so the header carries its own text style.
         TitleTemplate = null;

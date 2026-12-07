@@ -2,6 +2,17 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+            <StaticResource x:Key="TimePickerButtonBackground" ResourceKey="SolidBackgroundFillColorBaseBrush" />
+            <StaticResource x:Key="TimePickerButtonBorderBrush" ResourceKey="ControlElevationBorderBrush" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+            <StaticResource x:Key="TimePickerButtonBackground" ResourceKey="SolidBackgroundFillColorBaseBrush" />
+            <StaticResource x:Key="TimePickerButtonBorderBrush" ResourceKey="ControlElevationBorderBrush" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
     <!-- These implicit styles are scoped to dialogs and auxiliary windows. -->
     <Style TargetType="TextBlock" BasedOn="{StaticResource DialogBodyTextStyle}" />
     <Style TargetType="Button" BasedOn="{StaticResource DialogButtonStyle}" />
@@ -25,6 +36,7 @@
     <Style TargetType="CalendarDatePicker">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+        <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
     </Style>
     <Style TargetType="DatePicker">
         <Setter Property="FontSize" Value="13" />
@@ -32,6 +44,7 @@
     <Style TargetType="TimePicker">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+        <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
     </Style>
     <Style TargetType="HyperlinkButton">
         <Setter Property="FontSize" Value="13" />

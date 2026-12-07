@@ -21,7 +21,11 @@ public sealed partial class StatisticsPage : Page
     private static readonly TimeSpan ScrollBarHideDelay = TimeSpan.FromMilliseconds(700);
 
     private readonly Dictionary<ScrollViewer, DispatcherTimer> _scrollBarHideTimers = [];
-    private StatisticsDetailWindow? _activeShinyDetailWindow;
+    private FrameworkElement? _hoveredRow;
+    private FrameworkElement? _contextMenuRow;
+    private AppContentDialog? _activeEncounterDetailDialog;
+    private StatisticDetailAction _requestedEncounterDetailAction = StatisticDetailAction.None;
+    private AppContentDialog? _activeShinyDetailDialog;
     private StatisticDetailAction _requestedShinyDetailAction = StatisticDetailAction.None;
     private ShinyCaptureDetailItem? _requestedShinyDetailItem;
     private StatisticsSyncWindow? _statisticsSyncWindow;
@@ -70,6 +74,8 @@ public sealed partial class StatisticsPage : Page
     private void StatisticsPage_Unloaded(object sender, RoutedEventArgs e)
     {
         _seasonRefreshTimer.Stop();
+        _hoveredRow = null;
+        _contextMenuRow = null;
         if (!_uidConfirmationSubscribed)
         {
             return;
@@ -248,6 +254,11 @@ public sealed partial class StatisticsPage : Page
 
     private void StatisticsRow_PointerEntered(object sender, PointerRoutedEventArgs e)
     {
+        if (sender is FrameworkElement row)
+        {
+            _hoveredRow = row;
+        }
+
         if (FindRowHoverHighlight(sender) is { } highlight)
         {
             highlight.Opacity = 1;
@@ -256,10 +267,51 @@ public sealed partial class StatisticsPage : Page
 
     private void StatisticsRow_PointerExited(object sender, PointerRoutedEventArgs e)
     {
+        if (ReferenceEquals(_hoveredRow, sender))
+        {
+            _hoveredRow = null;
+        }
+
+        if (ReferenceEquals(_contextMenuRow, sender))
+        {
+            return;
+        }
+
         if (FindRowHoverHighlight(sender) is { } highlight)
         {
             highlight.Opacity = 0;
         }
+    }
+
+    private void AttachContextMenuHighlight(FrameworkElement row, MenuFlyout menu)
+    {
+        if (_contextMenuRow is { } previous && !ReferenceEquals(previous, row))
+        {
+            if (!ReferenceEquals(_hoveredRow, previous) && FindRowHoverHighlight(previous) is { } prevHighlight)
+            {
+                prevHighlight.Opacity = 0;
+            }
+        }
+
+        _contextMenuRow = row;
+        if (FindRowHoverHighlight(row) is { } highlight)
+        {
+            highlight.Opacity = 1;
+        }
+
+        menu.Closed += (_, _) =>
+        {
+            if (!ReferenceEquals(_contextMenuRow, row))
+            {
+                return;
+            }
+
+            _contextMenuRow = null;
+            if (!ReferenceEquals(_hoveredRow, row) && FindRowHoverHighlight(row) is { } closingHighlight)
+            {
+                closingHighlight.Opacity = 0;
+            }
+        };
     }
 
     private static UIElement? FindRowHoverHighlight(object sender)
@@ -278,6 +330,27 @@ public sealed partial class StatisticsPage : Page
         }
 
         return null;
+    }
+
+    private async void PollutionCountItem_Invoked(object? sender, EventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: SpiritCountItem item }
+            || string.IsNullOrWhiteSpace(item.Season))
+        {
+            return;
+        }
+
+        await ShowEncounterDetailsAsync(item.Season, item);
+    }
+
+    private async void ShinyCountItem_Invoked(object? sender, EventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: SpiritCountItem item })
+        {
+            return;
+        }
+
+        await ShowShinyDetailsAsync(item);
     }
 
     private async void PollutionCountItem_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
@@ -322,6 +395,7 @@ public sealed partial class StatisticsPage : Page
             menu.Items.Add(CreateStatisticMenuItem("编辑", () => EditEncounterAsync(account.Uid, item.Season, item)));
             menu.Items.Add(CreateStatisticMenuItem("删除", () => DeleteEncounterAsync(account.Uid, item.Season, item)));
         }
+        AttachContextMenuHighlight(target, menu);
         menu.ShowAt(target, e.GetPosition(target));
     }
 
@@ -339,6 +413,7 @@ public sealed partial class StatisticsPage : Page
         menu.Items.Add(CreateStatisticMenuItem("详情", () => ShowShinyDetailsAsync(item)));
         menu.Items.Add(CreateRecordAction("编辑", record => EditShinyCaptureAsync(account.Uid, record)));
         menu.Items.Add(CreateRecordAction("删除", record => DeleteShinyCaptureAsync(account.Uid, record)));
+        AttachContextMenuHighlight(target, menu);
         menu.ShowAt(target, e.GetPosition(target));
 
         MenuFlyoutItemBase CreateRecordAction(string label, Func<ShinyCaptureDetailItem, Task> action)
@@ -460,101 +535,57 @@ public sealed partial class StatisticsPage : Page
             return;
         }
 
-        var action = StatisticDetailAction.None;
-        StatisticsDetailWindow? detailWindow = null;
-        var editButton = CreateDialogIconButton("\uE70F", "编辑", GetResourceBrush("TextFillColorSecondaryBrush", new SolidColorBrush(Color.FromArgb(0xFF, 0x72, 0x76, 0x83))));
-        var deleteButton = CreateDialogIconButton("\uE74D", "删除", new SolidColorBrush(Color.FromArgb(0xFF, 0xC4, 0x2B, 0x1C)));
-        editButton.Click += (_, _) =>
+        if (_activeEncounterDetailDialog is not null)
         {
-            action = StatisticDetailAction.Edit;
-            detailWindow?.Close();
-        };
-        deleteButton.Click += (_, _) =>
+            return;
+        }
+
+        var threshold = Math.Max(1, item.PityThreshold);
+        var ratio = Math.Clamp(item.Count / threshold, 0, 1);
+        var detailItem = new EncounterDetailViewItem(
+            Name: item.Name,
+            Subtitle: $"{FormatSeasonDisplay(seasonId)} · 奇遇统计",
+            Avatar: item.Avatar,
+            Count: item.Count,
+            ProgressRatio: ratio,
+            ProgressPercentDisplay: $"{ratio:P0}",
+            ProgressFractionDisplay: $"{item.Count} / {(int)Math.Round(threshold)}",
+            LatestCapturedDisplay: item.LastCapturedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"));
+
+        var contentWidth = Math.Min(420, Math.Max(280, xamlRoot.Size.Width - 96));
+        var presenter = new ContentPresenter
         {
-            action = StatisticDetailAction.Delete;
-            detailWindow?.Close();
+            Width = contentWidth,
+            ContentTemplate = Resources["EncounterDetailTemplate"] as DataTemplate,
+            Content = detailItem
         };
 
-        var headerCard = new Border
+        var dialog = new AppContentDialog
         {
-            Style = (Style)Application.Current.Resources["DialogCardStyle"]
+            XamlRoot = xamlRoot,
+            Title = "奇遇详情",
+            TitleGlyph = "\uE81D",
+            Content = presenter,
+            CloseButtonText = "关闭",
+            DefaultButton = ContentDialogButton.None
         };
-        var headerGrid = new Grid { ColumnSpacing = 10 };
-        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        headerGrid.Children.Add(new Border
-        {
-            Width = 42,
-            Height = 42,
-            VerticalAlignment = VerticalAlignment.Center,
-            Background = GetResourceBrush("ControlFillColorDefaultBrush", new SolidColorBrush(Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF))),
-            CornerRadius = (CornerRadius)Application.Current.Resources["OverlayCornerRadius"],
-            Child = CreateDialogAvatarContent(
-                item.Avatar,
-                "\uE77B",
-                GetResourceBrush("AccentFillColorDefaultBrush", new SolidColorBrush(Color.FromArgb(0xFF, 0xEB, 0xB0, 0x5B))),
-                19)
-        });
-        var titlePanel = new StackPanel { Spacing = 3 };
-        titlePanel.Children.Add(new TextBlock
-        {
-            Text = item.Name,
-            FontSize = 18,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            TextWrapping = TextWrapping.NoWrap
-        });
-        titlePanel.Children.Add(new TextBlock
-        {
-            Text = $"{FormatSeasonDisplay(seasonId)} · 奇遇统计",
-            FontSize = 13,
-            Foreground = GetResourceBrush("TextFillColorSecondaryBrush", new SolidColorBrush(Color.FromArgb(0xFF, 0x5F, 0x64, 0x73))),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            TextWrapping = TextWrapping.NoWrap
-        });
-        Grid.SetColumn(titlePanel, 1);
-        Grid.SetColumn(editButton, 2);
-        Grid.SetColumn(deleteButton, 3);
-        headerGrid.Children.Add(titlePanel);
-        headerGrid.Children.Add(editButton);
-        headerGrid.Children.Add(deleteButton);
-        headerCard.Child = headerGrid;
 
-        var detailGrid = new Grid
+        _activeEncounterDetailDialog = dialog;
+        _requestedEncounterDetailAction = StatisticDetailAction.None;
+        try
         {
-            ColumnSpacing = 10,
-            RowSpacing = 10
-        };
-        detailGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        detailGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        detailGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        detailGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var countTile = CreateDialogInfoTile("\uE81D", "奇遇计数", $"{item.Count} 次");
-        var progressTile = CreateDialogInfoTile("\uE9D2", "保底进度", $"{Math.Clamp(item.Count / Math.Max(1, item.PityThreshold), 0, 1):P0}");
-        var latestTile = CreateDialogInfoTile("\uE787", "最近记录", item.LastCapturedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"));
-        Grid.SetColumn(progressTile, 1);
-        Grid.SetRow(latestTile, 1);
-        Grid.SetColumnSpan(latestTile, 2);
-        detailGrid.Children.Add(countTile);
-        detailGrid.Children.Add(progressTile);
-        detailGrid.Children.Add(latestTile);
-
-        var content = new StackPanel
+            await dialog.ShowAsync();
+        }
+        finally
         {
-            Width = 420,
-            Spacing = 14,
-            Children =
+            if (ReferenceEquals(_activeEncounterDetailDialog, dialog))
             {
-                headerCard,
-                detailGrid
+                _activeEncounterDetailDialog = null;
             }
-        };
+        }
 
-        detailWindow = new StatisticsDetailWindow("奇遇详情", content, App.MainWindow);
-        await detailWindow.ShowAsync();
-
+        var action = _requestedEncounterDetailAction;
+        _requestedEncounterDetailAction = StatisticDetailAction.None;
         try
         {
             if (action == StatisticDetailAction.Edit)
@@ -566,6 +597,18 @@ public sealed partial class StatisticsPage : Page
         {
             ViewModel.ShowOperationFailed("奇遇操作失败", ex);
         }
+    }
+
+    private void EncounterDetailEditButton_Click(object sender, RoutedEventArgs e)
+    {
+        _requestedEncounterDetailAction = StatisticDetailAction.Edit;
+        _activeEncounterDetailDialog?.Hide();
+    }
+
+    private void EncounterDetailDeleteButton_Click(object sender, RoutedEventArgs e)
+    {
+        _requestedEncounterDetailAction = StatisticDetailAction.Delete;
+        _activeEncounterDetailDialog?.Hide();
     }
 
     private async Task AddShinyAsync()
@@ -594,55 +637,94 @@ public sealed partial class StatisticsPage : Page
         }
 
         var details = ViewModel.Overview.GetShinyCaptureDetails(item).ToList();
-        if (details.Count == 0)
+        if (details.Count == 0 || _activeShinyDetailDialog is not null)
         {
             return;
         }
 
-        if (_activeShinyDetailWindow is not null)
+        var currentIndex = 0;
+        var contentWidth = Math.Min(420, Math.Max(280, xamlRoot.Size.Width - 96));
+        var cardPresenter = new ContentPresenter
         {
-            _activeShinyDetailWindow.Activate();
-            return;
-        }
-
-        var flipView = new FlipView
-        {
-            Width = 470,
-            Height = 226,
-            Background = null,
-            ItemTemplate = Resources["ShinyCaptureDetailTemplate"] as DataTemplate,
-            ItemsSource = details,
-            SelectedIndex = 0
+            ContentTemplate = Resources["ShinyCaptureDetailTemplate"] as DataTemplate,
+            Content = details[0]
         };
 
-        flipView.PointerWheelChanged += (_, args) =>
+        var rootPanel = new StackPanel
         {
-            if (details.Count < 2)
+            Width = contentWidth,
+            Spacing = 12
+        };
+        rootPanel.Children.Add(cardPresenter);
+
+        TextBlock? pageIndicatorText = null;
+        void SelectRecord(int index)
+        {
+            currentIndex = (index + details.Count) % details.Count;
+            cardPresenter.Content = details[currentIndex];
+            if (pageIndicatorText is not null)
             {
-                return;
+                pageIndicatorText.Text = $"{currentIndex + 1} / {details.Count}";
             }
+        }
 
-            var wheelDelta = args.GetCurrentPoint(flipView).Properties.MouseWheelDelta;
-            var direction = wheelDelta > 0 ? -1 : 1;
-            flipView.SelectedIndex = (flipView.SelectedIndex + direction + details.Count) % details.Count;
-            args.Handled = true;
+        if (details.Count > 1)
+        {
+            var prevButton = CreatePagerButton("\uE76B", "上一条", () => SelectRecord(currentIndex - 1));
+            var nextButton = CreatePagerButton("\uE76C", "下一条", () => SelectRecord(currentIndex + 1));
+            pageIndicatorText = new TextBlock
+            {
+                Text = $"1 / {details.Count}",
+                FontSize = 12,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Typography.SetNumeralAlignment(pageIndicatorText, FontNumeralAlignment.Tabular);
+            var indicatorPill = new Border
+            {
+                Style = (Style)Application.Current.Resources["DialogMetaPillStyle"],
+                Child = pageIndicatorText
+            };
+            var pager = new StackPanel
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Orientation = Orientation.Horizontal,
+                Spacing = 10,
+                Children = { prevButton, indicatorPill, nextButton }
+            };
+            rootPanel.Children.Add(pager);
+
+            rootPanel.PointerWheelChanged += (_, args) =>
+            {
+                var wheelDelta = args.GetCurrentPoint(rootPanel).Properties.MouseWheelDelta;
+                SelectRecord(currentIndex + (wheelDelta > 0 ? -1 : 1));
+                args.Handled = true;
+            };
+        }
+
+        var dialog = new AppContentDialog
+        {
+            XamlRoot = xamlRoot,
+            Title = "异色详情",
+            TitleGlyph = "\uE794",
+            Content = rootPanel,
+            CloseButtonText = "关闭",
+            DefaultButton = ContentDialogButton.None
         };
 
-        var detailWindow = new StatisticsDetailWindow("异色详情", flipView, App.MainWindow);
-
-        _activeShinyDetailWindow = detailWindow;
+        _activeShinyDetailDialog = dialog;
         _requestedShinyDetailAction = StatisticDetailAction.None;
         _requestedShinyDetailItem = null;
 
         try
         {
-            await detailWindow.ShowAsync();
+            await dialog.ShowAsync();
         }
         finally
         {
-            if (ReferenceEquals(_activeShinyDetailWindow, detailWindow))
+            if (ReferenceEquals(_activeShinyDetailDialog, dialog))
             {
-                _activeShinyDetailWindow = null;
+                _activeShinyDetailDialog = null;
             }
         }
 
@@ -668,6 +750,23 @@ public sealed partial class StatisticsPage : Page
         }
     }
 
+    private static Button CreatePagerButton(string glyph, string tooltip, Action onClick)
+    {
+        var button = new Button
+        {
+            Style = (Style)Application.Current.Resources["DialogHeaderIconButtonStyle"],
+            Content = new FontIcon
+            {
+                Glyph = glyph,
+                FontSize = 12,
+                FontFamily = Application.Current.Resources["SymbolThemeFontFamily"] as FontFamily
+            }
+        };
+        ToolTipService.SetToolTip(button, tooltip);
+        button.Click += (_, _) => onClick();
+        return button;
+    }
+
     private void ShinyCaptureEditButton_Click(object sender, RoutedEventArgs e)
     {
         RequestShinyDetailAction(sender, StatisticDetailAction.Edit);
@@ -687,7 +786,7 @@ public sealed partial class StatisticsPage : Page
 
         _requestedShinyDetailAction = action;
         _requestedShinyDetailItem = item;
-        _activeShinyDetailWindow?.Close();
+        _activeShinyDetailDialog?.Hide();
     }
 
     private async Task EditShinyCaptureAsync(string accountUid, ShinyCaptureDetailItem item)
@@ -726,100 +825,6 @@ public sealed partial class StatisticsPage : Page
         dialog.XamlRoot = xamlRoot;
 
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
-    }
-
-    private static UIElement CreateDialogAvatarContent(
-        BitmapImage? avatar,
-        string fallbackGlyph,
-        Brush fallbackBrush,
-        double fallbackFontSize)
-    {
-        if (avatar is not null)
-        {
-            return new Image
-            {
-                Margin = new Thickness(2),
-                Source = avatar,
-                Stretch = Stretch.Uniform
-            };
-        }
-
-        return new FontIcon
-        {
-            Glyph = fallbackGlyph,
-            FontSize = fallbackFontSize,
-            Foreground = fallbackBrush,
-            FontFamily = Application.Current.Resources["SymbolThemeFontFamily"] as FontFamily
-        };
-    }
-
-    private static Border CreateDialogInfoTile(string glyph, string label, string value)
-    {
-        var tile = new Border
-        {
-            Style = (Style)Application.Current.Resources["DialogCardStyle"]
-        };
-        var grid = new Grid { ColumnSpacing = 10 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.Children.Add(new FontIcon
-        {
-            Glyph = glyph,
-            FontSize = 13,
-            Foreground = GetResourceBrush("AccentFillColorDefaultBrush", new SolidColorBrush(Color.FromArgb(0xFF, 0xEB, 0xB0, 0x5B))),
-            FontFamily = Application.Current.Resources["SymbolThemeFontFamily"] as FontFamily
-        });
-        var textPanel = new StackPanel { Spacing = 3 };
-        textPanel.Children.Add(new TextBlock
-        {
-            Text = label,
-            FontSize = 12,
-            Foreground = GetResourceBrush("TextFillColorSecondaryBrush", new SolidColorBrush(Color.FromArgb(0xFF, 0x72, 0x76, 0x83))),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            TextWrapping = TextWrapping.NoWrap
-        });
-        var valueBlock = new TextBlock
-        {
-            Text = value,
-            FontSize = 13,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            TextWrapping = TextWrapping.NoWrap
-        };
-        Typography.SetNumeralAlignment(valueBlock, FontNumeralAlignment.Tabular);
-        textPanel.Children.Add(valueBlock);
-        Grid.SetColumn(textPanel, 1);
-        grid.Children.Add(textPanel);
-        tile.Child = grid;
-        return tile;
-    }
-
-    private static Brush GetResourceBrush(string key, Brush fallback)
-    {
-        return Application.Current.Resources.TryGetValue(key, out var value) && value is Brush brush
-            ? brush
-            : fallback;
-    }
-
-    private static Button CreateDialogIconButton(string glyph, string tooltip, Brush foreground)
-    {
-        var button = new Button
-        {
-            Width = 32,
-            Height = 32,
-            MinHeight = 32,
-            Padding = new Thickness(0),
-            Background = GetResourceBrush("ControlFillColorDefaultBrush", new SolidColorBrush(Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF))),
-            Content = new FontIcon
-            {
-                Glyph = glyph,
-                FontSize = 14,
-                Foreground = foreground,
-                FontFamily = Application.Current.Resources["SymbolThemeFontFamily"] as FontFamily
-            }
-        };
-        ToolTipService.SetToolTip(button, tooltip);
-        return button;
     }
 
     private static string FormatSeasonDisplay(string seasonId)
@@ -1016,4 +1021,18 @@ public sealed partial class StatisticsPage : Page
         Edit,
         Delete
     }
+}
+
+public sealed record EncounterDetailViewItem(
+    string Name,
+    string Subtitle,
+    BitmapImage? Avatar,
+    int Count,
+    double ProgressRatio,
+    string ProgressPercentDisplay,
+    string ProgressFractionDisplay,
+    string LatestCapturedDisplay)
+{
+    public Visibility AvatarVisibility => Avatar is null ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility AvatarFallbackVisibility => Avatar is null ? Visibility.Visible : Visibility.Collapsed;
 }

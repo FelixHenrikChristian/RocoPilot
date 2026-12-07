@@ -32,11 +32,43 @@
     </Style>
 
     <Style x:Key="DialogCardStyle" TargetType="Border">
-        <Setter Property="Padding" Value="20" />
+        <Setter Property="Padding" Value="16" />
         <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource BrandCardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
+    <!-- 详情弹窗顶部主题渐变横幅与指标小卡（通过 Style 承载 ThemeResource，代码构建也能随深浅色联动）。 -->
+    <Style x:Key="DialogBannerCardStyle" TargetType="Border">
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="Background" Value="{ThemeResource BrandBannerGradientBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource BrandBannerBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
+    <Style x:Key="DialogMetricTileStyle" TargetType="Border">
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
+    <Style x:Key="DialogAvatarTileStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
+    <Style x:Key="DialogMetaPillStyle" TargetType="Border">
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="Background" Value="{ThemeResource BrandIconTileBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource BrandIconTileBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
     </Style>
 
     <Style x:Key="DialogButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
@@ -52,6 +84,25 @@
         <Setter Property="MinWidth" Value="96" />
         <Setter Property="Padding" Value="14,6" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+    </Style>
+
+    <!-- 危险操作按钮：克制的柔和红底与红字，搭配安全默认「取消」防误触。 -->
+    <Style x:Key="DialogDangerButtonStyle" TargetType="Button" BasedOn="{StaticResource DialogButtonStyle}">
+        <Setter Property="Background" Value="{ThemeResource DialogCriticalTintBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource DialogCriticalTintBorderBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- 详情卡片右上角无双层框的轻柔图标按钮。 -->
+    <Style x:Key="DialogHeaderIconButtonStyle" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinWidth" Value="32" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
     </Style>
 
     <Style x:Key="DialogFooterStyle" TargetType="Grid">
@@ -144,7 +195,17 @@
     <Style x:Key="ConfigHintBarStyle" TargetType="Border">
         <Setter Property="Padding" Value="12,10" />
         <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
-        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <Style x:Key="DialogCriticalHintBarStyle" TargetType="Border">
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="Background" Value="{ThemeResource DialogCriticalTintBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource DialogCriticalTintBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
 
     <!-- Secondary line under a card heading or inside a hint bar. -->
@@ -163,11 +224,33 @@
         <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
     </Style>
 
-    <!-- Title icons used by AppContentDialog.TitleGlyph; one style per AppDialogTone
-         so the color follows the dialog's own theme. -->
+    <!-- Title icon badges used by AppContentDialog.TitleGlyph; unified 32x32 soft-glow tiles. -->
+    <Style x:Key="DialogTitleBadgeAccentStyle" TargetType="Border">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{ThemeResource BrandIconTileBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource BrandIconTileBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style x:Key="DialogTitleBadgeCautionStyle" TargetType="Border" BasedOn="{StaticResource DialogTitleBadgeAccentStyle}">
+        <Setter Property="Background" Value="{ThemeResource DialogCautionTintBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource DialogCautionTintBorderBrush}" />
+    </Style>
+    <Style x:Key="DialogTitleBadgeCriticalStyle" TargetType="Border" BasedOn="{StaticResource DialogTitleBadgeAccentStyle}">
+        <Setter Property="Background" Value="{ThemeResource DialogCriticalTintBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource DialogCriticalTintBorderBrush}" />
+    </Style>
+    <Style x:Key="DialogTitleBadgeSuccessStyle" TargetType="Border" BasedOn="{StaticResource DialogTitleBadgeAccentStyle}">
+        <Setter Property="Background" Value="{ThemeResource DialogSuccessTintBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource DialogSuccessTintBorderBrush}" />
+    </Style>
+
     <Style x:Key="DialogTitleIconAccentStyle" TargetType="FontIcon">
         <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}" />
-        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
     </Style>
@@ -185,8 +268,9 @@
     </DataTemplate>
     <Style x:Key="AppContentDialogStyle" TargetType="ContentDialog" BasedOn="{StaticResource DefaultContentDialogStyle}">
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
-        <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource BrandCardBorderBrush}" />
         <Setter Property="TitleTemplate" Value="{StaticResource DialogTitleTemplate}" />
         <Setter Property="PrimaryButtonStyle" Value="{StaticResource DialogPrimaryButtonStyle}" />
         <Setter Property="SecondaryButtonStyle" Value="{StaticResource DialogButtonStyle}" />

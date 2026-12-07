@@ -18,13 +18,15 @@
         </Style>
 
         <DataTemplate x:Key="PollutionCountRowTemplate">
-            <Grid
+            <controls:InteractiveRowPresenter
                 Margin="0,0,0,6"
-                helpers:UiMotionHelper.EnablePressScale="True"
-                DoubleTapped="PollutionCountItem_DoubleTapped"
-                PointerEntered="StatisticsRow_PointerEntered"
-                PointerExited="StatisticsRow_PointerExited"
-                RightTapped="PollutionCountItem_RightTapped">
+                AutomationProperties.Name="{Binding Name}"
+                Invoked="PollutionCountItem_Invoked">
+                <Grid
+                    DoubleTapped="PollutionCountItem_DoubleTapped"
+                    PointerEntered="StatisticsRow_PointerEntered"
+                    PointerExited="StatisticsRow_PointerExited"
+                    RightTapped="PollutionCountItem_RightTapped">
                 <Border
                     Background="{ThemeResource ControlFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -122,16 +124,19 @@
                     </Border>
                 </Grid>
             </Grid>
+            </controls:InteractiveRowPresenter>
         </DataTemplate>
 
         <DataTemplate x:Key="ShinyCountRowTemplate">
-            <Grid
+            <controls:InteractiveRowPresenter
                 Margin="0,0,0,6"
-                helpers:UiMotionHelper.EnablePressScale="True"
-                DoubleTapped="ShinyCountItem_DoubleTapped"
-                PointerEntered="StatisticsRow_PointerEntered"
-                PointerExited="StatisticsRow_PointerExited"
-                RightTapped="ShinyCountItem_RightTapped">
+                AutomationProperties.Name="{Binding Name}"
+                Invoked="ShinyCountItem_Invoked">
+                <Grid
+                    DoubleTapped="ShinyCountItem_DoubleTapped"
+                    PointerEntered="StatisticsRow_PointerEntered"
+                    PointerExited="StatisticsRow_PointerExited"
+                    RightTapped="ShinyCountItem_RightTapped">
                 <Border
                     Background="{ThemeResource ControlFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -212,234 +217,320 @@
                     </Border>
                 </Grid>
             </Grid>
+            </controls:InteractiveRowPresenter>
+        </DataTemplate>
+
+        <DataTemplate x:Key="EncounterDetailTemplate">
+            <StackPanel Spacing="12">
+                <Border Style="{StaticResource DialogBannerCardStyle}">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border
+                            Width="48"
+                            Height="48"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource DialogAvatarTileStyle}">
+                            <Grid>
+                                <Image
+                                    Margin="3"
+                                    Source="{Binding Avatar}"
+                                    Stretch="Uniform"
+                                    Visibility="{Binding AvatarVisibility}" />
+                                <FontIcon
+                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontSize="20"
+                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                    Glyph="&#xE77B;"
+                                    Visibility="{Binding AvatarFallbackVisibility}" />
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                            <TextBlock
+                                FontSize="18"
+                                FontWeight="SemiBold"
+                                Text="{Binding Name}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap" />
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{Binding Subtitle}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap" />
+                        </StackPanel>
+
+                        <Button
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="编辑"
+                            Click="EncounterDetailEditButton_Click"
+                            Style="{StaticResource DialogHeaderIconButtonStyle}"
+                            ToolTipService.ToolTip="编辑">
+                            <FontIcon
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="14"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Glyph="&#xE70F;" />
+                        </Button>
+
+                        <Button
+                            Grid.Column="3"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="删除"
+                            Click="EncounterDetailDeleteButton_Click"
+                            Style="{StaticResource DialogHeaderIconButtonStyle}"
+                            ToolTipService.ToolTip="删除">
+                            <FontIcon
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="14"
+                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                Glyph="&#xE74D;" />
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="1.25*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource DialogMetricTileStyle}">
+                        <StackPanel Spacing="6">
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="奇遇计数" />
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock
+                                    FontSize="24"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                    Text="{Binding Count}"
+                                    Typography.NumeralAlignment="Tabular" />
+                                <TextBlock
+                                    Margin="0,0,0,4"
+                                    VerticalAlignment="Bottom"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="次" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Style="{StaticResource DialogMetricTileStyle}">
+                        <StackPanel Spacing="6">
+                            <Grid>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="保底进度" />
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    FontSize="14"
+                                    FontWeight="SemiBold"
+                                    Text="{Binding ProgressPercentDisplay}"
+                                    Typography.NumeralAlignment="Tabular" />
+                            </Grid>
+                            <Grid Height="6" Margin="0,2,0,0">
+                                <Border
+                                    Background="{ThemeResource ControlStrongFillColorDefaultBrush}"
+                                    CornerRadius="3"
+                                    Opacity="0.16" />
+                                <Border
+                                    Background="{ThemeResource BrandProgressBarGradientBrush}"
+                                    CornerRadius="3"
+                                    RenderTransformOrigin="0,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform ScaleX="{Binding ProgressRatio}" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Grid>
+                            <TextBlock
+                                FontSize="11"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{Binding ProgressFractionDisplay}"
+                                Typography.NumeralAlignment="Tabular" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Padding="14,11" Style="{StaticResource DialogMetricTileStyle}">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontSize="14"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Glyph="&#xE787;" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="最近记录" />
+                        <TextBlock
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            FontSize="13"
+                            FontWeight="SemiBold"
+                            Text="{Binding LatestCapturedDisplay}"
+                            Typography.NumeralAlignment="Tabular" />
+                    </Grid>
+                </Border>
+            </StackPanel>
         </DataTemplate>
 
         <DataTemplate x:Key="ShinyCaptureDetailTemplate">
-            <Border
-                Width="440"
-                VerticalAlignment="Top"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="{StaticResource OverlayCornerRadius}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+            <StackPanel Spacing="12">
+                <Border Style="{StaticResource DialogBannerCardStyle}">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
 
-                    <Border
-                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                        BorderThickness="0,0,0,1"
-                        CornerRadius="8,8,0,0">
-                        <Grid Padding="18,14" ColumnSpacing="12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
+                        <Border
+                            Width="48"
+                            Height="48"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource DialogAvatarTileStyle}">
+                            <Grid>
+                                <Image
+                                    Margin="3"
+                                    Source="{Binding Avatar}"
+                                    Stretch="Uniform"
+                                    Visibility="{Binding AvatarVisibility}" />
+                                <FontIcon
+                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontSize="20"
+                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                    Glyph="&#xE77B;"
+                                    Visibility="{Binding AvatarFallbackVisibility}" />
+                            </Grid>
+                        </Border>
 
-                            <Border
-                                Width="42"
-                                Height="42"
-                                VerticalAlignment="Center"
-                                Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                CornerRadius="{StaticResource OverlayCornerRadius}">
-                                <Grid>
-                                    <Image
-                                        Margin="2"
-                                        Source="{Binding Avatar}"
-                                        Stretch="Uniform"
-                                        Visibility="{Binding AvatarVisibility}" />
-                                    <FontIcon
-                                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                        FontSize="18"
-                                        Foreground="{ThemeResource AccentFillColorDefaultBrush}"
-                                        Glyph="&#xE77B;"
-                                        Visibility="{Binding AvatarFallbackVisibility}" />
-                                </Grid>
-                            </Border>
-
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                            <TextBlock
+                                FontSize="18"
+                                FontWeight="SemiBold"
+                                Text="{Binding Name}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
                                 <TextBlock
-                                    FontSize="18"
-                                    FontWeight="SemiBold"
-                                    Text="{Binding Name}"
-                                    TextTrimming="CharacterEllipsis"
-                                    TextWrapping="NoWrap" />
-                                <TextBlock
-                                    FontSize="13"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Text="{Binding SeasonDisplay}"
                                     TextTrimming="CharacterEllipsis"
                                     TextWrapping="NoWrap" />
-                            </StackPanel>
-
-                            <Border
-                                Grid.Column="2"
-                                Width="32"
-                                Height="28"
-                                VerticalAlignment="Center"
-                                Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                CornerRadius="{StaticResource ControlCornerRadius}">
-                                <Button
-                                    Width="32"
-                                    Height="28" MinHeight="28"
-                                    Padding="0"
-                                    Background="Transparent"
-                                    Click="ShinyCaptureEditButton_Click"
-                                    ToolTipService.ToolTip="编辑">
-                                    <FontIcon
-                                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                        FontSize="13"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Glyph="&#xE70F;" />
-                                </Button>
-                            </Border>
-
-                            <Border
-                                Grid.Column="3"
-                                Width="32"
-                                Height="28"
-                                VerticalAlignment="Center"
-                                Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                CornerRadius="{StaticResource ControlCornerRadius}">
-                                <Button
-                                    Width="32"
-                                    Height="28" MinHeight="28"
-                                    Padding="0"
-                                    Background="Transparent"
-                                    Click="ShinyCaptureDeleteButton_Click"
-                                    ToolTipService.ToolTip="删除">
-                                    <FontIcon
-                                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                        FontSize="13"
-                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                        Glyph="&#xE74D;" />
-                                </Button>
-                            </Border>
-
-                            <Border
-                                Grid.Column="4"
-                                MinWidth="58"
-                                Height="28"
-                                Padding="10,0"
-                                VerticalAlignment="Center"
-                                Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                CornerRadius="14">
                                 <TextBlock
-                                    HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
                                     FontSize="12"
-                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                    Text="·" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Text="{Binding PositionDisplay}"
                                     Typography.NumeralAlignment="Tabular" />
-                            </Border>
-                        </Grid>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Button
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="编辑"
+                            Click="ShinyCaptureEditButton_Click"
+                            Style="{StaticResource DialogHeaderIconButtonStyle}"
+                            ToolTipService.ToolTip="编辑">
+                            <FontIcon
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="14"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Glyph="&#xE70F;" />
+                        </Button>
+
+                        <Button
+                            Grid.Column="3"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="删除"
+                            Click="ShinyCaptureDeleteButton_Click"
+                            Style="{StaticResource DialogHeaderIconButtonStyle}"
+                            ToolTipService.ToolTip="删除">
+                            <FontIcon
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="14"
+                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                Glyph="&#xE74D;" />
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="1.25*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource DialogMetricTileStyle}">
+                        <StackPanel Spacing="6">
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="异色前奇遇" />
+                            <TextBlock
+                                FontSize="22"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Text="{Binding EncounterCountDisplay}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap"
+                                Typography.NumeralAlignment="Tabular" />
+                        </StackPanel>
                     </Border>
 
-                    <Grid Grid.Row="1" Padding="18,14,18,16" ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="1.35*" />
-                        </Grid.ColumnDefinitions>
-
-                        <Border
-                            Padding="12"
-                            Background="{ThemeResource ControlFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="{StaticResource OverlayCornerRadius}">
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border
-                                    Width="32"
-                                    Height="32"
-                                    VerticalAlignment="Center"
-                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                    CornerRadius="{StaticResource ControlCornerRadius}">
-                                    <FontIcon
-                                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                        FontSize="13"
-                                        Foreground="{ThemeResource AccentFillColorDefaultBrush}"
-                                        Glyph="&#xE81D;" />
-                                </Border>
-                                <StackPanel Grid.Column="1" Spacing="4">
-                                    <TextBlock
-                                        FontSize="12"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Text="异色前奇遇"
-                                        TextTrimming="CharacterEllipsis"
-                                        TextWrapping="NoWrap" />
-                                    <TextBlock
-                                        FontSize="18"
-                                        FontWeight="SemiBold"
-                                        Text="{Binding EncounterCountDisplay}"
-                                        TextTrimming="CharacterEllipsis"
-                                        TextWrapping="NoWrap"
-                                        Typography.NumeralAlignment="Tabular" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <Border
-                            Grid.Column="1"
-                            Padding="12"
-                            Background="{ThemeResource ControlFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="{StaticResource OverlayCornerRadius}">
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border
-                                    Width="32"
-                                    Height="32"
-                                    VerticalAlignment="Center"
-                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                    CornerRadius="{StaticResource ControlCornerRadius}">
-                                    <FontIcon
-                                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                        FontSize="13"
-                                        Foreground="{ThemeResource AccentFillColorDefaultBrush}"
-                                        Glyph="&#xE787;" />
-                                </Border>
-                                <StackPanel Grid.Column="1" Spacing="4">
-                                    <TextBlock
-                                        FontSize="12"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Text="获得时间"
-                                        TextTrimming="CharacterEllipsis"
-                                        TextWrapping="NoWrap" />
-                                    <TextBlock
-                                        FontSize="13"
-                                        FontWeight="SemiBold"
-                                        Text="{Binding CapturedDateDisplay}"
-                                        TextTrimming="CharacterEllipsis"
-                                        TextWrapping="NoWrap"
-                                        Typography.NumeralAlignment="Tabular" />
-                                    <TextBlock
-                                        FontSize="13"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Text="{Binding CapturedTimeDisplay}"
-                                        TextTrimming="CharacterEllipsis"
-                                        TextWrapping="NoWrap"
-                                        Typography.NumeralAlignment="Tabular" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </Grid>
+                    <Border Grid.Column="1" Style="{StaticResource DialogMetricTileStyle}">
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="获得时间" />
+                            <TextBlock
+                                FontSize="14"
+                                FontWeight="SemiBold"
+                                Text="{Binding CapturedDateDisplay}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap"
+                                Typography.NumeralAlignment="Tabular" />
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{Binding CapturedTimeDisplay}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap"
+                                Typography.NumeralAlignment="Tabular" />
+                        </StackPanel>
+                    </Border>
                 </Grid>
-            </Border>
+            </StackPanel>
         </DataTemplate>
     </Page.Resources>
 

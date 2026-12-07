@@ -70,6 +70,14 @@
                 <GradientStop Offset="0" Color="#FFD49A47" />
                 <GradientStop Offset="1" Color="#FFF4C67D" />
             </LinearGradientBrush>
+
+            <!-- 弹窗语义色徽章与危险提示条（不随品牌主题色变化） -->
+            <SolidColorBrush x:Key="DialogCautionTintBackgroundBrush" Color="#20FBBF24" />
+            <SolidColorBrush x:Key="DialogCautionTintBorderBrush" Color="#40FBBF24" />
+            <SolidColorBrush x:Key="DialogCriticalTintBackgroundBrush" Color="#1EF87171" />
+            <SolidColorBrush x:Key="DialogCriticalTintBorderBrush" Color="#44F87171" />
+            <SolidColorBrush x:Key="DialogSuccessTintBackgroundBrush" Color="#2034D399" />
+            <SolidColorBrush x:Key="DialogSuccessTintBorderBrush" Color="#4034D399" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
@@ -135,6 +143,14 @@
                 <GradientStop Offset="0" Color="#FFA3630E" />
                 <GradientStop Offset="1" Color="#FFD4943A" />
             </LinearGradientBrush>
+
+            <!-- 弹窗语义色徽章与危险提示条 -->
+            <SolidColorBrush x:Key="DialogCautionTintBackgroundBrush" Color="#18C87A00" />
+            <SolidColorBrush x:Key="DialogCautionTintBorderBrush" Color="#36C87A00" />
+            <SolidColorBrush x:Key="DialogCriticalTintBackgroundBrush" Color="#14C42B1C" />
+            <SolidColorBrush x:Key="DialogCriticalTintBorderBrush" Color="#38C42B1C" />
+            <SolidColorBrush x:Key="DialogSuccessTintBackgroundBrush" Color="#160F7B0F" />
+            <SolidColorBrush x:Key="DialogSuccessTintBorderBrush" Color="#360F7B0F" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="HighContrast">
@@ -146,6 +162,12 @@
             <SolidColorBrush x:Key="BrandBannerGradientBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="BrandBannerBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="BrandProgressBarGradientBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="DialogCautionTintBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="DialogCautionTintBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="DialogCriticalTintBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="DialogCriticalTintBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="DialogSuccessTintBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="DialogSuccessTintBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

@@ -6,7 +6,7 @@
     TitleGlyph="&#xE74D;"
     Tone="Critical"
     PrimaryButtonText="删除"
-    PrimaryButtonStyle="{StaticResource DialogButtonStyle}"
+    PrimaryButtonStyle="{StaticResource DialogDangerButtonStyle}"
     CloseButtonText="取消"
     CloseButtonStyle="{StaticResource DialogPrimaryButtonStyle}"
     DefaultButton="Close">
@@ -23,9 +23,9 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Width="48" Height="48" CornerRadius="{StaticResource OverlayCornerRadius}"
+                        <Border Width="48" Height="48"
                                 VerticalAlignment="Center"
-                                Background="{ThemeResource ControlFillColorDefaultBrush}">
+                                Style="{StaticResource DialogAvatarTileStyle}">
                             <Grid>
                                 <Image Source="{x:Bind Avatar}" Margin="3" Stretch="Uniform"
                                        Visibility="{x:Bind AvatarVisibility}" />
@@ -56,21 +56,25 @@
                         <TextBlock Text="{x:Bind CountLabel}" FontSize="12" VerticalAlignment="Center"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <TextBlock Grid.Column="1" Text="{x:Bind CountValue}" FontSize="14"
-                                   FontWeight="SemiBold" TextWrapping="Wrap" HorizontalAlignment="Right" />
+                                   FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                   Typography.NumeralAlignment="Tabular"
+                                   TextWrapping="Wrap" HorizontalAlignment="Right" />
                         <TextBlock Grid.Row="1" Text="{x:Bind SecondLabel}" FontSize="12" VerticalAlignment="Center"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind SecondValue}" FontSize="13"
+                                   Typography.NumeralAlignment="Tabular"
                                    TextWrapping="Wrap" HorizontalAlignment="Right" />
                         <TextBlock Grid.Row="2" Text="最近记录" FontSize="12" VerticalAlignment="Center"
                                    Visibility="{x:Bind LatestVisibility}"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind LatestValue}" FontSize="13"
+                                   Typography.NumeralAlignment="Tabular"
                                    Visibility="{x:Bind LatestVisibility}"
                                    TextWrapping="Wrap" HorizontalAlignment="Right" />
                     </Grid>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource ConfigHintBarStyle}">
+            <Border Style="{StaticResource DialogCriticalHintBarStyle}">
                 <Grid ColumnSpacing="10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />

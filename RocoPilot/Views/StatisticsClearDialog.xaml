@@ -7,7 +7,7 @@
     TitleGlyph="&#xE74D;"
     Tone="Critical"
     PrimaryButtonText="清空"
-    PrimaryButtonStyle="{StaticResource DialogButtonStyle}"
+    PrimaryButtonStyle="{StaticResource DialogDangerButtonStyle}"
     CloseButtonText="取消"
     CloseButtonStyle="{StaticResource DialogPrimaryButtonStyle}"
     DefaultButton="Close">

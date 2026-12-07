@@ -29,8 +29,7 @@ internal static class SpiritNamePreview
             Width = 52,
             Height = 52,
             VerticalAlignment = VerticalAlignment.Bottom,
-            CornerRadius = (CornerRadius)Application.Current.Resources["OverlayCornerRadius"],
-            Background = (Brush)Application.Current.Resources["ControlFillColorDefaultBrush"],
+            Style = (Style)Application.Current.Resources["DialogAvatarTileStyle"],
             Child = preview
         };
         var row = new Grid { ColumnSpacing = 12 };

@@ -1,12 +1,11 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 
 using RocoPilot.Controls;
 using RocoPilot.ViewModels;
-
-using Windows.UI;
 
 namespace RocoPilot.Views;
 
@@ -50,18 +49,11 @@ internal static class StatisticsEntryDialogs
         formGrid.Children.Add(SpiritNamePreview.CreateField(nameTextBox, shiny: false));
         formGrid.Children.Add(countNumberBox);
 
-        var content = new StackPanel
+        var content = new Border
         {
-            Width = Math.Min(400, Math.Max(240, xamlRoot.Size.Width - 96)),
-            Spacing = 14,
-            Children =
-            {
-                CreateDialogSection(
-                    "\uE81D",
-                    "条目信息",
-                    "",
-                    formGrid)
-            }
+            Width = Math.Min(400, Math.Max(260, xamlRoot.Size.Width - 96)),
+            Style = (Style)Application.Current.Resources["DialogCardStyle"],
+            Child = formGrid
         };
 
         var dialog = new AppContentDialog
@@ -129,17 +121,19 @@ internal static class StatisticsEntryDialogs
             + "无需清空：通过异色蛋等途径获取的异色，不占用奇遇保底";
         var helpButton = new Button
         {
-            Width = 22,
-            Height = 22,
-            MinWidth = 0,
-            MinHeight = 0,
-            Padding = new Thickness(0),
-            CornerRadius = new CornerRadius(11),
-            BorderThickness = new Thickness(1),
-            BorderBrush = GetResourceBrush("TextFillColorSecondaryBrush", CreateBrush(0xFF, 0x72, 0x76, 0x83)),
-            Background = CreateBrush(0x00, 0x00, 0x00, 0x00),
+            Style = (Style)Application.Current.Resources["DialogHeaderIconButtonStyle"],
+            Width = 24,
+            Height = 24,
+            MinWidth = 24,
+            MinHeight = 24,
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
             VerticalAlignment = VerticalAlignment.Center,
-            Content = new TextBlock { Text = "?", FontSize = 13 }
+            Content = new FontIcon
+            {
+                Glyph = "\uE946",
+                FontSize = 14,
+                FontFamily = Application.Current.Resources["SymbolThemeFontFamily"] as FontFamily
+            }
         };
         AutomationProperties.SetName(helpButton, "清空奇遇计数说明");
         AutomationProperties.SetHelpText(helpButton, resetEncounterHelp);
@@ -337,23 +331,29 @@ internal static class StatisticsEntryDialogs
         formGrid.Children.Add(capturedDateField);
         formGrid.Children.Add(capturedTimeField);
 
-        var content = new StackPanel
+        var metaText = new TextBlock
         {
-            Width = Math.Min(440, Math.Max(240, xamlRoot.Size.Width - 96)),
-            Spacing = 14,
-            Children =
-            {
-                new TextBlock
-                {
-                    Text = $"{item.SeasonDisplay} · {item.PositionDisplay}",
-                    Style = (Style)Application.Current.Resources["DialogDescriptionTextStyle"]
-                },
-                new Border
-                {
-                    Style = (Style)Application.Current.Resources["DialogCardStyle"],
-                    Child = formGrid
-                }
-            }
+            Text = $"{item.SeasonDisplay} · {item.PositionDisplay}",
+            FontSize = 12,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        Typography.SetNumeralAlignment(metaText, FontNumeralAlignment.Tabular);
+        var metaPill = new Border
+        {
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Style = (Style)Application.Current.Resources["DialogMetaPillStyle"],
+            Child = metaText
+        };
+        var cardPanel = new StackPanel { Spacing = 14 };
+        cardPanel.Children.Add(metaPill);
+        cardPanel.Children.Add(formGrid);
+
+        var content = new Border
+        {
+            Width = Math.Min(440, Math.Max(260, xamlRoot.Size.Width - 96)),
+            Style = (Style)Application.Current.Resources["DialogCardStyle"],
+            Child = cardPanel
         };
 
         var dialog = new AppContentDialog
@@ -407,6 +407,10 @@ internal static class StatisticsEntryDialogs
                     button.MinWidth = 0;
                     button.Height = fieldHeight;
                     button.CornerRadius = timePicker.CornerRadius;
+                    if (timePicker.Background is not null)
+                    {
+                        button.Background = timePicker.Background;
+                    }
                     button.ApplyTemplate();
                     // Apply the radius to the element that paints the background,
                     // including templates that do not forward the picker's radius.
@@ -452,59 +456,6 @@ internal static class StatisticsEntryDialogs
             VerticalScrollMode = ScrollMode.Auto,
             Content = content
         };
-    }
-
-    private static Border CreateDialogSection(string glyph, string title, string subtitle, UIElement body)
-    {
-        var card = new Border
-        {
-            Style = (Style)Application.Current.Resources["DialogCardStyle"]
-        };
-        var panel = new StackPanel { Spacing = 12 };
-        var header = new Grid { ColumnSpacing = 10 };
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        header.Children.Add(new FontIcon
-        {
-            Glyph = glyph,
-            FontSize = 16,
-            Foreground = (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"],
-            FontFamily = Application.Current.Resources["SymbolThemeFontFamily"] as FontFamily
-        });
-        var textPanel = new StackPanel { Spacing = 2 };
-        textPanel.Children.Add(new TextBlock
-        {
-            Text = title,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
-        });
-        if (!string.IsNullOrWhiteSpace(subtitle))
-        {
-            textPanel.Children.Add(new TextBlock
-            {
-                Text = subtitle,
-                FontSize = 12,
-                Foreground = GetResourceBrush("TextFillColorSecondaryBrush", CreateBrush(0xFF, 0x72, 0x76, 0x83)),
-                TextWrapping = TextWrapping.Wrap
-            });
-        }
-        Grid.SetColumn(textPanel, 1);
-        header.Children.Add(textPanel);
-        panel.Children.Add(header);
-        panel.Children.Add(body);
-        card.Child = panel;
-        return card;
-    }
-
-    private static SolidColorBrush CreateBrush(byte alpha, byte red, byte green, byte blue)
-    {
-        return new SolidColorBrush(Color.FromArgb(alpha, red, green, blue));
-    }
-
-    private static Brush GetResourceBrush(string key, Brush fallback)
-    {
-        return Application.Current.Resources.TryGetValue(key, out var value) && value is Brush brush
-            ? brush
-            : fallback;
     }
 
     private static DateTimeOffset ResolveCapturedAt(

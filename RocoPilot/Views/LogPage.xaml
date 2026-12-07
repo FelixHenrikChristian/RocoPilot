@@ -7,17 +7,50 @@
 
     <Page.Resources>
         <ResourceDictionary>
-            <!-- 级别开关沿用血脉筛选的选中样式：强调色浅底加描边，文字保持正文颜色。 -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
+                    <!-- 筛选胶囊未选中态：低噪透明底 + 细描边 -->
+                    <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#10FFFFFF" />
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#18FFFFFF" />
+                    <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#18FFFFFF" />
+                    <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="#28FFFFFF" />
+                    <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="#20FFFFFF" />
+                    <SolidColorBrush x:Key="ToggleButtonForeground" Color="#A6FFFFFF" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundPointerOver" Color="#E6FFFFFF" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundPressed" Color="#CCFFFFFF" />
                     <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#F3F3F3" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#F3F3F3" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#F3F3F3" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#E6FFFFFF" />
+
+                    <!-- 级别语义色（区分调试灰、信息蓝、警告琥珀、错误珊瑚红） -->
+                    <SolidColorBrush x:Key="LogDebugDotBrush" Color="#FF8E96A4" />
+                    <SolidColorBrush x:Key="LogInfoAccentBrush" Color="#FF6DB5FA" />
+                    <SolidColorBrush x:Key="LogInfoBadgeBackgroundBrush" Color="#1F60A5FA" />
+                    <SolidColorBrush x:Key="LogCautionRowBackgroundBrush" Color="#14FBBF24" />
+                    <SolidColorBrush x:Key="LogCriticalRowBackgroundBrush" Color="#16F87171" />
+                    <SolidColorBrush x:Key="LogColumnHeaderBackgroundBrush" Color="#06FFFFFF" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#0C000000" />
+                    <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#14000000" />
+                    <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#18000000" />
+                    <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="#28000000" />
+                    <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="#20000000" />
+                    <SolidColorBrush x:Key="ToggleButtonForeground" Color="#99000000" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundPointerOver" Color="#E4000000" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundPressed" Color="#CC000000" />
                     <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#1B1B1B" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#1B1B1B" />
-                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#1B1B1B" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#111111" />
+                    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#262626" />
+
+                    <SolidColorBrush x:Key="LogDebugDotBrush" Color="#FF7B8494" />
+                    <SolidColorBrush x:Key="LogInfoAccentBrush" Color="#FF0067C0" />
+                    <SolidColorBrush x:Key="LogInfoBadgeBackgroundBrush" Color="#160078D4" />
+                    <SolidColorBrush x:Key="LogCautionRowBackgroundBrush" Color="#12C87A00" />
+                    <SolidColorBrush x:Key="LogCriticalRowBackgroundBrush" Color="#10C42B1C" />
+                    <SolidColorBrush x:Key="LogColumnHeaderBackgroundBrush" Color="#05000000" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="{ThemeResource SystemColorHighlightTextColor}" />
@@ -26,30 +59,47 @@
                     <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{ThemeResource SystemColorHighlightColor}" />
                     <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
                     <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="LogDebugDotBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+                    <SolidColorBrush x:Key="LogInfoAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="LogInfoBadgeBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="LogCautionRowBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="LogCriticalRowBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="LogColumnHeaderBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
-            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{ThemeResource SystemAccentColor}" Opacity="0.16" />
-            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SystemAccentColor}" Opacity="0.24" />
-            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SystemAccentColor}" Opacity="0.3" />
-            <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="{ThemeResource SystemAccentColor}" />
 
             <Style x:Key="LogLevelToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
-                <Setter Property="MinHeight" Value="32" />
-                <Setter Property="Padding" Value="10,4" />
-                <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-                <Setter Property="FontSize" Value="13" />
+                <Setter Property="MinHeight" Value="30" />
+                <Setter Property="Height" Value="30" />
+                <Setter Property="Padding" Value="10,0" />
+                <Setter Property="CornerRadius" Value="15" />
+                <Setter Property="FontSize" Value="12.5" />
             </Style>
 
             <Style x:Key="LogLevelDotStyle" TargetType="Ellipse">
-                <Setter Property="Width" Value="8" />
-                <Setter Property="Height" Value="8" />
+                <Setter Property="Width" Value="7" />
+                <Setter Property="Height" Value="7" />
                 <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+
+            <Style x:Key="LogLevelCountTextStyle" TargetType="TextBlock">
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="FontSize" Value="11.5" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            </Style>
+
+            <Style x:Key="LogColumnHeaderTextStyle" TargetType="TextBlock">
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="FontSize" Value="11.5" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
 
             <Style x:Key="LogLevelBadgeStyle" TargetType="Border">
                 <Setter Property="Height" Value="20" />
                 <Setter Property="VerticalAlignment" Value="Top" />
-                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="CornerRadius" Value="6" />
             </Style>
 
             <Style x:Key="LogLevelBadgeTextStyle" TargetType="TextBlock">
@@ -75,324 +125,575 @@
         </ResourceDictionary>
     </Page.Resources>
 
-    <Grid Padding="20,16" RowSpacing="12">
+    <Grid Padding="36,24,36,24" RowSpacing="12">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid ColumnSpacing="8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <AutoSuggestBox
-                VerticalAlignment="Center"
-                AutomationProperties.Name="搜索日志"
-                PlaceholderText="搜索消息、来源或异常"
-                QueryIcon="Find"
-                Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-            <Button
-                Grid.Column="1"
-                AutomationProperties.Name="复制日志"
-                Click="CopyButton_Click"
-                IsEnabled="{x:Bind ViewModel.HasEntries, Mode=OneWay}"
-                ToolTipService.ToolTip="复制当前显示的日志">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon FontSize="13" Glyph="&#xE8C8;" />
-                    <TextBlock Text="复制" />
-                </StackPanel>
-            </Button>
-
-            <Button
-                Grid.Column="2"
-                AutomationProperties.Name="导出日志"
-                Click="ExportButton_Click"
-                IsEnabled="{x:Bind ViewModel.HasEntries, Mode=OneWay}"
-                ToolTipService.ToolTip="将当前显示的日志导出为文件">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon FontSize="13" Glyph="&#xE898;" />
-                    <TextBlock Text="导出" />
-                </StackPanel>
-            </Button>
-        </Grid>
-
-        <Grid Grid.Row="1" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <!-- 开关按级别从低到高排列。调试是日志的 Debug 级别，默认不显示，打开后和其余记录按时间混排。 -->
-                <ToggleButton
-                    AutomationProperties.Name="显示调试"
-                    IsChecked="{x:Bind ViewModel.ShowDebug, Mode=TwoWay}"
-                    Style="{StaticResource LogLevelToggleStyle}"
-                    ToolTipService.ToolTip="显示或隐藏调试级别的记录：识别结果变化、匹配分数、实际按键等排查用的细节">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Ellipse Style="{StaticResource LogLevelDotStyle}" Fill="{ThemeResource TextFillColorDisabledBrush}" />
-                        <TextBlock Text="调试" />
-                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.DebugCount, Mode=OneWay}" />
-                    </StackPanel>
-                </ToggleButton>
-                <ToggleButton
-                    AutomationProperties.Name="显示信息"
-                    IsChecked="{x:Bind ViewModel.ShowInformation, Mode=TwoWay}"
-                    Style="{StaticResource LogLevelToggleStyle}"
-                    ToolTipService.ToolTip="显示或隐藏信息">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Ellipse Style="{StaticResource LogLevelDotStyle}" Fill="{ThemeResource TextFillColorTertiaryBrush}" />
-                        <TextBlock Text="信息" />
-                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.InformationCount, Mode=OneWay}" />
-                    </StackPanel>
-                </ToggleButton>
-                <ToggleButton
-                    AutomationProperties.Name="显示警告"
-                    IsChecked="{x:Bind ViewModel.ShowWarning, Mode=TwoWay}"
-                    Style="{StaticResource LogLevelToggleStyle}"
-                    ToolTipService.ToolTip="显示或隐藏警告">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Ellipse Style="{StaticResource LogLevelDotStyle}" Fill="{ThemeResource SystemFillColorCautionBrush}" />
-                        <TextBlock Text="警告" />
-                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.WarningCount, Mode=OneWay}" />
-                    </StackPanel>
-                </ToggleButton>
-                <ToggleButton
-                    AutomationProperties.Name="显示错误"
-                    IsChecked="{x:Bind ViewModel.ShowError, Mode=TwoWay}"
-                    Style="{StaticResource LogLevelToggleStyle}"
-                    ToolTipService.ToolTip="显示或隐藏错误">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Ellipse Style="{StaticResource LogLevelDotStyle}" Fill="{ThemeResource SystemFillColorCriticalBrush}" />
-                        <TextBlock Text="错误" />
-                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.ErrorCount, Mode=OneWay}" />
-                    </StackPanel>
-                </ToggleButton>
-            </StackPanel>
-
-            <TextBlock
-                Grid.Column="1"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Center"
-                FontSize="12"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
-                TextTrimming="CharacterEllipsis"
-                TextWrapping="NoWrap" />
-        </Grid>
-
+        <!-- 顶部工具卡片：与统计页保持同一视觉骨架 -->
         <Border
-            Grid.Row="2"
-            Padding="4"
+            Grid.Row="0"
+            Padding="14,10"
             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderBrush="{ThemeResource BrandCardBorderBrush}"
             BorderThickness="1"
-            CornerRadius="{StaticResource OverlayCornerRadius}">
-            <Grid>
-                <ListView
-                    x:Name="LogList"
-                    AutomationProperties.Name="运行日志"
-                    IsItemClickEnabled="True"
-                    ItemClick="LogList_ItemClick"
-                    ItemsSource="{x:Bind ViewModel.Entries, Mode=OneWay}"
-                    SelectionMode="None">
-                    <ListView.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <!-- 停在底部时跟随最新日志，向上翻看时不被新日志带走。 -->
-                            <ItemsStackPanel ItemsUpdatingScrollMode="KeepLastItemInView" />
-                        </ItemsPanelTemplate>
-                    </ListView.ItemsPanel>
-                    <ListView.ItemContainerStyle>
-                        <Style TargetType="ListViewItem">
-                            <Setter Property="Padding" Value="0" />
-                            <Setter Property="Margin" Value="0" />
-                            <Setter Property="MinHeight" Value="0" />
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                        </Style>
-                    </ListView.ItemContainerStyle>
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="vm:LogEntryItemViewModel">
-                            <Grid
-                                Margin="0,1"
-                                Background="Transparent"
-                                RightTapped="LogEntry_RightTapped">
-                                <Border
-                                    Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
-                                    CornerRadius="{StaticResource ControlCornerRadius}"
-                                    Opacity="0.6"
-                                    Visibility="{x:Bind IsWarning}" />
-                                <Border
-                                    Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
-                                    CornerRadius="{StaticResource ControlCornerRadius}"
-                                    Opacity="0.6"
-                                    Visibility="{x:Bind IsError}" />
+            CornerRadius="{StaticResource CardCornerRadius}">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-                                <Grid Padding="10,6" ColumnSpacing="10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="84" />
-                                        <ColumnDefinition Width="40" />
-                                        <ColumnDefinition Width="*" MaxWidth="132" />
-                                        <ColumnDefinition Width="3*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-
-                                    <Grid Style="{StaticResource LogRowCellStyle}">
-                                        <TextBlock
-                                            Style="{StaticResource LogRowMetaTextStyle}"
-                                            FontFamily="Consolas"
-                                            Text="{x:Bind Time}" />
-                                    </Grid>
-
-                                    <Border
-                                        Grid.Column="1"
-                                        Style="{StaticResource LogLevelBadgeStyle}"
-                                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                                        BorderThickness="1"
-                                        Visibility="{x:Bind IsDebug}">
-                                        <TextBlock
-                                            Style="{StaticResource LogLevelBadgeTextStyle}"
-                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                            Text="{x:Bind LevelText}" />
-                                    </Border>
-                                    <Border
-                                        Grid.Column="1"
-                                        Style="{StaticResource LogLevelBadgeStyle}"
-                                        Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                        Visibility="{x:Bind IsInformation}">
-                                        <TextBlock
-                                            Style="{StaticResource LogLevelBadgeTextStyle}"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            Text="{x:Bind LevelText}" />
-                                    </Border>
-                                    <Border
-                                        Grid.Column="1"
-                                        Style="{StaticResource LogLevelBadgeStyle}"
-                                        Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
-                                        Visibility="{x:Bind IsWarning}">
-                                        <TextBlock
-                                            Style="{StaticResource LogLevelBadgeTextStyle}"
-                                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                                            Text="{x:Bind LevelText}" />
-                                    </Border>
-                                    <Border
-                                        Grid.Column="1"
-                                        Style="{StaticResource LogLevelBadgeStyle}"
-                                        Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
-                                        Visibility="{x:Bind IsError}">
-                                        <TextBlock
-                                            Style="{StaticResource LogLevelBadgeTextStyle}"
-                                            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                            Text="{x:Bind LevelText}" />
-                                    </Border>
-
-                                    <Grid Grid.Column="2" Style="{StaticResource LogRowCellStyle}">
-                                        <TextBlock Style="{StaticResource LogRowMetaTextStyle}" Text="{x:Bind Source}" />
-                                    </Grid>
-
-                                    <Grid
-                                        Grid.Column="3"
-                                        Style="{StaticResource LogRowCellStyle}"
-                                        Visibility="{x:Bind IsCollapsed, Mode=OneWay}">
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            FontSize="13"
-                                            Text="{x:Bind Headline}"
-                                            TextTrimming="CharacterEllipsis"
-                                            TextWrapping="NoWrap" />
-                                    </Grid>
-                                    <TextBlock
-                                        Grid.Column="3"
-                                        Margin="0,1,0,0"
-                                        FontSize="13"
-                                        IsColorFontEnabled="True"
-                                        IsTextSelectionEnabled="True"
-                                        Text="{x:Bind Entry.Message}"
-                                        TextWrapping="Wrap"
-                                        Visibility="{x:Bind IsExpanded, Mode=OneWay}" />
-
-                                    <Grid
-                                        Grid.Column="4"
-                                        Style="{StaticResource LogRowCellStyle}"
-                                        Visibility="{x:Bind HasException}">
-                                        <FontIcon
-                                            FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                            FontSize="10"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            Glyph="&#xE70D;"
-                                            Visibility="{x:Bind IsCollapsed, Mode=OneWay}" />
-                                        <FontIcon
-                                            FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                            FontSize="10"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            Glyph="&#xE70E;"
-                                            Visibility="{x:Bind IsExpanded, Mode=OneWay}" />
-                                    </Grid>
-
-                                    <StackPanel
-                                        Grid.Row="1"
-                                        Grid.Column="1"
-                                        Grid.ColumnSpan="4"
-                                        Margin="0,6,0,2"
-                                        Spacing="6"
-                                        Visibility="{x:Bind IsExpanded, Mode=OneWay}">
-                                        <StackPanel Orientation="Horizontal" Spacing="12">
-                                            <TextBlock
-                                                FontFamily="Consolas"
-                                                FontSize="12"
-                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                IsTextSelectionEnabled="True"
-                                                Text="{x:Bind FullTime}" />
-                                            <TextBlock
-                                                FontSize="12"
-                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                IsTextSelectionEnabled="True"
-                                                Text="{x:Bind Entry.Source}" />
-                                        </StackPanel>
-                                        <Border
-                                            Padding="10,8"
-                                            Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="{StaticResource ControlCornerRadius}"
-                                            Visibility="{x:Bind HasException}">
-                                            <TextBlock
-                                                FontFamily="Consolas"
-                                                FontSize="12"
-                                                IsTextSelectionEnabled="True"
-                                                Text="{x:Bind Entry.Exception}"
-                                                TextWrapping="Wrap" />
-                                        </Border>
-                                    </StackPanel>
-                                </Grid>
-                            </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-
-                <StackPanel Style="{StaticResource EmptyStatePanelStyle}" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
-                    <FontIcon
-                        HorizontalAlignment="Center"
-                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                        FontSize="28"
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        Glyph="&#xE9F9;" />
-                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}" />
+                <StackPanel
+                    Grid.Column="0"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="10">
+                    <Border Width="32" Height="32" Style="{StaticResource CardHeaderIconTileStyle}">
+                        <FontIcon
+                            FontFamily="{StaticResource AppIconFont}"
+                            FontSize="16"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Glyph="{StaticResource NavLogGlyph}" />
+                    </Border>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="18"
+                        FontWeight="SemiBold"
+                        Text="日志" />
                 </StackPanel>
+
+                <StackPanel
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <AutoSuggestBox
+                        Width="260"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="搜索日志"
+                        PlaceholderText="搜索消息、来源或异常"
+                        QueryIcon="Find"
+                        Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <Button
+                        MinHeight="32"
+                        Padding="12,5"
+                        AutomationProperties.Name="复制日志"
+                        Click="CopyButton_Click"
+                        IsEnabled="{x:Bind ViewModel.HasEntries, Mode=OneWay}"
+                        ToolTipService.ToolTip="复制当前显示的日志">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontSize="13" Glyph="&#xE8C8;" />
+                            <TextBlock Text="复制" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        MinHeight="32"
+                        Padding="12,5"
+                        AutomationProperties.Name="导出日志"
+                        Click="ExportButton_Click"
+                        IsEnabled="{x:Bind ViewModel.HasEntries, Mode=OneWay}"
+                        ToolTipService.ToolTip="将当前显示的日志导出为文件">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontSize="13" Glyph="&#xE898;" />
+                            <TextBlock Text="导出" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 主日志卡片：内嵌低噪语义筛选栏 + 列头 + 日志流 -->
+        <Border
+            Grid.Row="1"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource BrandCardBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource CardCornerRadius}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- 卡片顶栏：语义筛选胶囊与条数统计 -->
+                <Border
+                    Grid.Row="0"
+                    Padding="14,10"
+                    Background="{ThemeResource ExpanderHeaderBackground}"
+                    CornerRadius="9,9,0,0">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <!-- 调试：中性柔灰胶囊 -->
+                            <ToggleButton
+                                AutomationProperties.Name="显示调试"
+                                IsChecked="{x:Bind ViewModel.ShowDebug, Mode=TwoWay}"
+                                Style="{StaticResource LogLevelToggleStyle}"
+                                ToolTipService.ToolTip="显示或隐藏调试级别的记录：识别结果变化、匹配分数、实际按键等排查用的细节">
+                                <ToggleButton.Resources>
+                                    <ResourceDictionary>
+                                        <ResourceDictionary.ThemeDictionaries>
+                                            <ResourceDictionary x:Key="Default">
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#16FFFFFF" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#20FFFFFF" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#28FFFFFF" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#34FFFFFF" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#44FFFFFF" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#34FFFFFF" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="Light">
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#10000000" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#16000000" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#1E000000" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#2C000000" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#3A000000" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#2C000000" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="HighContrast">
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                            </ResourceDictionary>
+                                        </ResourceDictionary.ThemeDictionaries>
+                                    </ResourceDictionary>
+                                </ToggleButton.Resources>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Style="{StaticResource LogLevelDotStyle}" Fill="{ThemeResource LogDebugDotBrush}" />
+                                    <TextBlock VerticalAlignment="Center" Text="调试" />
+                                    <TextBlock Style="{StaticResource LogLevelCountTextStyle}" Text="{x:Bind ViewModel.DebugCount, Mode=OneWay}" />
+                                </StackPanel>
+                            </ToggleButton>
+
+                            <!-- 信息：柔和天蓝胶囊 -->
+                            <ToggleButton
+                                AutomationProperties.Name="显示信息"
+                                IsChecked="{x:Bind ViewModel.ShowInformation, Mode=TwoWay}"
+                                Style="{StaticResource LogLevelToggleStyle}"
+                                ToolTipService.ToolTip="显示或隐藏信息">
+                                <ToggleButton.Resources>
+                                    <ResourceDictionary>
+                                        <ResourceDictionary.ThemeDictionaries>
+                                            <ResourceDictionary x:Key="Default">
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#1C60A5FA" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#2860A5FA" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#3260A5FA" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#4260A5FA" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#5660A5FA" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#4260A5FA" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="Light">
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#140078D4" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#1E0078D4" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#280078D4" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#380078D4" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#4C0078D4" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#380078D4" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="HighContrast">
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                            </ResourceDictionary>
+                                        </ResourceDictionary.ThemeDictionaries>
+                                    </ResourceDictionary>
+                                </ToggleButton.Resources>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Style="{StaticResource LogLevelDotStyle}" Fill="{ThemeResource LogInfoAccentBrush}" />
+                                    <TextBlock VerticalAlignment="Center" Text="信息" />
+                                    <TextBlock Style="{StaticResource LogLevelCountTextStyle}" Text="{x:Bind ViewModel.InformationCount, Mode=OneWay}" />
+                                </StackPanel>
+                            </ToggleButton>
+
+                            <!-- 警告：柔和琥珀胶囊 -->
+                            <ToggleButton
+                                AutomationProperties.Name="显示警告"
+                                IsChecked="{x:Bind ViewModel.ShowWarning, Mode=TwoWay}"
+                                Style="{StaticResource LogLevelToggleStyle}"
+                                ToolTipService.ToolTip="显示或隐藏警告">
+                                <ToggleButton.Resources>
+                                    <ResourceDictionary>
+                                        <ResourceDictionary.ThemeDictionaries>
+                                            <ResourceDictionary x:Key="Default">
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#1CFBBF24" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#28FBBF24" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#32FBBF24" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#42FBBF24" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#58FBBF24" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#42FBBF24" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="Light">
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#14C87A00" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#1EC87A00" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#28C87A00" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#38C87A00" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#4CC87A00" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#38C87A00" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="HighContrast">
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                            </ResourceDictionary>
+                                        </ResourceDictionary.ThemeDictionaries>
+                                    </ResourceDictionary>
+                                </ToggleButton.Resources>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Style="{StaticResource LogLevelDotStyle}" Fill="{ThemeResource SystemFillColorCautionBrush}" />
+                                    <TextBlock VerticalAlignment="Center" Text="警告" />
+                                    <TextBlock Style="{StaticResource LogLevelCountTextStyle}" Text="{x:Bind ViewModel.WarningCount, Mode=OneWay}" />
+                                </StackPanel>
+                            </ToggleButton>
+
+                            <!-- 错误：柔和珊瑚红胶囊 -->
+                            <ToggleButton
+                                AutomationProperties.Name="显示错误"
+                                IsChecked="{x:Bind ViewModel.ShowError, Mode=TwoWay}"
+                                Style="{StaticResource LogLevelToggleStyle}"
+                                ToolTipService.ToolTip="显示或隐藏错误">
+                                <ToggleButton.Resources>
+                                    <ResourceDictionary>
+                                        <ResourceDictionary.ThemeDictionaries>
+                                            <ResourceDictionary x:Key="Default">
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#1CF87171" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#28F87171" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#32F87171" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#42F87171" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#56F87171" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#42F87171" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="Light">
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#12C42B1C" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#1CC42B1C" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#26C42B1C" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#38C42B1C" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#4CC42B1C" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="#38C42B1C" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="HighContrast">
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                                <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPressed" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                                            </ResourceDictionary>
+                                        </ResourceDictionary.ThemeDictionaries>
+                                    </ResourceDictionary>
+                                </ToggleButton.Resources>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Style="{StaticResource LogLevelDotStyle}" Fill="{ThemeResource SystemFillColorCriticalBrush}" />
+                                    <TextBlock VerticalAlignment="Center" Text="错误" />
+                                    <TextBlock Style="{StaticResource LogLevelCountTextStyle}" Text="{x:Bind ViewModel.ErrorCount, Mode=OneWay}" />
+                                </StackPanel>
+                            </ToggleButton>
+                        </StackPanel>
+
+                        <TextBlock
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="NoWrap"
+                            Typography.NumeralAlignment="Tabular" />
+                    </Grid>
+                </Border>
+
+                <!-- 列头栏：与下方日志列宽精确对齐 -->
+                <Border
+                    Grid.Row="1"
+                    Padding="18,7,18,7"
+                    Background="{ThemeResource LogColumnHeaderBackgroundBrush}"
+                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="0,1,0,1">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="86" />
+                            <ColumnDefinition Width="44" />
+                            <ColumnDefinition Width="*" MaxWidth="140" />
+                            <ColumnDefinition Width="3*" />
+                            <ColumnDefinition Width="16" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Style="{StaticResource LogColumnHeaderTextStyle}" Text="时间" />
+                        <TextBlock
+                            Grid.Column="1"
+                            HorizontalAlignment="Center"
+                            Style="{StaticResource LogColumnHeaderTextStyle}"
+                            Text="级别" />
+                        <TextBlock Grid.Column="2" Style="{StaticResource LogColumnHeaderTextStyle}" Text="来源" />
+                        <TextBlock Grid.Column="3" Style="{StaticResource LogColumnHeaderTextStyle}" Text="消息" />
+                    </Grid>
+                </Border>
+
+                <!-- 日志流区域 -->
+                <Border
+                    Grid.Row="2"
+                    Padding="6,4,6,6"
+                    Background="{ThemeResource ExpanderContentBackground}"
+                    CornerRadius="0,0,9,9">
+                    <Grid>
+                        <ListView
+                            x:Name="LogList"
+                            AutomationProperties.Name="运行日志"
+                            IsItemClickEnabled="True"
+                            ItemClick="LogList_ItemClick"
+                            ItemsSource="{x:Bind ViewModel.Entries, Mode=OneWay}"
+                            SelectionMode="None">
+                            <ListView.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <!-- 停在底部时跟随最新日志，向上翻看时不被新日志带走。 -->
+                                    <ItemsStackPanel ItemsUpdatingScrollMode="KeepLastItemInView" />
+                                </ItemsPanelTemplate>
+                            </ListView.ItemsPanel>
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="Margin" Value="0" />
+                                    <Setter Property="MinHeight" Value="0" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LogEntryItemViewModel">
+                                    <Grid
+                                        Margin="0,1"
+                                        Background="Transparent"
+                                        RightTapped="LogEntry_RightTapped">
+                                        <!-- 警告行柔和底纹 + 左侧语义色细竖条 -->
+                                        <Border
+                                            Background="{ThemeResource LogCautionRowBackgroundBrush}"
+                                            CornerRadius="6"
+                                            Visibility="{x:Bind IsWarning}" />
+                                        <Border
+                                            Width="2.5"
+                                            Margin="2,5,0,5"
+                                            HorizontalAlignment="Left"
+                                            Background="{ThemeResource SystemFillColorCautionBrush}"
+                                            CornerRadius="1.5"
+                                            Visibility="{x:Bind IsWarning}" />
+
+                                        <!-- 错误行柔和底纹 + 左侧语义色细竖条 -->
+                                        <Border
+                                            Background="{ThemeResource LogCriticalRowBackgroundBrush}"
+                                            CornerRadius="6"
+                                            Visibility="{x:Bind IsError}" />
+                                        <Border
+                                            Width="2.5"
+                                            Margin="2,5,0,5"
+                                            HorizontalAlignment="Left"
+                                            Background="{ThemeResource SystemFillColorCriticalBrush}"
+                                            CornerRadius="1.5"
+                                            Visibility="{x:Bind IsError}" />
+
+                                        <!-- 右键菜单弹出时的锁定高亮 -->
+                                        <Border
+                                            Tag="ContextMenuHighlight"
+                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                            BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            IsHitTestVisible="False"
+                                            Opacity="0">
+                                            <Border.OpacityTransition>
+                                                <ScalarTransition Duration="0:0:0.14" />
+                                            </Border.OpacityTransition>
+                                        </Border>
+
+                                        <Grid Padding="12,7" ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="86" />
+                                                <ColumnDefinition Width="44" />
+                                                <ColumnDefinition Width="*" MaxWidth="140" />
+                                                <ColumnDefinition Width="3*" />
+                                                <ColumnDefinition Width="16" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+
+                                            <Grid Style="{StaticResource LogRowCellStyle}">
+                                                <TextBlock
+                                                    Style="{StaticResource LogRowMetaTextStyle}"
+                                                    Text="{x:Bind Time}"
+                                                    Typography.NumeralAlignment="Tabular" />
+                                            </Grid>
+
+                                            <Border
+                                                Grid.Column="1"
+                                                Style="{StaticResource LogLevelBadgeStyle}"
+                                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                                BorderThickness="1"
+                                                Visibility="{x:Bind IsDebug}">
+                                                <TextBlock
+                                                    Style="{StaticResource LogLevelBadgeTextStyle}"
+                                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                    Text="{x:Bind LevelText}" />
+                                            </Border>
+                                            <Border
+                                                Grid.Column="1"
+                                                Style="{StaticResource LogLevelBadgeStyle}"
+                                                Background="{ThemeResource LogInfoBadgeBackgroundBrush}"
+                                                Visibility="{x:Bind IsInformation}">
+                                                <TextBlock
+                                                    Style="{StaticResource LogLevelBadgeTextStyle}"
+                                                    Foreground="{ThemeResource LogInfoAccentBrush}"
+                                                    Text="{x:Bind LevelText}" />
+                                            </Border>
+                                            <Border
+                                                Grid.Column="1"
+                                                Style="{StaticResource LogLevelBadgeStyle}"
+                                                Background="{ThemeResource DialogCautionTintBackgroundBrush}"
+                                                Visibility="{x:Bind IsWarning}">
+                                                <TextBlock
+                                                    Style="{StaticResource LogLevelBadgeTextStyle}"
+                                                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                                    Text="{x:Bind LevelText}" />
+                                            </Border>
+                                            <Border
+                                                Grid.Column="1"
+                                                Style="{StaticResource LogLevelBadgeStyle}"
+                                                Background="{ThemeResource DialogCriticalTintBackgroundBrush}"
+                                                Visibility="{x:Bind IsError}">
+                                                <TextBlock
+                                                    Style="{StaticResource LogLevelBadgeTextStyle}"
+                                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                                    Text="{x:Bind LevelText}" />
+                                            </Border>
+
+                                            <Grid Grid.Column="2" Style="{StaticResource LogRowCellStyle}">
+                                                <TextBlock Style="{StaticResource LogRowMetaTextStyle}" Text="{x:Bind Source}" />
+                                            </Grid>
+
+                                            <Grid
+                                                Grid.Column="3"
+                                                Style="{StaticResource LogRowCellStyle}"
+                                                Visibility="{x:Bind IsCollapsed, Mode=OneWay}">
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    FontSize="13"
+                                                    Text="{x:Bind Headline}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    TextWrapping="NoWrap" />
+                                            </Grid>
+                                            <TextBlock
+                                                Grid.Column="3"
+                                                Margin="0,1,0,0"
+                                                FontSize="13"
+                                                IsColorFontEnabled="True"
+                                                IsTextSelectionEnabled="True"
+                                                Text="{x:Bind Entry.Message}"
+                                                TextWrapping="Wrap"
+                                                Visibility="{x:Bind IsExpanded, Mode=OneWay}" />
+
+                                            <Grid
+                                                Grid.Column="4"
+                                                HorizontalAlignment="Center"
+                                                Style="{StaticResource LogRowCellStyle}"
+                                                Visibility="{x:Bind HasException}">
+                                                <FontIcon
+                                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                                    FontSize="10"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Glyph="&#xE70D;"
+                                                    Visibility="{x:Bind IsCollapsed, Mode=OneWay}" />
+                                                <FontIcon
+                                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                                    FontSize="10"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Glyph="&#xE70E;"
+                                                    Visibility="{x:Bind IsExpanded, Mode=OneWay}" />
+                                            </Grid>
+
+                                            <!-- 展开后的详情元信息与异常栈 -->
+                                            <Border
+                                                Grid.Row="1"
+                                                Grid.Column="1"
+                                                Grid.ColumnSpan="4"
+                                                Margin="0,8,0,2"
+                                                Padding="10,2,0,2"
+                                                BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                                                BorderThickness="2,0,0,0"
+                                                Visibility="{x:Bind IsExpanded, Mode=OneWay}">
+                                                <StackPanel Spacing="6">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock
+                                                            FontSize="12"
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            IsTextSelectionEnabled="True"
+                                                            Text="{x:Bind FullTime}"
+                                                            Typography.NumeralAlignment="Tabular" />
+                                                        <TextBlock
+                                                            FontSize="12"
+                                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                            Text="·" />
+                                                        <TextBlock
+                                                            FontSize="12"
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            IsTextSelectionEnabled="True"
+                                                            Text="{x:Bind Entry.Source}" />
+                                                    </StackPanel>
+                                                    <Border
+                                                        Padding="10,8"
+                                                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="6"
+                                                        Visibility="{x:Bind HasException}">
+                                                        <TextBlock
+                                                            FontFamily="Cascadia Mono, Consolas"
+                                                            FontSize="12"
+                                                            IsTextSelectionEnabled="True"
+                                                            Text="{x:Bind Entry.Exception}"
+                                                            TextWrapping="Wrap" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <StackPanel Style="{StaticResource EmptyStatePanelStyle}" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
+                            <FontIcon
+                                HorizontalAlignment="Center"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="28"
+                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                Glyph="&#xE9F9;" />
+                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.EmptyText, Mode=OneWay}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </Grid>
         </Border>
 
         <InfoBar
             x:Name="LogNotice"
-            Grid.RowSpan="3"
+            Grid.RowSpan="2"
             Margin="4,0,4,0"
             Canvas.ZIndex="10"
             helpers:InfoBarAutoCloseBehavior.AutoCloseDelayMilliseconds="{StaticResource InfoBarAutoCloseDelayMilliseconds}"

@@ -2,6 +2,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.Windows.Storage.Pickers;
 
 using RocoPilot.Services.Logging;
@@ -15,6 +16,8 @@ namespace RocoPilot.Views;
 
 public sealed partial class LogPage : Page
 {
+    private Border? _contextMenuHighlight;
+
     public LogViewModel ViewModel { get; } = App.GetService<LogViewModel>();
 
     public LogPage()
@@ -66,12 +69,56 @@ public sealed partial class LogPage : Page
         }
 
         e.Handled = true;
-        var copy = new MenuFlyoutItem { Text = "复制这条日志" };
+        var copy = new MenuFlyoutItem
+        {
+            Text = "复制这条日志",
+            Icon = new FontIcon
+            {
+                FontFamily = Application.Current.Resources["SymbolThemeFontFamily"] as FontFamily,
+                Glyph = "\uE8C8"
+            }
+        };
         copy.Click += (_, _) => CopyToClipboard(LogEntryFormatter.Format(item.Entry), "已复制这条日志。");
 
         var menu = new MenuFlyout();
         menu.Items.Add(copy);
+        var highlight = FindContextMenuHighlight(target);
+        if (highlight is not null)
+        {
+            if (_contextMenuHighlight is not null && !ReferenceEquals(_contextMenuHighlight, highlight))
+            {
+                _contextMenuHighlight.Opacity = 0;
+            }
+
+            _contextMenuHighlight = highlight;
+            highlight.Opacity = 1;
+            menu.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_contextMenuHighlight, highlight))
+                {
+                    _contextMenuHighlight = null;
+                }
+
+                highlight.Opacity = 0;
+            };
+        }
+
         menu.ShowAt(target, e.GetPosition(target));
+    }
+
+    private static Border? FindContextMenuHighlight(DependencyObject root)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is Border { Tag: "ContextMenuHighlight" } border)
+            {
+                return border;
+            }
+        }
+
+        return null;
     }
 
     private void CopyButton_Click(object sender, RoutedEventArgs e)

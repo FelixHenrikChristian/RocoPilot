@@ -215,6 +215,7 @@ const localSettings = {
   AppAccentPalette: JSON.stringify('Amber'),
   EncounterStatisticsEnabled: JSON.stringify(true),
   InfoOverlayEncounterPanelEnabled: JSON.stringify(true),
+  InfoOverlayOpacityPercent: JSON.stringify(88),
   NotificationEnabled: JSON.stringify(true),
   NotificationSoundEnabled: JSON.stringify(true),
   AutoBattleSettings: JSON.stringify(autoBattle),

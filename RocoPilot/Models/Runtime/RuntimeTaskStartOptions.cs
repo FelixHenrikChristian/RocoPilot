@@ -38,6 +38,12 @@ public sealed class RuntimeTaskStartOptions
         internal set;
     } = true;
 
+    public int InfoOverlayOpacityPercent
+    {
+        get;
+        internal set;
+    } = Overlay.InfoOverlayAppearance.DefaultOpacityPercent;
+
     public bool EncounterStatisticsEnabled
     {
         get;

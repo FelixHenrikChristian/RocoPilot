@@ -529,6 +529,58 @@
                             FontFamily="{StaticResource SymbolThemeFontFamily}"
                             FontSize="18"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Glyph="&#xE81E;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="背景浓度" TextWrapping="Wrap" />
+                            <TextBlock
+                                Margin="0,2,0,0"
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="调节黑曜石液态玻璃背景的不透明度。"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="10">
+                            <TextBlock
+                                MinWidth="36"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind FormatOverlayOpacityPercent(ViewModel.InfoOverlayOpacityPercent), Mode=OneWay}"
+                                TextAlignment="Right"
+                                Typography.NumeralAlignment="Tabular" />
+                            <Slider
+                                Width="148"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="信息遮罩窗口背景浓度"
+                                IsThumbToolTipEnabled="False"
+                                Maximum="98"
+                                Minimum="50"
+                                SnapsTo="StepValues"
+                                StepFrequency="2"
+                                Value="{x:Bind ViewModel.InfoOverlayOpacitySliderValue, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border
+                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        BorderThickness="0,1,0,0" />
+
+                    <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontSize="18"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Glyph="&#xE777;" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="重置位置" TextWrapping="Wrap" />

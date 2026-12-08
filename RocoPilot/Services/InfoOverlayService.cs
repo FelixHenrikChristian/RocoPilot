@@ -82,6 +82,16 @@ public sealed class InfoOverlayService : IInfoOverlayService, IInfoOverlayNotifi
         });
     }
 
+    public void SetOpacity(int opacityPercent)
+    {
+        var clamped = InfoOverlayAppearance.ClampOpacityPercent(opacityPercent);
+        RunOnDispatcher(() =>
+        {
+            _overlayWindow?.SetOpacity(clamped);
+            _islandWindow?.SetOpacity(clamped);
+        });
+    }
+
     public void UpdateTaskIndicators(bool isEncounterStatisticsEnabled, bool isAutoBattleEnabled)
     {
         RunOnDispatcher(() =>
@@ -138,11 +148,13 @@ public sealed class InfoOverlayService : IInfoOverlayService, IInfoOverlayNotifi
                 state.Options.AutoBattleSettings.IsEnabled);
             var records = _overlayWindow;
             records.Closed += (_, _) => { if (ReferenceEquals(_overlayWindow, records)) _overlayWindow = null; };
+            records.SetOpacity(state.Options.InfoOverlayOpacityPercent);
             records.SetEncounterPanelVisible(state.Options.InfoOverlayEncounterPanelEnabled);
             _islandWindow = new InfoOverlayWindow(state.TargetWindow, state.Options.InfoOverlayLocked,
                 state.Options.EncounterStatisticsEnabled, state.Options.AutoBattleSettings.IsEnabled, isIsland: true);
             var island = _islandWindow;
             island.Closed += (_, _) => { if (ReferenceEquals(_islandWindow, island)) _islandWindow = null; };
+            island.SetOpacity(state.Options.InfoOverlayOpacityPercent);
             _overlayWindow.UpdateSnapshot(_lastSnapshot!);
             _islandWindow.UpdateUidNotice(_uidNotice);
             _islandWindow.UpdateSnapshot(_lastSnapshot!);

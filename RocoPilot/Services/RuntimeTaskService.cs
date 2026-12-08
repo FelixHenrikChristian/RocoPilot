@@ -60,6 +60,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
     private int _queuedAutoBattleSkillFailureTipRecognition;
     private bool _settingsLoaded;
     private bool _infoOverlayEncounterPanelEnabled = true;
+    private int _infoOverlayOpacityPercent = Models.Overlay.InfoOverlayAppearance.DefaultOpacityPercent;
     private volatile GameScene _scene;
     private DateTimeOffset? _unrecognizedStateDetectedAt;
     private volatile bool _isSuspended;
@@ -186,6 +187,12 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
             var savedInfoOverlayEncounterPanelEnabled =
                 await _localSettingsService.ReadSettingAsync<bool?>(SettingsKeys.InfoOverlayEncounterPanelEnabled);
             _infoOverlayEncounterPanelEnabled = savedInfoOverlayEncounterPanelEnabled ?? true;
+
+            var savedInfoOverlayOpacityPercent =
+                await _localSettingsService.ReadSettingAsync<int?>(SettingsKeys.InfoOverlayOpacityPercent);
+            _infoOverlayOpacityPercent = savedInfoOverlayOpacityPercent.HasValue
+                ? Models.Overlay.InfoOverlayAppearance.ClampOpacityPercent(savedInfoOverlayOpacityPercent.Value)
+                : Models.Overlay.InfoOverlayAppearance.DefaultOpacityPercent;
 
             var savedAutoBattleSettings =
                 await _localSettingsService.ReadSettingAsync<AutoBattleSettings>(SettingsKeys.AutoBattleSettings);
@@ -331,6 +338,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
                 _logger.LogWarning("缺少捕捉按钮模板，本次运行无法识别奇遇效果解除：{Template}", markerTemplate);
 
             options.InfoOverlayEncounterPanelEnabled = InfoOverlayEncounterPanelEnabled;
+            options.InfoOverlayOpacityPercent = InfoOverlayOpacityPercent;
             var state = new RuntimeTaskState(
                 targetWindow,
                 recognitionRegionConfig,

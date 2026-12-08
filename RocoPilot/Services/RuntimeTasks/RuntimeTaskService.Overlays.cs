@@ -119,6 +119,39 @@ public sealed partial class RuntimeTaskService
         }
     }
 
+    public int InfoOverlayOpacityPercent => _infoOverlayOpacityPercent;
+
+    public void SetInfoOverlayOpacityPercent(int opacityPercent)
+    {
+        var clamped = Models.Overlay.InfoOverlayAppearance.ClampOpacityPercent(opacityPercent);
+        if (_infoOverlayOpacityPercent == clamped)
+        {
+            return;
+        }
+
+        _infoOverlayOpacityPercent = clamped;
+        if (CurrentState is { } state)
+        {
+            state.Options.InfoOverlayOpacityPercent = clamped;
+        }
+
+        _infoOverlayService.SetOpacity(clamped);
+        _ = SaveInfoOverlayOpacityPercentAsync(clamped);
+        NotifySettingsChanged();
+    }
+
+    private async Task SaveInfoOverlayOpacityPercentAsync(int opacityPercent)
+    {
+        try
+        {
+            await _localSettingsService.SaveSettingAsync(SettingsKeys.InfoOverlayOpacityPercent, opacityPercent);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "保存信息遮罩透明度设置失败，下次启动会恢复为之前的状态");
+        }
+    }
+
     private void UpdateInfoOverlayTaskIndicators()
     {
         _infoOverlayService.UpdateTaskIndicators(EncounterStatisticsEnabled, _autoBattleSettings.IsEnabled);

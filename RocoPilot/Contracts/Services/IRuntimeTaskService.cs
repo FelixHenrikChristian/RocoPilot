@@ -26,6 +26,11 @@ public interface IRuntimeTaskService
         get;
     }
 
+    int InfoOverlayOpacityPercent
+    {
+        get;
+    }
+
     AutoBattleSettings AutoBattleSettings
     {
         get;
@@ -46,6 +51,8 @@ public interface IRuntimeTaskService
     void SetInfoOverlayLocked(bool isLocked);
 
     void SetInfoOverlayEncounterPanelEnabled(bool isEnabled);
+
+    void SetInfoOverlayOpacityPercent(int opacityPercent);
 
     void SetAutoBattleSettings(AutoBattleSettings settings);
 

@@ -55,6 +55,31 @@ public sealed class RuntimeTaskStartupTests
     }
 
     [TestMethod]
+    public async Task OverlayOpacityPreferenceSurvivesRestartAndClampsWhileRunning()
+    {
+        var settings = new ControlledSettingsStore();
+        using (var first = new StartupFixture(settings: settings))
+        {
+            await first.Runtime.LoadSettingsAsync();
+            Assert.AreEqual(InfoOverlayAppearance.DefaultOpacityPercent, first.Runtime.InfoOverlayOpacityPercent);
+            first.Runtime.SetInfoOverlayOpacityPercent(64);
+        }
+
+        using var restarted = new StartupFixture(settings: settings);
+        Assert.IsTrue((await restarted.Runtime.StartAsync(Options(enabled: false))).Success);
+        try
+        {
+            Assert.AreEqual(64, restarted.Runtime.InfoOverlayOpacityPercent);
+            Assert.AreEqual(64, restarted.Runtime.CurrentState!.Options.InfoOverlayOpacityPercent);
+            restarted.Runtime.SetInfoOverlayOpacityPercent(10);
+            Assert.AreEqual(InfoOverlayAppearance.MinOpacityPercent, restarted.Overlay.OverlayOpacityPercent);
+            Assert.AreEqual(InfoOverlayAppearance.MinOpacityPercent, restarted.Runtime.CurrentState.Options.InfoOverlayOpacityPercent);
+            Assert.AreEqual(InfoOverlayAppearance.MinOpacityPercent, settings.ReadSaved<int?>(SettingsKeys.InfoOverlayOpacityPercent));
+        }
+        finally { await restarted.Runtime.StopAsync(); }
+    }
+
+    [TestMethod]
     public async Task ScreenshotHotkeySavesClientAreaWithoutStartingRealtimeTask()
     {
         using var fixture = new StartupFixture();
@@ -1023,6 +1048,8 @@ public sealed class RuntimeTaskStartupTests
         public void SetLocked(bool isLocked) { }
         public bool? EncounterPanelVisible { get; private set; }
         public void SetEncounterPanelVisible(bool isVisible) => EncounterPanelVisible = isVisible;
+        public int? OverlayOpacityPercent { get; private set; }
+        public void SetOpacity(int opacityPercent) => OverlayOpacityPercent = opacityPercent;
         public void UpdateTaskIndicators(bool isEncounterStatisticsEnabled, bool isAutoBattleEnabled) { }
         public void UpdateSnapshot(InfoOverlaySnapshot snapshot) => Snapshot = snapshot;
         public void ShowOcrResult(string regionId, string text) { }

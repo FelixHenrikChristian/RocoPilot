@@ -72,6 +72,16 @@ public partial class MainViewModel : ObservableRecipient
     public partial bool IsInfoOverlayEncounterPanelEnabled { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InfoOverlayOpacitySliderValue))]
+    public partial int InfoOverlayOpacityPercent { get; set; }
+
+    public double InfoOverlayOpacitySliderValue
+    {
+        get => InfoOverlayOpacityPercent;
+        set => InfoOverlayOpacityPercent = Models.Overlay.InfoOverlayAppearance.ClampOpacityPercent((int)Math.Round(value));
+    }
+
+    [ObservableProperty]
     public partial bool IsLaunchNotificationOpen { get; set; }
 
     [ObservableProperty]
@@ -114,6 +124,7 @@ public partial class MainViewModel : ObservableRecipient
         SelectedCaptureMethod = CaptureMethods[0];
         SelectedKeyboardInputMethod = FindKeyboardInputMethod(_runtimeTaskService.AutoBattleSettings.KeyboardInputMethod);
         IsInfoOverlayEncounterPanelEnabled = _runtimeTaskService.InfoOverlayEncounterPanelEnabled;
+        InfoOverlayOpacityPercent = _runtimeTaskService.InfoOverlayOpacityPercent;
         IsRealtimeCaptureRunning = _runtimeTaskService.IsRunning;
         if (_runtimeTaskService.CurrentState is { } currentState)
         {
@@ -233,6 +244,14 @@ public partial class MainViewModel : ObservableRecipient
         }
     }
 
+    partial void OnInfoOverlayOpacityPercentChanged(int value)
+    {
+        if (!_isApplyingRuntimeTaskSettings)
+        {
+            _runtimeTaskService.SetInfoOverlayOpacityPercent(value);
+        }
+    }
+
     partial void OnSelectedKeyboardInputMethodChanged(KeyboardInputMethodOption? value)
     {
         if (_isApplyingRuntimeTaskSettings || value is null)
@@ -263,6 +282,7 @@ public partial class MainViewModel : ObservableRecipient
         {
             SelectedKeyboardInputMethod = FindKeyboardInputMethod(_runtimeTaskService.AutoBattleSettings.KeyboardInputMethod);
             IsInfoOverlayEncounterPanelEnabled = _runtimeTaskService.InfoOverlayEncounterPanelEnabled;
+            InfoOverlayOpacityPercent = _runtimeTaskService.InfoOverlayOpacityPercent;
             if (_runtimeTaskService.CurrentState is { } state)
             {
                 IsMaskOverlayEnabled = state.Options.RecognitionOverlayEnabled;

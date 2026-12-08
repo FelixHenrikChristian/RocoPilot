@@ -30,11 +30,13 @@ public sealed partial class InfoOverlayWindow : WindowEx
 
     private static readonly TimeSpan FollowInterval = TimeSpan.FromMilliseconds(250);
     private static readonly Color IslandStatusForeground = Color.FromArgb(0xFF, 0x34, 0xD3, 0x99);
-    private static readonly Color CounterPrimaryForeground = Color.FromArgb(0xFF, 0xF6, 0xF4, 0xF8);
-    private static readonly Color CounterSecondaryForeground = Color.FromArgb(0xFF, 0x9B, 0x9B, 0xAA);
+    private static readonly Color CounterPrimaryForeground = Color.FromArgb(0xFF, 0xF8, 0xFA, 0xFC);
+    private static readonly Color CounterSecondaryForeground = Color.FromArgb(0xFF, 0xA8, 0xB3, 0xC5);
 
+    private BrandPaletteColors _paletteColors = AppAccentPaletteManager.AmberPalette;
     private Color _accentPrimaryColor = AppAccentPaletteManager.AmberPalette.DarkTextPrimary;
     private Color _accentFillColor = AppAccentPaletteManager.AmberPalette.DarkFillDefault;
+    private int _opacityPercent = InfoOverlayAppearance.DefaultOpacityPercent;
 
     private readonly CaptureTargetWindow _targetWindow;
     private readonly DispatcherQueueTimer _followTimer;
@@ -73,8 +75,8 @@ public sealed partial class InfoOverlayWindow : WindowEx
         _isIsland = isIsland;
 
         InitializeComponent();
-        InfoPanel.Visibility = isIsland ? Visibility.Collapsed : Visibility.Visible;
-        IslandPanel.Visibility = isIsland ? Visibility.Visible : Visibility.Collapsed;
+        InfoOuterRim.Visibility = isIsland ? Visibility.Collapsed : Visibility.Visible;
+        IslandOuterRim.Visibility = isIsland ? Visibility.Visible : Visibility.Collapsed;
         ApplyPaletteColors(AppAccentPaletteManager.CurrentPaletteColors);
         AppAccentPaletteManager.PaletteChanged += OnPaletteChanged;
         UpdateTaskIndicators(isEncounterStatisticsEnabled, isAutoBattleEnabled);
@@ -142,6 +144,15 @@ public sealed partial class InfoOverlayWindow : WindowEx
         UpdateOverlayState(forceMove: true);
     }
 
+    public void SetOpacity(int opacityPercent)
+    {
+        if (_isClosed) return;
+        var clamped = InfoOverlayAppearance.ClampOpacityPercent(opacityPercent);
+        if (_opacityPercent == clamped) return;
+        _opacityPercent = clamped;
+        ApplyGlassAppearance();
+    }
+
     public void UpdateSnapshot(InfoOverlaySnapshot snapshot)
     {
         if (_isClosed) return;
@@ -191,7 +202,14 @@ public sealed partial class InfoOverlayWindow : WindowEx
         presenter.IsMaximizable = false;
         presenter.IsMinimizable = false;
         presenter.SetBorderAndTitleBar(false, false);
-        AppWindow.IsShownInSwitchers = false;
+        try
+        {
+            // 部分桌面/精简 shell 环境不支持 ITaskbarList，后续 ApplyTransparentOverlayStyles 的 WS_EX_TOOLWINDOW 会兜底隐藏任务栏与 Alt+Tab 入口。
+            AppWindow.IsShownInSwitchers = false;
+        }
+        catch (NotImplementedException)
+        {
+        }
     }
 
     private void ApplyLockState(bool show = true)
@@ -284,9 +302,9 @@ public sealed partial class InfoOverlayWindow : WindowEx
                 Math.Min((int)Math.Ceiling(_islandHeight * rasterizationScale), availableHeight));
         var width = Math.Min((int)Math.Ceiling(OverlayWidth * rasterizationScale), availableWidth);
         // 记录列表独立测量，灵动岛伸缩不会改变它的位置。
-        InfoPanel.Measure(new Size(width / rasterizationScale, double.PositiveInfinity));
+        InfoOuterRim.Measure(new Size(width / rasterizationScale, double.PositiveInfinity));
         var height = Math.Min(availableHeight, (int)Math.Ceiling(
-            Math.Max(MinOverlayHeight, InfoPanel.DesiredSize.Height) * rasterizationScale));
+            Math.Max(MinOverlayHeight, InfoOuterRim.DesiredSize.Height) * rasterizationScale));
 
         return new SizeInt32(width, height);
     }
@@ -349,24 +367,31 @@ public sealed partial class InfoOverlayWindow : WindowEx
 
     private void ApplyPaletteColors(BrandPaletteColors colors)
     {
+        _paletteColors = colors;
         _accentPrimaryColor = colors.DarkTextPrimary;
         _accentFillColor = colors.DarkFillDefault;
+        ApplyGlassAppearance();
+    }
 
-        if (InfoPanelBorderBrush.GradientStops.Count > 0)
-        {
-            InfoPanelBorderBrush.GradientStops[0].Color = Color.FromArgb(0x52, _accentPrimaryColor.R, _accentPrimaryColor.G, _accentPrimaryColor.B);
-        }
+    private void ApplyGlassAppearance()
+    {
+        var (infoTop, infoBottom) = InfoOverlayAppearance.ResolveGlassBackgroundColors(_opacityPercent, isIsland: false);
+        var (islandTop, islandBottom) = InfoOverlayAppearance.ResolveGlassBackgroundColors(_opacityPercent, isIsland: true);
 
-        if (IslandPanelBorderBrush.GradientStops.Count > 0)
-        {
-            IslandPanelBorderBrush.GradientStops[0].Color = Color.FromArgb(0x5A, _accentPrimaryColor.R, _accentPrimaryColor.G, _accentPrimaryColor.B);
-        }
+        UpdateDualStopBrush(InfoPanelBgBrush, infoTop, infoBottom);
+        UpdateDualStopBrush(IslandPanelBgBrush, islandTop, islandBottom);
+
+        ApplyFresnelBorderStops(InfoPanelBorderBrush, 0x6E, 0x34);
+        ApplyFresnelBorderStops(IslandPanelBorderBrush, 0x74, 0x3C);
+
+        UpdateTopSheenBrush(InfoTopSheenBrush);
+        UpdateTopSheenBrush(IslandTopSheenBrush);
 
         var accentBrush = new SolidColorBrush(_accentPrimaryColor);
         IslandMagicHeartPath.Fill = accentBrush;
         IslandMagicText.Foreground = accentBrush;
-        IslandAvatar.Background = new SolidColorBrush(Color.FromArgb(0x22, _accentFillColor.R, _accentFillColor.G, _accentFillColor.B));
-        IslandAvatar.BorderBrush = new SolidColorBrush(Color.FromArgb(0x42, _accentFillColor.R, _accentFillColor.G, _accentFillColor.B));
+        IslandAvatar.Background = new SolidColorBrush(Color.FromArgb(0x1C, _accentFillColor.R, _accentFillColor.G, _accentFillColor.B));
+        IslandAvatar.BorderBrush = new SolidColorBrush(Color.FromArgb(0x3E, _accentPrimaryColor.R, _accentPrimaryColor.G, _accentPrimaryColor.B));
 
         if (_isIsland)
         {
@@ -376,6 +401,42 @@ public sealed partial class InfoOverlayWindow : WindowEx
         {
             RenderCounters(_renderedCounters, force: true);
         }
+    }
+
+    private static void UpdateDualStopBrush(LinearGradientBrush brush, Color topColor, Color bottomColor)
+    {
+        if (brush.GradientStops.Count < 2)
+        {
+            return;
+        }
+
+        brush.GradientStops[0].Color = topColor;
+        brush.GradientStops[1].Color = bottomColor;
+    }
+
+    private void ApplyFresnelBorderStops(LinearGradientBrush brush, byte topLeftAlpha, byte bottomRightAlpha)
+    {
+        if (brush.GradientStops.Count == 0)
+        {
+            return;
+        }
+
+        brush.GradientStops[0].Color = InfoOverlayAppearance.WithAlpha(_paletteColors.AccentLight3, topLeftAlpha);
+        if (brush.GradientStops.Count > 3)
+        {
+            brush.GradientStops[3].Color = InfoOverlayAppearance.WithAlpha(_paletteColors.Accent, bottomRightAlpha);
+        }
+    }
+
+    private void UpdateTopSheenBrush(LinearGradientBrush brush)
+    {
+        if (brush.GradientStops.Count < 2)
+        {
+            return;
+        }
+
+        brush.GradientStops[0].Color = InfoOverlayAppearance.WithAlpha(_paletteColors.AccentLight3, 0x2C);
+        brush.GradientStops[1].Color = InfoOverlayAppearance.WithAlpha(_paletteColors.AccentLight3, 0x00);
     }
 
     private void RenderCounters(IReadOnlyList<InfoOverlayCounter> counters, bool force = false)
@@ -402,7 +463,7 @@ public sealed partial class InfoOverlayWindow : WindowEx
     private Border CreateCounterRow(InfoOverlayCounter counter, int rank)
     {
         var featured = rank == 1;
-        var row = new Grid { ColumnSpacing = 8, Height = featured ? 40 : 26 };
+        var row = new Grid { ColumnSpacing = 8, Height = featured ? 38 : 26 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -417,7 +478,7 @@ public sealed partial class InfoOverlayWindow : WindowEx
         };
         Typography.SetNumeralAlignment(rankText, FontNumeralAlignment.Tabular);
         row.Children.Add(rankText);
-        var avatar = CreateCounterAvatar(counter.CreatureName, featured ? 36 : 24);
+        var avatar = CreateCounterAvatar(counter.CreatureName, featured ? 36 : 24, featured ? 10 : 7);
         Grid.SetColumn(avatar, 1);
         row.Children.Add(avatar);
         var name = new TextBlock
@@ -433,12 +494,13 @@ public sealed partial class InfoOverlayWindow : WindowEx
         ToolTipService.SetToolTip(name, counter.CreatureName);
         Grid.SetColumn(name, 2);
         row.Children.Add(name);
+        var secondaryCountColor = InfoOverlayAppearance.WithAlpha(_accentPrimaryColor, 0xCC);
         var count = new TextBlock
         {
             Text = counter.PollutionCount.ToString(),
-            FontSize = featured ? GetFeaturedCounterFontSize(counter.PollutionCount) : 14,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(_accentPrimaryColor),
+            FontSize = featured ? GetFeaturedCounterFontSize(counter.PollutionCount) : 13,
+            FontWeight = featured ? FontWeights.Bold : FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(featured ? _accentPrimaryColor : secondaryCountColor),
             VerticalAlignment = VerticalAlignment.Center,
             TextAlignment = TextAlignment.Right
         };
@@ -448,28 +510,30 @@ public sealed partial class InfoOverlayWindow : WindowEx
 
         return new Border
         {
-            Padding = featured ? new Thickness(6, 4, 8, 4) : new Thickness(6, 1, 8, 1),
-            CornerRadius = new CornerRadius(8),
+            Padding = featured ? new Thickness(8, 5, 10, 5) : new Thickness(8, 2, 10, 2),
+            CornerRadius = new CornerRadius(12),
             BorderThickness = new Thickness(1),
             Background = featured
-                ? new SolidColorBrush(Color.FromArgb(0x14, _accentFillColor.R, _accentFillColor.G, _accentFillColor.B))
+                ? new SolidColorBrush(Color.FromArgb(0x16, _accentFillColor.R, _accentFillColor.G, _accentFillColor.B))
                 : new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
             BorderBrush = featured
-                ? new SolidColorBrush(Color.FromArgb(0x2C, _accentFillColor.R, _accentFillColor.G, _accentFillColor.B))
+                ? new SolidColorBrush(Color.FromArgb(0x28, _accentPrimaryColor.R, _accentPrimaryColor.G, _accentPrimaryColor.B))
                 : new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
             Child = row
         };
     }
 
-    private Border CreateCounterAvatar(string creatureName, double size)
+    private Border CreateCounterAvatar(string creatureName, double size, double? cornerRadius = null)
     {
         var avatar = new Border
         {
             Width = size,
             Height = size,
             VerticalAlignment = VerticalAlignment.Center,
-            CornerRadius = (CornerRadius)Application.Current.Resources[size > 30 ? "OverlayCornerRadius" : "ControlCornerRadius"],
-            Background = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF)),
+            CornerRadius = cornerRadius.HasValue
+                ? new CornerRadius(cornerRadius.Value)
+                : (CornerRadius)Application.Current.Resources[size > 30 ? "OverlayCornerRadius" : "ControlCornerRadius"],
+            Background = new SolidColorBrush(Color.FromArgb(0x20, 0xFF, 0xFF, 0xFF)),
             Child = CreateAvatarPlaceholder(size)
         };
         var key = TextMatchingHelper.NormalizeSpiritNameForMatching(creatureName);

@@ -16,9 +16,13 @@ public sealed partial class InfoOverlayWindow
     private InfoOverlaySnapshot _islandSnapshot = InfoOverlaySnapshot.CreateInitial(DateTimeOffset.Now);
     private InfoOverlayNotice? _uidNotice;
     private InfoOverlayIslandPresentation? _islandPresentation;
-    private const double CollapsedIslandWidth = 278, CollapsedIslandHeight = 46, ExpandedIslandWidth = 360;
-    private double _islandWidth = CollapsedIslandWidth, _islandHeight = CollapsedIslandHeight;
-    private double _animationFromWidth, _animationFromHeight, _animationToWidth = CollapsedIslandWidth, _animationToHeight = CollapsedIslandHeight;
+    private const double IslandExpandAnimationMs = 420;
+    private const double IslandCollapseAnimationMs = 300;
+    private double _islandWidth = InfoOverlayAppearance.CollapsedIslandWidth;
+    private double _islandHeight = InfoOverlayAppearance.CollapsedIslandHeight;
+    private double _islandCornerRadius = InfoOverlayAppearance.CollapsedCornerRadius;
+    private double _animationFromWidth, _animationFromHeight, _animationFromCornerRadius = InfoOverlayAppearance.CollapsedCornerRadius;
+    private double _animationToWidth = InfoOverlayAppearance.CollapsedIslandWidth, _animationToHeight = InfoOverlayAppearance.CollapsedIslandHeight, _animationToCornerRadius = InfoOverlayAppearance.CollapsedCornerRadius;
     private DateTimeOffset _islandAnimationStartedAt;
     private bool _islandExpanding;
     private bool _hasPendingShinyBadge;
@@ -32,11 +36,9 @@ public sealed partial class InfoOverlayWindow
         _islandAnimationTimer.Interval = TimeSpan.FromMilliseconds(16);
         _islandAnimationTimer.Tick += (_, _) =>
         {
-            var t = Math.Clamp((DateTimeOffset.UtcNow - _islandAnimationStartedAt).TotalMilliseconds / 280, 0, 1);
-            var eased = 1 - Math.Pow(1 - t, 3);
-            _islandWidth = _animationFromWidth + (_animationToWidth - _animationFromWidth) * eased;
-            _islandHeight = _animationFromHeight + (_animationToHeight - _animationFromHeight) * eased;
-            IslandDetails.Opacity = _islandExpanding ? Math.Clamp((t - 0.25) / 0.75, 0, 1) : 1 - t;
+            var duration = _islandExpanding ? IslandExpandAnimationMs : IslandCollapseAnimationMs;
+            var t = Math.Clamp((DateTimeOffset.UtcNow - _islandAnimationStartedAt).TotalMilliseconds / duration, 0, 1);
+            ApplyIslandAnimationFrame(t);
             if (t >= 1)
             {
                 _islandAnimationTimer.Stop();
@@ -44,6 +46,45 @@ public sealed partial class InfoOverlayWindow
             }
             if (!_isDragging) UpdateOverlayState(forceMove: true);
         };
+    }
+
+    private void ApplyIslandCornerRadius(double innerRadius)
+    {
+        _islandCornerRadius = innerRadius;
+        IslandPanel.CornerRadius = new CornerRadius(innerRadius);
+        IslandOuterRim.CornerRadius = new CornerRadius(innerRadius + InfoOverlayAppearance.OuterRimThickness);
+    }
+
+    private void ApplyIslandAnimationFrame(double normalizedTime)
+    {
+        var (width, height, radius) = InfoOverlayAppearance.EvaluateIslandFrame(
+            _animationFromWidth, _animationToWidth,
+            _animationFromHeight, _animationToHeight,
+            _animationFromCornerRadius, _animationToCornerRadius,
+            normalizedTime, _islandExpanding);
+        _islandWidth = width;
+        _islandHeight = height;
+        ApplyIslandCornerRadius(radius);
+
+        if (_islandExpanding)
+        {
+            var detailT = Math.Clamp((normalizedTime - 0.20) / 0.55, 0, 1);
+            var detailEase = 1 - Math.Pow(1 - detailT, 3);
+            IslandDetails.Opacity = detailEase;
+            var scale = 0.96 + 0.04 * detailEase;
+            IslandDetailsScale.ScaleX = scale;
+            IslandDetailsScale.ScaleY = scale;
+            IslandDetailsTranslate.Y = 6 * (1 - detailEase);
+        }
+        else
+        {
+            var collapseT = Math.Clamp(normalizedTime / 0.42, 0, 1);
+            IslandDetails.Opacity = 1 - collapseT;
+            var scale = 1 - 0.04 * collapseT;
+            IslandDetailsScale.ScaleX = scale;
+            IslandDetailsScale.ScaleY = scale;
+            IslandDetailsTranslate.Y = -3 * collapseT;
+        }
     }
 
     private void UpdateIslandSnapshot(InfoOverlaySnapshot snapshot)
@@ -107,10 +148,28 @@ public sealed partial class InfoOverlayWindow
         // 待确认标记只增加收起时的宽度，不撑高窗口或挤占操作详情。
         if (wasExpanded == (presentation is not null) && (wasExpanded || !badgeChanged)) return;
         _islandExpanding = presentation is not null;
-        _animationFromWidth = _islandWidth; _animationFromHeight = _islandHeight;
-        _animationToWidth = _islandExpanding ? ExpandedIslandWidth : CollapsedIslandWidth + (hasPendingBadge ? 62 : 0);
-        _animationToHeight = _islandExpanding ? 132 : CollapsedIslandHeight;
-        IslandPanel.CornerRadius = new CornerRadius(_islandExpanding ? 22 : 23);
+        _animationFromWidth = _islandWidth;
+        _animationFromHeight = _islandHeight;
+        _animationFromCornerRadius = _islandCornerRadius;
+        _animationToWidth = _islandExpanding
+            ? InfoOverlayAppearance.ExpandedIslandWidth
+            : InfoOverlayAppearance.CollapsedIslandWidth + (hasPendingBadge ? InfoOverlayAppearance.PendingShinyBadgeWidthDelta : 0);
+        _animationToHeight = _islandExpanding
+            ? InfoOverlayAppearance.ExpandedIslandHeight
+            : InfoOverlayAppearance.CollapsedIslandHeight;
+        _animationToCornerRadius = _islandExpanding
+            ? InfoOverlayAppearance.ExpandedCornerRadius
+            : InfoOverlayAppearance.CollapsedCornerRadius;
+
+        if (!UiMotionHelper.IsMotionEnabled())
+        {
+            _islandAnimationTimer?.Stop();
+            ApplyIslandAnimationFrame(1);
+            if (!_islandExpanding) IslandDetails.Visibility = Visibility.Collapsed;
+            if (!_isDragging) UpdateOverlayState(forceMove: true);
+            return;
+        }
+
         _islandAnimationStartedAt = DateTimeOffset.UtcNow;
         _islandAnimationTimer?.Start();
     }
@@ -130,6 +189,6 @@ public sealed partial class InfoOverlayWindow
             ? new FontIcon { FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 23,
                 Glyph = presentation.IsWarning || presentation.IsError ? "\uE7BA" : "\uF272",
                 Foreground = new SolidColorBrush(_accentPrimaryColor) }
-            : CreateCounterAvatar(presentation.CreatureName, 40);
+            : CreateCounterAvatar(presentation.CreatureName, 42, cornerRadius: 12);
     }
 }

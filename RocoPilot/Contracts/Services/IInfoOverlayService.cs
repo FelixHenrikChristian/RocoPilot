@@ -15,6 +15,8 @@ public interface IInfoOverlayService
 
     void SetEncounterPanelVisible(bool isVisible);
 
+    void SetOpacity(int opacityPercent);
+
     void UpdateTaskIndicators(bool isEncounterStatisticsEnabled, bool isAutoBattleEnabled);
 
     void UpdateSnapshot(InfoOverlaySnapshot snapshot);

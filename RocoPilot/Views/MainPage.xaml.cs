@@ -55,6 +55,8 @@ public sealed partial class MainPage : Page
 
     private string GetLockAction(bool isLocked) => isLocked ? "解锁位置" : "锁定位置";
 
+    private string FormatOverlayOpacityPercent(int opacityPercent) => $"{opacityPercent}%";
+
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         ActualThemeChanged -= OnActualThemeChanged;

@@ -8,6 +8,7 @@ The upstream `YuehaiTeam/kachina-installer` version, download URL, and SHA-256 c
 
 - `update/build-kachina.ps1` automatically downloads `kachina-builder.exe` on first run and verifies its SHA-256 checksum against `kachina-version.json`.
 - If the local cached `kachina-builder.exe` does not match the pinned hash (for example after merging an upgrade PR), the script automatically re-downloads the locked version.
+- Both `RocoPilot.update.exe` and `RocoPilot.Install.exe` are packed with the same icon (`RocoPilot/Assets/RocoPilot-Install.ico`) and transparent left cover (`update/theme/installer-cover.webp`) so self-updating stays consistent; pass `-IconPath` or `-ThemePath` to override locally.
 - `.github/workflows/update-kachina.yml` checks upstream releases daily (and can be triggered manually via `workflow_dispatch`). When a newer version is published, it verifies a full Windows packaging build first and then opens or updates a PR against `master`.
   - Repository setting required once: **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**.
 

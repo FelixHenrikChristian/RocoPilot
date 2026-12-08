@@ -17,7 +17,7 @@
     "${INSTALL_PATH}/Screenshots"
   ],
   "title": "RocoPilot",
-  "description": "RocoPilot",
+  "description": "让冒险更轻松",
   "windowTitle": "RocoPilot Installer",
   "uacStrategy": "prefer-admin",
   "runtimes": [

@@ -64,8 +64,10 @@ else {
     $icon = [System.IO.Path]::GetFullPath((Join-Path (Get-Location) $IconPath))
 }
 
-$theme = $null
-if (-not [string]::IsNullOrWhiteSpace($ThemePath)) {
+if ([string]::IsNullOrWhiteSpace($ThemePath)) {
+    $theme = Join-Path $updateDir "theme\installer-cover.webp"
+}
+else {
     $theme = [System.IO.Path]::GetFullPath((Join-Path (Get-Location) $ThemePath))
 }
 
@@ -111,7 +113,7 @@ function Unblock-Executable {
 }
 
 function Get-RocoPilotVersion {
-    [xml]$projectXml = Get-Content $project -Raw
+    [xml]$projectXml = Get-Content $project -Raw -Encoding UTF8
     $versionNode = $projectXml.Project.PropertyGroup |
         Where-Object { $_.Version } |
         Select-Object -First 1
@@ -128,7 +130,7 @@ function Resolve-KachinaBuilderSpec {
         throw "Kachina version manifest was not found at '$versionManifestPath'."
     }
 
-    $manifest = Get-Content $versionManifestPath -Raw | ConvertFrom-Json
+    $manifest = Get-Content $versionManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $repository = [string]$manifest.repository
     $assetName = if ([string]::IsNullOrWhiteSpace($manifest.assetName)) { "kachina-builder.exe" } else { [string]$manifest.assetName }
     $resolvedVersion = [string]$manifest.version
@@ -222,7 +224,7 @@ function New-EffectiveConfig {
         $githubUrl = "https://github.com/FelixHenrikChristian/RocoPilot/releases/latest/download/RocoPilot.Install.exe"
     }
 
-    $config = Get-Content $configTemplate -Raw | ConvertFrom-Json
+    $config = Get-Content $configTemplate -Raw -Encoding UTF8 | ConvertFrom-Json
     $sources = @(
         [pscustomobject]@{
             id = "github"

@@ -862,6 +862,7 @@ public sealed class IndependentTaskServiceTests
 
     private sealed class WindowStub : IGameWindowService
     {
+        public bool Alive = true;
         public int ForegroundCalls;
         public Action<CaptureTargetWindow>? OnForeground;
         public string TargetProcessName => "test-game";
@@ -872,6 +873,9 @@ public sealed class IndependentTaskServiceTests
             OnForeground?.Invoke(window);
             return true;
         }
+        public bool IsGameWindowAlive(CaptureTargetWindow window) => Alive;
+        public Task WaitForGameExitAsync(CaptureTargetWindow window, CancellationToken cancellationToken = default)
+            => Task.Delay(Timeout.Infinite, cancellationToken);
     }
 
     private sealed class RuntimeStub : IRuntimeSessionControl

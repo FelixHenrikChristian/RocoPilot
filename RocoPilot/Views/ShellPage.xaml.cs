@@ -9,6 +9,7 @@ using RocoPilot.Contracts.Services;
 using RocoPilot.Controls;
 using RocoPilot.Helpers;
 using RocoPilot.Models;
+using RocoPilot.Models.Runtime;
 using RocoPilot.Services.Encounters;
 using RocoPilot.ViewModels;
 
@@ -26,6 +27,7 @@ public sealed partial class ShellPage : Page
 
     private readonly IUpdateService _updateService;
     private readonly IHotkeyService _hotkeyService;
+    private readonly IRuntimeTaskService _runtimeTaskService;
     private readonly EncounterSeasonReminderService _seasonReminderService;
     private readonly ILogger<ShellPage> _logger;
     private bool _areStartupChecksStarted;
@@ -34,12 +36,14 @@ public sealed partial class ShellPage : Page
         ShellViewModel viewModel,
         IUpdateService updateService,
         IHotkeyService hotkeyService,
+        IRuntimeTaskService runtimeTaskService,
         EncounterSeasonReminderService seasonReminderService,
         ILogger<ShellPage> logger)
     {
         ViewModel = viewModel;
         _updateService = updateService;
         _hotkeyService = hotkeyService;
+        _runtimeTaskService = runtimeTaskService;
         _seasonReminderService = seasonReminderService;
         _logger = logger;
         InitializeComponent();
@@ -59,6 +63,7 @@ public sealed partial class ShellPage : Page
         AppTitleBarText.Text = "AppDisplayName".GetLocalized();
 
         NavigationViewControl.Loaded += NavigationViewControl_Loaded;
+        Unloaded += OnUnloaded;
     }
 
 #if DEBUG
@@ -102,9 +107,38 @@ public sealed partial class ShellPage : Page
     private void OnLoaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
         TitleBarHelper.UpdateTitleBar(RequestedTheme);
+        _runtimeTaskService.StateChanged -= RuntimeTaskService_StateChanged;
+        _runtimeTaskService.StateChanged += RuntimeTaskService_StateChanged;
 
         KeyboardAccelerators.Add(BuildKeyboardAccelerator(VirtualKey.Left, VirtualKeyModifiers.Menu));
         KeyboardAccelerators.Add(BuildKeyboardAccelerator(VirtualKey.GoBack));
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        _runtimeTaskService.StateChanged -= RuntimeTaskService_StateChanged;
+    }
+
+    private void RuntimeTaskService_StateChanged(object? sender, RuntimeTaskStateChangedEventArgs e)
+    {
+        if (e.IsRunning || e.StopReason != RuntimeStopReason.GameExited)
+        {
+            return;
+        }
+
+        void Notify() => ShowStartupInfoBar(
+            InfoBarSeverity.Informational,
+            "任务已自动停止",
+            "检测到游戏已终止，已自动停止所有任务。");
+
+        if (DispatcherQueue.HasThreadAccess)
+        {
+            Notify();
+        }
+        else
+        {
+            DispatcherQueue.TryEnqueue(Notify);
+        }
     }
 
     private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)

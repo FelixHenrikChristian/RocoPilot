@@ -299,5 +299,8 @@ public sealed class HotkeyServiceTests
         public string TargetProcessName => Target + ".exe";
         public CaptureTargetWindow? FindGameWindow() => null;
         public bool TryBringGameWindowToForeground(CaptureTargetWindow window) => false;
+        public bool IsGameWindowAlive(CaptureTargetWindow window) => false;
+        public Task WaitForGameExitAsync(CaptureTargetWindow window, CancellationToken cancellationToken = default)
+            => Task.Delay(Timeout.Infinite, cancellationToken);
     }
 }

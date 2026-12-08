@@ -137,7 +137,9 @@ public partial class App : Application
             services.AddSingleton<IRuntimeTaskService>(provider => new RuntimeCoordinator(
                 provider.GetRequiredService<RuntimeTaskService>(),
                 provider.GetRequiredService<IIndependentTaskService>(),
-                provider.GetRequiredService<StatisticsUidCoordinatorService>()));
+                provider.GetRequiredService<StatisticsUidCoordinatorService>(),
+                provider.GetRequiredService<IGameWindowService>(),
+                provider.GetRequiredService<ILogger<RuntimeCoordinator>>()));
             services.AddSingleton<IStatisticsUidCoordinatorService>(
                 provider => provider.GetRequiredService<StatisticsUidCoordinatorService>());
             services.AddSingleton<IIndependentTaskService, IndependentTaskService>();

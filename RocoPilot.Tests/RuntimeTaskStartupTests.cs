@@ -871,6 +871,9 @@ public sealed class RuntimeTaskStartupTests
         public string TargetProcessName => "test-game";
         public CaptureTargetWindow? FindGameWindow() => Available ? Target : null;
         public bool TryBringGameWindowToForeground(CaptureTargetWindow window) { ForegroundCalls++; return true; }
+        public bool IsGameWindowAlive(CaptureTargetWindow window) => Available;
+        public Task WaitForGameExitAsync(CaptureTargetWindow window, CancellationToken cancellationToken = default)
+            => Task.Delay(Timeout.Infinite, cancellationToken);
     }
 
     private sealed class KeyboardStub : IKeyboardInputService

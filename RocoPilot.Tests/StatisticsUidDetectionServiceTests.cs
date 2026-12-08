@@ -58,6 +58,9 @@ public sealed class StatisticsUidDetectionServiceTests
             WindowClientOffsetX = 2, WindowClientOffsetY = 4
         };
         public bool TryBringGameWindowToForeground(CaptureTargetWindow window) => true;
+        public bool IsGameWindowAlive(CaptureTargetWindow window) => true;
+        public Task WaitForGameExitAsync(CaptureTargetWindow window, CancellationToken cancellationToken = default)
+            => Task.Delay(Timeout.Infinite, cancellationToken);
     }
 
     private sealed class CaptureStub(bool windowFrame) : IScreenCaptureService

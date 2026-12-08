@@ -115,6 +115,7 @@ public partial class MainViewModel : ObservableRecipient
         _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _runtimeTaskService.SettingsChanged += RuntimeTaskService_SettingsChanged;
+        _runtimeTaskService.StateChanged += RuntimeTaskService_StateChanged;
         _isApplyingRuntimeTaskSettings = true;
         IsInfoOverlayEnabled = true;
         IsInfoOverlayLocked = true;
@@ -189,11 +190,14 @@ public partial class MainViewModel : ObservableRecipient
             return;
         }
 
-        IsRealtimeCaptureRunning = true;
-        ShowLaunchNotification(
-            InfoBarSeverity.Success,
-            "启动成功",
-            result.Message);
+        IsRealtimeCaptureRunning = _runtimeTaskService.IsRunning;
+        if (IsRealtimeCaptureRunning)
+        {
+            ShowLaunchNotification(
+                InfoBarSeverity.Success,
+                "启动成功",
+                result.Message);
+        }
     }
 
     public async Task LoadRuntimeTaskSettingsAsync()
@@ -275,11 +279,29 @@ public partial class MainViewModel : ObservableRecipient
         _dispatcherQueue.TryEnqueue(ApplyRuntimeTaskSettings);
     }
 
+    private void RuntimeTaskService_StateChanged(object? sender, RuntimeTaskStateChangedEventArgs e)
+    {
+        if (_dispatcherQueue is null || _dispatcherQueue.HasThreadAccess)
+        {
+            SyncRuntimeRunningState();
+            return;
+        }
+
+        _dispatcherQueue.TryEnqueue(SyncRuntimeRunningState);
+    }
+
+    private void SyncRuntimeRunningState()
+    {
+        IsRealtimeCaptureRunning = _runtimeTaskService.IsRunning;
+        ApplyRuntimeTaskSettings();
+    }
+
     private void ApplyRuntimeTaskSettings()
     {
         _isApplyingRuntimeTaskSettings = true;
         try
         {
+            IsRealtimeCaptureRunning = _runtimeTaskService.IsRunning;
             SelectedKeyboardInputMethod = FindKeyboardInputMethod(_runtimeTaskService.AutoBattleSettings.KeyboardInputMethod);
             IsInfoOverlayEncounterPanelEnabled = _runtimeTaskService.InfoOverlayEncounterPanelEnabled;
             InfoOverlayOpacityPercent = _runtimeTaskService.InfoOverlayOpacityPercent;

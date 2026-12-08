@@ -311,6 +311,11 @@ public sealed class IndependentTaskService : IIndependentTaskService
                     catch (Exception ex) when (!taskCts.IsCancellationRequested)
                     {
                         failure = ex;
+                        if (!_gameWindowService.IsGameWindowAlive(state.TargetWindow))
+                        {
+                            abortRemaining = true;
+                            break;
+                        }
                         var stalled = ex is TimeoutException;
                         var committed = (ex as TaskStalledException)?.CommittedOutcome;
                         doneRuns += (ex as TaskStalledException)?.CompletedRuns ?? 0;

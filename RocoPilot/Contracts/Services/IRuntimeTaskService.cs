@@ -6,6 +6,8 @@ public interface IRuntimeTaskService
 {
     event EventHandler? SettingsChanged;
 
+    event EventHandler<RuntimeTaskStateChangedEventArgs>? StateChanged;
+
     bool IsRunning
     {
         get;

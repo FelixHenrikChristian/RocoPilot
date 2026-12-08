@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using RocoPilot.Contracts.Services;
 using RocoPilot.Contracts.Services.Statistics;
+using RocoPilot.Contracts.Services.TextRecognition;
 using RocoPilot.Models.Capture;
 using RocoPilot.Models.Overlay;
 using RocoPilot.Models.Recognition;
@@ -10,6 +11,7 @@ using RocoPilot.Models.Statistics;
 using RocoPilot.Models.TextRecognition;
 using RocoPilot.Services;
 using RocoPilot.Services.Statistics;
+using RocoPilot.ViewModels;
 
 namespace RocoPilot.Tests;
 
@@ -58,6 +60,140 @@ public sealed class RuntimeCoordinatorTests
         await Task.WhenAll(starting, stopping).WaitAsync(TimeSpan.FromSeconds(5));
         CollectionAssert.AreEqual(new[] { "runtime-start", "independent-stop", "runtime-stop" }, calls);
         Assert.IsFalse(coordinator.IsRunning);
+    }
+
+    [TestMethod]
+    public async Task GameExitAutomaticallyStopsAllTasksClearsUidAndSyncsMainViewModel()
+    {
+        var calls = new List<string>();
+        var runtime = new RuntimeStub(calls);
+        var tasks = new IndependentStub(calls);
+        var uid = CreateUidCoordinator(new DetectionStub());
+        var gameWindow = new GameWindowExitStub();
+        var coordinator = new RuntimeCoordinator(runtime, tasks, uid, gameWindow);
+        var mainViewModel = new MainViewModel(
+            coordinator,
+            new InfoOverlayStub(),
+            new TextRecognitionStub(),
+            NullLogger<MainViewModel>.Instance);
+
+        var events = new List<(bool IsRunning, RuntimeStopReason Reason)>();
+        var stoppedDueToGameExit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        coordinator.StateChanged += (_, args) =>
+        {
+            events.Add((args.IsRunning, args.StopReason));
+            if (!args.IsRunning && args.StopReason == RuntimeStopReason.GameExited)
+            {
+                stoppedDueToGameExit.TrySetResult();
+            }
+        };
+
+        Assert.IsTrue((await coordinator.StartAsync(new RuntimeTaskStartOptions { EncounterStatisticsEnabled = true })).Success);
+        await gameWindow.WaitStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.IsTrue(coordinator.IsRunning);
+        Assert.IsTrue(mainViewModel.IsRealtimeCaptureRunning);
+        Assert.IsNotNull(uid.PendingConfirmation);
+
+        gameWindow.SignalGameExited();
+        await stoppedDueToGameExit.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        CollectionAssert.AreEqual(new[] { "runtime-start", "independent-stop", "runtime-stop" }, calls);
+        Assert.IsFalse(coordinator.IsRunning);
+        Assert.IsFalse(mainViewModel.IsRealtimeCaptureRunning);
+        Assert.AreEqual("启动", mainViewModel.StartStopButtonText);
+        Assert.AreEqual("待机中", mainViewModel.RealtimeStatusText);
+        Assert.IsTrue(mainViewModel.IsLaunchConfigurationEnabled);
+        Assert.IsNull(uid.PendingConfirmation);
+        CollectionAssert.AreEqual(
+            new[] { (true, RuntimeStopReason.None), (false, RuntimeStopReason.GameExited) },
+            events);
+    }
+
+    [TestMethod]
+    public async Task ManualStopCancelsGameExitMonitorWithoutTriggeringGameExitStop()
+    {
+        var calls = new List<string>();
+        var gameWindow = new GameWindowExitStub();
+        var coordinator = new RuntimeCoordinator(
+            new RuntimeStub(calls),
+            new IndependentStub(calls),
+            CreateUidCoordinator(new DetectionStub()),
+            gameWindow);
+
+        var events = new List<(bool IsRunning, RuntimeStopReason Reason)>();
+        coordinator.StateChanged += (_, args) => events.Add((args.IsRunning, args.StopReason));
+
+        Assert.IsTrue((await coordinator.StartAsync(new RuntimeTaskStartOptions())).Success);
+        await gameWindow.WaitStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        await coordinator.StopAsync();
+        await gameWindow.WaitCancelled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        CollectionAssert.AreEqual(new[] { "runtime-start", "independent-stop", "runtime-stop" }, calls);
+        CollectionAssert.AreEqual(
+            new[] { (true, RuntimeStopReason.None), (false, RuntimeStopReason.Manual) },
+            events);
+    }
+
+    [TestMethod]
+    public async Task GameExitStillStopsRuntimeWhenIndependentTaskStopFails()
+    {
+        var calls = new List<string>();
+        var uid = CreateUidCoordinator(new DetectionStub());
+        var gameWindow = new GameWindowExitStub();
+        var coordinator = new RuntimeCoordinator(
+            new RuntimeStub(calls),
+            new IndependentStub(calls) { FailStop = true },
+            uid,
+            gameWindow);
+
+        var stoppedDueToGameExit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        coordinator.StateChanged += (_, args) =>
+        {
+            if (!args.IsRunning && args.StopReason == RuntimeStopReason.GameExited)
+            {
+                stoppedDueToGameExit.TrySetResult();
+            }
+        };
+
+        Assert.IsTrue((await coordinator.StartAsync(new RuntimeTaskStartOptions { EncounterStatisticsEnabled = true })).Success);
+        await gameWindow.WaitStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        gameWindow.SignalGameExited();
+        await stoppedDueToGameExit.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        CollectionAssert.AreEqual(new[] { "runtime-start", "independent-stop", "runtime-stop" }, calls);
+        Assert.IsFalse(coordinator.IsRunning);
+        Assert.IsNull(uid.PendingConfirmation);
+    }
+
+    [TestMethod]
+    public async Task StaleGameExitFromPreviousSessionDoesNotStopRestartedSession()
+    {
+        var calls = new List<string>();
+        var gameWindow = new GameWindowExitStub { IgnoreCancellationOnFirstWait = true };
+        var coordinator = new RuntimeCoordinator(
+            new RuntimeStub(calls),
+            new IndependentStub(calls),
+            CreateUidCoordinator(new DetectionStub()),
+            gameWindow);
+
+        Assert.IsTrue((await coordinator.StartAsync(new RuntimeTaskStartOptions())).Success);
+        await gameWindow.WaitStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        await coordinator.StopAsync();
+        Assert.IsTrue((await coordinator.StartAsync(new RuntimeTaskStartOptions())).Success);
+
+        // 让已停止会话的旧退出信号完成，不能影响新启动的会话。
+        gameWindow.SignalFirstWaitExited();
+        await Task.Delay(100);
+
+        Assert.IsTrue(coordinator.IsRunning);
+        CollectionAssert.AreEqual(
+            new[] { "runtime-start", "independent-stop", "runtime-stop", "runtime-start" },
+            calls);
+
+        await coordinator.StopAsync();
     }
 
     private static StatisticsUidCoordinatorService CreateUidCoordinator(DetectionStub detection) => new(
@@ -114,6 +250,7 @@ public sealed class RuntimeCoordinatorTests
     private sealed class RuntimeStub(List<string> calls) : IRuntimeTaskService
     {
         public event EventHandler? SettingsChanged { add { } remove { } }
+        public event EventHandler<RuntimeTaskStateChangedEventArgs>? StateChanged { add { } remove { } }
         public bool IsRunning => CurrentState is not null;
         public RuntimeTaskState? CurrentState { get; private set; }
         public bool EncounterStatisticsEnabled => true;
@@ -138,5 +275,78 @@ public sealed class RuntimeCoordinatorTests
         public void SetInfoOverlayEncounterPanelEnabled(bool isEnabled) { }
         public void SetInfoOverlayOpacityPercent(int opacityPercent) { }
         public void SetAutoBattleSettings(AutoBattleSettings settings) { }
+    }
+
+    private sealed class GameWindowExitStub : IGameWindowService
+    {
+        private readonly TaskCompletionSource _firstExit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _waitCalls;
+
+        public bool IgnoreCancellationOnFirstWait;
+        public TaskCompletionSource WaitStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource WaitCancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public string TargetProcessName => "test-game.exe";
+        public CaptureTargetWindow? FindGameWindow() => null;
+        public bool TryBringGameWindowToForeground(CaptureTargetWindow window) => true;
+        public bool IsGameWindowAlive(CaptureTargetWindow window) => !_firstExit.Task.IsCompleted;
+
+        public void SignalGameExited() => _firstExit.TrySetResult();
+        public void SignalFirstWaitExited() => _firstExit.TrySetResult();
+
+        public async Task WaitForGameExitAsync(CaptureTargetWindow window, CancellationToken cancellationToken = default)
+        {
+            var call = Interlocked.Increment(ref _waitCalls);
+            WaitStarted.TrySetResult();
+
+            if (call == 1 && IgnoreCancellationOnFirstWait)
+            {
+                await _firstExit.Task;
+                return;
+            }
+
+            if (call == 1)
+            {
+                try
+                {
+                    await _firstExit.Task.WaitAsync(cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    WaitCancelled.TrySetResult();
+                    throw;
+                }
+                return;
+            }
+
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+        }
+    }
+
+    private sealed class InfoOverlayStub : IInfoOverlayService
+    {
+        public void Show(RuntimeTaskState state) { }
+        public void Hide() { }
+        public void ResetPosition() { }
+        public void SetLocked(bool isLocked) { }
+        public void SetEncounterPanelVisible(bool isVisible) { }
+        public void SetOpacity(int opacityPercent) { }
+        public void UpdateTaskIndicators(bool isEncounterStatisticsEnabled, bool isAutoBattleEnabled) { }
+        public void UpdateSnapshot(InfoOverlaySnapshot snapshot) { }
+    }
+
+    private sealed class TextRecognitionStub : ITextRecognitionService
+    {
+        public IReadOnlyList<TextRecognitionMethodOption> GetMethods() => [];
+        public TextRecognitionMethodOption? GetDefaultMethod() => null;
+        public Task<TextRecognitionResult> RecognizeAsync(
+            byte[] imageBytes,
+            TextRecognitionMethod method,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<TextRecognitionResult> RecognizeAsync(
+            CapturedFrame frame,
+            RecognitionRegion region,
+            TextRecognitionMethod method,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 }

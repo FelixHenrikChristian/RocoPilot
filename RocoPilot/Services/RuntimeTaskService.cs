@@ -75,6 +75,8 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
 
     public event EventHandler? SettingsChanged;
 
+    public event EventHandler<RuntimeTaskStateChangedEventArgs>? StateChanged;
+
     public RuntimeTaskState? CurrentState => _session?.State;
 
     public bool IsRunning => CurrentState is not null;
@@ -219,6 +221,8 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
         await LoadSettingsAsync(cancellationToken);
         await _statisticsService.LoadAsync();
 
+        var startedNewSession = false;
+        RuntimeTaskStartResult startResult;
         await _lifecycleLock.WaitAsync(cancellationToken);
         CaptureTargetWindow? preparingWindow = null;
         try
@@ -394,7 +398,8 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
                     : "实时任务已启动，但未能自动切换游戏窗口到前台。"
                 : "实时任务已启动。";
 
-            return RuntimeTaskStartResult.Started(state, message);
+            startedNewSession = true;
+            startResult = RuntimeTaskStartResult.Started(state, message);
         }
         catch (OperationCanceledException)
         {
@@ -413,6 +418,13 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
         {
             _lifecycleLock.Release();
         }
+
+        if (startedNewSession)
+        {
+            NotifyStateChanged(isRunning: true);
+        }
+
+        return startResult;
     }
 
     private bool ShouldBringGameWindowToForegroundOnStart(AutoBattleSettings settings)
@@ -423,9 +435,19 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
 
     public async Task StopAsync()
     {
+        var wasRunning = false;
         await _lifecycleLock.WaitAsync();
-        try { await StopSessionCoreAsync(); }
+        try
+        {
+            wasRunning = _session is not null;
+            await StopSessionCoreAsync();
+        }
         finally { _lifecycleLock.Release(); }
+
+        if (wasRunning)
+        {
+            NotifyStateChanged(isRunning: false, RuntimeStopReason.Manual);
+        }
     }
 
     private async Task StopSessionCoreAsync()
@@ -891,5 +913,10 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
     private void NotifySettingsChanged()
     {
         SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void NotifyStateChanged(bool isRunning, RuntimeStopReason stopReason = RuntimeStopReason.None)
+    {
+        StateChanged?.Invoke(this, new RuntimeTaskStateChangedEventArgs(isRunning, stopReason));
     }
 }

@@ -12,4 +12,8 @@ public interface IGameWindowService
     CaptureTargetWindow? FindGameWindow();
 
     bool TryBringGameWindowToForeground(CaptureTargetWindow window);
+
+    bool IsGameWindowAlive(CaptureTargetWindow window);
+
+    Task WaitForGameExitAsync(CaptureTargetWindow window, CancellationToken cancellationToken = default);
 }

@@ -13,6 +13,9 @@
   "uninstallName": "RocoPilot.uninst.exe",
   "updaterName": "RocoPilot.update.exe",
   "programFilesPath": "RocoPilot",
+  "userDataPath": [
+    "${INSTALL_PATH}/Screenshots"
+  ],
   "title": "RocoPilot",
   "description": "RocoPilot",
   "windowTitle": "RocoPilot Installer",

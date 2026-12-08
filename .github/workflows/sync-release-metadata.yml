@@ -95,8 +95,7 @@ jobs:
           gh release download "$RELEASE_TAG" \
             -R "$GITHUB_REPOSITORY" \
             --dir artifacts \
-            --pattern "RocoPilot.Install.exe" \
-            --pattern "RocoPilot-Setup.exe"
+            --pattern "RocoPilot.Install.exe"
 
       - name: Upload published installers
         if: steps.release.outputs.should_upload_installers == 'true'
@@ -107,10 +106,6 @@ jobs:
         run: |
           aws s3 cp artifacts/RocoPilot.Install.exe \
             "s3://${CLOUDFLARE_BUCKET_NAME}/RocoPilot.Install.exe" \
-            --endpoint-url "https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
-
-          aws s3 cp artifacts/RocoPilot-Setup.exe \
-            "s3://${CLOUDFLARE_BUCKET_NAME}/RocoPilot-Setup.exe" \
             --endpoint-url "https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
 
       - name: Upload latest.json to R2

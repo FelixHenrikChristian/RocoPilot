@@ -9,8 +9,8 @@ interface ReleaseInfo {
   url: string
 }
 
-const r2Url = 'https://pub-749777b9646245b7bc1b15efee2b9b24.r2.dev/RocoPilot-Setup.exe'
-const githubDownloadUrl = 'https://github.com/FelixHenrikChristian/RocoPilot/releases/latest/download/RocoPilot-Setup.exe'
+const r2Url = 'https://pub-749777b9646245b7bc1b15efee2b9b24.r2.dev/RocoPilot.Install.exe'
+const githubDownloadUrl = 'https://github.com/FelixHenrikChristian/RocoPilot/releases/latest/download/RocoPilot.Install.exe'
 const githubReleasesUrl = 'https://github.com/FelixHenrikChristian/RocoPilot/releases'
 
 const logoSrc = withBase('/logo.png')
@@ -102,7 +102,7 @@ onMounted(async () => {
         </p>
 
         <div class="rp-source-file">
-          <code>RocoPilot-Setup.exe</code>
+          <code>RocoPilot.Install.exe</code>
           <span>{{ release ? release.tag : 'Latest Release' }}</span>
         </div>
 
@@ -139,7 +139,7 @@ onMounted(async () => {
         </p>
 
         <div class="rp-source-file">
-          <code>RocoPilot-Setup.exe</code>
+          <code>RocoPilot.Install.exe</code>
           <span>直连分流</span>
         </div>
 

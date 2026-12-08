@@ -1,0 +1,283 @@
+name: Check Kachina Installer Update
+
+on:
+  schedule:
+    # Daily at 09:00 UTC+8
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional specific Kachina Installer release tag (leave empty for latest)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-kachina-installer
+  cancel-in-progress: false
+
+env:
+  PR_BRANCH: chore/update-kachina-installer
+  ROCO_R2_PUBLIC_URL: https://pub-749777b9646245b7bc1b15efee2b9b24.r2.dev
+
+jobs:
+  check:
+    name: Check upstream Kachina release
+    runs-on: ubuntu-latest
+    outputs:
+      has_update: ${{ steps.resolve.outputs.has_update }}
+      repository: ${{ steps.resolve.outputs.repository }}
+      asset_name: ${{ steps.resolve.outputs.asset_name }}
+      current_version: ${{ steps.resolve.outputs.current_version }}
+      latest_version: ${{ steps.resolve.outputs.latest_version }}
+      download_url: ${{ steps.resolve.outputs.download_url }}
+      sha256: ${{ steps.resolve.outputs.sha256 }}
+      release_url: ${{ steps.resolve.outputs.release_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve latest Kachina Installer release
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_VERSION: ${{ inputs.version }}
+          PR_BRANCH: ${{ env.PR_BRANCH }}
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import subprocess
+          import urllib.request
+
+          with open("update/kachina-version.json", encoding="utf-8") as f:
+              manifest = json.load(f)
+
+          repo = manifest["repository"]
+          asset_name = manifest.get("assetName") or "kachina-builder.exe"
+          current_version = manifest["version"]
+          current_sha = (manifest.get("sha256") or "").strip().lower()
+          target_version = os.environ.get("TARGET_VERSION", "").strip()
+
+          endpoint = (
+              f"repos/{repo}/releases/tags/{target_version}"
+              if target_version
+              else f"repos/{repo}/releases/latest"
+          )
+          release_raw = subprocess.check_output(["gh", "api", endpoint], text=True)
+          release = json.loads(release_raw)
+
+          latest_version = release["tag_name"]
+          release_url = release.get("html_url") or f"https://github.com/{repo}/releases/tag/{latest_version}"
+
+          asset = next((a for a in release.get("assets", []) if a.get("name") == asset_name), None)
+          if asset is None:
+              raise SystemExit(f"Release {latest_version} of {repo} does not contain asset '{asset_name}'.")
+
+          download_url = asset["browser_download_url"]
+
+          def write_output(values: dict[str, str]) -> None:
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                  for k, v in values.items():
+                      out.write(f"{k}={v}\n")
+
+          if latest_version == current_version and not target_version:
+              print(f"Kachina Installer is already up to date ({current_version}).")
+              write_output({"has_update": "false"})
+              raise SystemExit(0)
+
+          req = urllib.request.Request(download_url, headers={"User-Agent": "RocoPilot"})
+          hasher = hashlib.sha256()
+          with urllib.request.urlopen(req) as resp:
+              while True:
+                  chunk = resp.read(1024 * 1024)
+                  if not chunk:
+                      break
+                  hasher.update(chunk)
+          sha256 = hasher.hexdigest().lower()
+
+          digest = (asset.get("digest") or "").strip().lower()
+          if digest.startswith("sha256:") and digest.removeprefix("sha256:") != sha256:
+              raise SystemExit(
+                  f"Downloaded asset SHA-256 ({sha256}) does not match GitHub asset digest ({digest})."
+              )
+
+          if latest_version == current_version and sha256 == current_sha:
+              print(f"Kachina Installer {current_version} matches existing SHA-256; nothing to update.")
+              write_output({"has_update": "false"})
+              raise SystemExit(0)
+
+          # Skip rebuilding if an open PR on PR_BRANCH already targets this exact version and hash.
+          pr_branch = os.environ["PR_BRANCH"]
+          open_prs_raw = subprocess.check_output(
+              ["gh", "pr", "list", "--state", "open", "--head", pr_branch, "--json", "number"],
+              text=True,
+          )
+          open_prs = json.loads(open_prs_raw)
+          if open_prs:
+              show = subprocess.run(
+                  ["git", "show", f"origin/{pr_branch}:update/kachina-version.json"],
+                  capture_output=True,
+                  text=True,
+              )
+              if show.returncode == 0:
+                  pr_manifest = json.loads(show.stdout)
+                  if (
+                      pr_manifest.get("version") == latest_version
+                      and (pr_manifest.get("sha256") or "").strip().lower() == sha256
+                  ):
+                      print(
+                          f"Open PR #{open_prs[0]['number']} already targets Kachina Installer "
+                          f"{latest_version} ({sha256}); skipping."
+                      )
+                      write_output({"has_update": "false"})
+                      raise SystemExit(0)
+
+          print(f"Found Kachina Installer update: {current_version} -> {latest_version} ({sha256})")
+          write_output(
+              {
+                  "has_update": "true",
+                  "repository": repo,
+                  "asset_name": asset_name,
+                  "current_version": current_version,
+                  "latest_version": latest_version,
+                  "download_url": download_url,
+                  "sha256": sha256,
+                  "release_url": release_url,
+              }
+          )
+          PY
+
+  verify_and_create_pr:
+    name: Verify packaging and open PR
+    needs: check
+    if: needs.check.outputs.has_update == 'true'
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ github.token }}
+
+      - name: Update kachina-version.json
+        shell: pwsh
+        env:
+          KACHINA_REPO: ${{ needs.check.outputs.repository }}
+          KACHINA_ASSET: ${{ needs.check.outputs.asset_name }}
+          KACHINA_NEW_VERSION: ${{ needs.check.outputs.latest_version }}
+          KACHINA_DOWNLOAD_URL: ${{ needs.check.outputs.download_url }}
+          KACHINA_SHA256: ${{ needs.check.outputs.sha256 }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $manifest = [ordered]@{
+            repository  = $env:KACHINA_REPO
+            version     = $env:KACHINA_NEW_VERSION
+            assetName   = $env:KACHINA_ASSET
+            downloadUrl = $env:KACHINA_DOWNLOAD_URL
+            sha256      = $env:KACHINA_SHA256
+          }
+          $json = ($manifest | ConvertTo-Json -Depth 4) -replace "`r`n", "`n"
+          $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+          [System.IO.File]::WriteAllText((Resolve-Path "update/kachina-version.json"), "$json`n", $utf8NoBom)
+          Get-Content "update/kachina-version.json"
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore RocoPilot
+        shell: pwsh
+        run: dotnet restore RocoPilot/RocoPilot.csproj
+
+      - name: Verify Kachina packaging end-to-end
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $r2PublicUrl = $env:ROCO_R2_PUBLIC_URL.TrimEnd("/")
+          .\update\build-kachina.ps1 -CloudflareInstallerUrl "$r2PublicUrl/RocoPilot.Install.exe"
+
+          Write-Host "Verifying embedded offline package contents..."
+          $extractLines = & .\update\kachina-builder.exe extract -i "update\RocoPilot.Install.exe" --list
+          if ($LASTEXITCODE -ne 0) {
+            throw "kachina-builder extract --list failed with exit code $LASTEXITCODE."
+          }
+          $extractLines | Select-Object -First 20
+
+          Get-Item "update\RocoPilot.Install.exe", "update\RocoPilot.update.exe" | Format-Table Name, Length
+
+      - name: Upload preview installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kachina-upgrade-preview-${{ needs.check.outputs.latest_version }}
+          path: |
+            update/RocoPilot.Install.exe
+            update/RocoPilot.update.exe
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Push branch and open or update PR
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BRANCH: ${{ env.PR_BRANCH }}
+          CURRENT_VERSION: ${{ needs.check.outputs.current_version }}
+          LATEST_VERSION: ${{ needs.check.outputs.latest_version }}
+          SHA256: ${{ needs.check.outputs.sha256 }}
+          RELEASE_URL: ${{ needs.check.outputs.release_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "$env:PR_BRANCH"
+          git add "update/kachina-version.json"
+
+          $commitMessage = @(
+            "build: 升级 Kachina Installer 至 $($env:LATEST_VERSION)"
+            ""
+            "- 将锁定版本从 $($env:CURRENT_VERSION) 更新至 $($env:LATEST_VERSION)"
+            "- 更新 kachina-builder.exe 下载地址与 SHA-256 校验值"
+          ) -join "`n"
+          git commit -m $commitMessage
+          git push --force origin "$env:PR_BRANCH"
+
+          $title = "build: 升级 Kachina Installer 至 $($env:LATEST_VERSION)"
+          $body = @(
+            "## 变更摘要"
+            ""
+            "- 上游仓库：``YuehaiTeam/kachina-installer``"
+            "- 版本更新：``$($env:CURRENT_VERSION)`` → ``$($env:LATEST_VERSION)``（[查看上游 Release]($($env:RELEASE_URL))）"
+            "- ``kachina-builder.exe`` SHA-256：``$($env:SHA256)``"
+            ""
+            "## 自动验证结果"
+            ""
+            "- ✅ 已在 ``windows-latest`` 使用新版本完成完整发布与离线打包（``RocoPilot.update.exe`` 与 ``RocoPilot.Install.exe``）"
+            "- ✅ 已通过 ``kachina-builder.exe extract --list`` 包体结构校验"
+            "- 📦 可前往本次 [Actions 运行记录]($($env:RUN_URL)) 下载试打包产物到本地双击预览后再合并"
+            ""
+            "> 合并本 PR 仅更新 ``update/kachina-version.json``，不会自动触发正式版本发布。"
+          ) -join "`n"
+
+          $existingPr = (gh pr list --state open --head "$env:PR_BRANCH" --json number | ConvertFrom-Json)
+          if ($existingPr.Count -gt 0) {
+            $prNumber = $existingPr[0].number
+            gh pr edit $prNumber --title $title --body $body
+            Write-Host "Updated existing PR #$prNumber."
+          }
+          else {
+            gh pr create --base master --head "$env:PR_BRANCH" --title $title --body $body
+          }

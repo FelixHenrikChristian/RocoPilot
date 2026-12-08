@@ -14,9 +14,21 @@ param(
 
     [string]$CloudflareInstallerUrl = $env:ROCO_KACHINA_CLOUDFLARE_URL,
 
+    [string]$KachinaVersion = $env:KACHINA_VERSION,
+
     [string]$KachinaBuilderUrl = $env:KACHINA_BUILDER_URL,
 
+    [string]$KachinaBuilderSha256 = $env:KACHINA_BUILDER_SHA256,
+
+    [string]$IconPath,
+
+    [string]$ThemePath,
+
     [string]$PublishDir,
+
+    [switch]$ForceDownloadBuilder,
+
+    [switch]$SkipHashCheck,
 
     [switch]$SkipPublish,
 
@@ -30,6 +42,7 @@ $ErrorActionPreference = "Stop"
 $updateDir = $PSScriptRoot
 $repoRoot = Split-Path $updateDir -Parent
 $project = Join-Path $repoRoot "RocoPilot\RocoPilot.csproj"
+$versionManifestPath = Join-Path $updateDir "kachina-version.json"
 $configTemplate = Join-Path $updateDir "kachina.config.json"
 $effectiveConfig = Join-Path $updateDir ".kachina.config.effective.json"
 $builder = Join-Path $updateDir "kachina-builder.exe"
@@ -43,7 +56,18 @@ $metadata = Join-Path $updateDir "metadata.json"
 $hashedDir = Join-Path $updateDir "hashed"
 $updater = Join-Path $updateDir "RocoPilot.update.exe"
 $installer = Join-Path $updateDir "RocoPilot.Install.exe"
-$icon = Join-Path $repoRoot "RocoPilot\Assets\RocoPilot-Install.ico"
+
+if ([string]::IsNullOrWhiteSpace($IconPath)) {
+    $icon = Join-Path $repoRoot "RocoPilot\Assets\RocoPilot-Install.ico"
+}
+else {
+    $icon = [System.IO.Path]::GetFullPath((Join-Path (Get-Location) $IconPath))
+}
+
+$theme = $null
+if (-not [string]::IsNullOrWhiteSpace($ThemePath)) {
+    $theme = [System.IO.Path]::GetFullPath((Join-Path (Get-Location) $ThemePath))
+}
 
 function ConvertTo-CmdArgument {
     param([string]$Value)
@@ -99,30 +123,97 @@ function Get-RocoPilotVersion {
     return [string]$versionNode.Version
 }
 
+function Resolve-KachinaBuilderSpec {
+    if (-not (Test-Path $versionManifestPath)) {
+        throw "Kachina version manifest was not found at '$versionManifestPath'."
+    }
+
+    $manifest = Get-Content $versionManifestPath -Raw | ConvertFrom-Json
+    $repository = [string]$manifest.repository
+    $assetName = if ([string]::IsNullOrWhiteSpace($manifest.assetName)) { "kachina-builder.exe" } else { [string]$manifest.assetName }
+    $resolvedVersion = [string]$manifest.version
+    $resolvedUrl = [string]$manifest.downloadUrl
+    $resolvedSha256 = [string]$manifest.sha256
+
+    if (-not [string]::IsNullOrWhiteSpace($KachinaBuilderUrl)) {
+        $resolvedVersion = if ([string]::IsNullOrWhiteSpace($KachinaVersion)) { "custom" } else { $KachinaVersion }
+        $resolvedUrl = $KachinaBuilderUrl
+        $resolvedSha256 = $KachinaBuilderSha256
+    }
+    elseif (-not [string]::IsNullOrWhiteSpace($KachinaVersion) -and $KachinaVersion -ne $resolvedVersion) {
+        $resolvedVersion = $KachinaVersion
+        if ($KachinaVersion -eq "latest") {
+            $resolvedUrl = "https://github.com/$repository/releases/latest/download/$assetName"
+        }
+        else {
+            $resolvedUrl = "https://github.com/$repository/releases/download/$KachinaVersion/$assetName"
+        }
+        $resolvedSha256 = $KachinaBuilderSha256
+    }
+    elseif (-not [string]::IsNullOrWhiteSpace($KachinaBuilderSha256)) {
+        $resolvedSha256 = $KachinaBuilderSha256
+    }
+
+    if ([string]::IsNullOrWhiteSpace($resolvedUrl)) {
+        throw "Kachina builder download URL could not be resolved from '$versionManifestPath'."
+    }
+
+    return [pscustomobject]@{
+        Repository = $repository
+        Version = $resolvedVersion
+        Url = $resolvedUrl
+        Sha256 = if ([string]::IsNullOrWhiteSpace($resolvedSha256)) { $null } else { $resolvedSha256.Trim().ToLowerInvariant() }
+    }
+}
+
+function Get-FileSha256Lower {
+    param([string]$Path)
+
+    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
 function Ensure-KachinaBuilder {
-    if (Test-Path $builder) {
-        Unblock-Executable $builder
-        return
+    $spec = Resolve-KachinaBuilderSpec
+    $needsDownload = $ForceDownloadBuilder -or (-not (Test-Path $builder))
+
+    if (-not $needsDownload -and -not $SkipHashCheck -and $null -ne $spec.Sha256) {
+        $existingHash = Get-FileSha256Lower $builder
+        if ($existingHash -ne $spec.Sha256) {
+            Write-Host "Cached kachina-builder.exe hash ($existingHash) does not match locked version $($spec.Version) ($($spec.Sha256)); re-downloading..."
+            $needsDownload = $true
+        }
     }
 
-    $builderUrl = $KachinaBuilderUrl
-    if ([string]::IsNullOrWhiteSpace($builderUrl)) {
-        throw "kachina-builder.exe was not found at '$builder'. Download it from https://github.com/YuehaiTeam/kachina-installer/releases/latest and place it in the update directory, or pass -KachinaBuilderUrl to download a specific release asset."
-    }
+    if ($needsDownload) {
+        $tempBuilder = "$builder.download"
+        Remove-Item $tempBuilder -Force -ErrorAction SilentlyContinue
+        Write-Host "Downloading kachina-builder.exe ($($spec.Version)) from $($spec.Url)"
+        try {
+            Invoke-WebRequest -Uri $spec.Url -OutFile $tempBuilder -Headers @{ "User-Agent" = "RocoPilot" }
+        }
+        catch {
+            Remove-Item $tempBuilder -Force -ErrorAction SilentlyContinue
+            throw "Failed to download kachina-builder.exe ($($spec.Version)) from '$($spec.Url)'. Details: $($_.Exception.Message)"
+        }
 
-    Write-Host "Downloading kachina-builder.exe from $builderUrl"
-    try {
-        Invoke-WebRequest -Uri $builderUrl -OutFile $builder
-    }
-    catch {
-        throw "Failed to download kachina-builder.exe. Download it manually from https://github.com/YuehaiTeam/kachina-installer/releases/latest and place it at '$builder'. Details: $($_.Exception.Message)"
-    }
+        if (-not (Test-Path $tempBuilder)) {
+            throw "kachina-builder.exe download did not create '$tempBuilder'."
+        }
 
-    if (-not (Test-Path $builder)) {
-        throw "kachina-builder.exe was not created at '$builder'."
+        if (-not $SkipHashCheck -and $null -ne $spec.Sha256) {
+            $downloadedHash = Get-FileSha256Lower $tempBuilder
+            if ($downloadedHash -ne $spec.Sha256) {
+                Remove-Item $tempBuilder -Force -ErrorAction SilentlyContinue
+                throw "SHA-256 mismatch for kachina-builder.exe ($($spec.Version)): expected '$($spec.Sha256)', got '$downloadedHash'."
+            }
+        }
+
+        Move-Item -LiteralPath $tempBuilder -Destination $builder -Force
     }
 
     Unblock-Executable $builder
+    $activeHash = Get-FileSha256Lower $builder
+    Write-Host "Using Kachina Builder $($spec.Version) (SHA-256: $activeHash)"
 }
 
 function New-EffectiveConfig {
@@ -156,8 +247,24 @@ function New-EffectiveConfig {
     return $effectiveConfig
 }
 
+function Get-CommonPackArguments {
+    $argsList = @("--icon", $icon)
+    if (-not [string]::IsNullOrWhiteSpace($theme)) {
+        $argsList += @("-t", $theme)
+    }
+    return $argsList
+}
+
 if (-not (Test-Path $project)) {
     throw "Project file was not found at '$project'."
+}
+
+if (-not (Test-Path $icon)) {
+    throw "Installer icon was not found at '$icon'."
+}
+
+if (-not [string]::IsNullOrWhiteSpace($theme) -and -not (Test-Path $theme)) {
+    throw "Installer theme was not found at '$theme'."
 }
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
@@ -166,6 +273,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
 
 Ensure-KachinaBuilder
 $config = New-EffectiveConfig
+$commonPackArgs = Get-CommonPackArguments
 
 if ($SkipUpdaterBuild) {
     if (-not (Test-Path $updater)) {
@@ -177,15 +285,13 @@ if ($SkipUpdaterBuild) {
 }
 else {
     Remove-Item $updater -Force -ErrorAction SilentlyContinue
-    Invoke-KachinaBuilder "Building Kachina updater..." @(
+    Invoke-KachinaBuilder "Building Kachina updater..." (@(
         "pack",
         "-c",
         $config,
         "-o",
-        $updater,
-        "--icon",
-        $icon
-    )
+        $updater
+    ) + $commonPackArgs)
     if (-not (Test-Path $updater)) {
         throw "kachina-builder pack for updater completed but '$updater' was not created."
     }
@@ -246,7 +352,7 @@ if (-not (Test-Path $hashedDir)) {
 }
 
 Remove-Item $installer -Force -ErrorAction SilentlyContinue
-Invoke-KachinaBuilder "Packing Kachina offline installer..." @(
+Invoke-KachinaBuilder "Packing Kachina offline installer..." (@(
     "pack",
     "-c",
     $config,
@@ -255,10 +361,8 @@ Invoke-KachinaBuilder "Packing Kachina offline installer..." @(
     "-d",
     $hashedDir,
     "-o",
-    $installer,
-    "--icon",
-    $icon
-)
+    $installer
+) + $commonPackArgs)
 if (-not (Test-Path $installer)) {
     throw "kachina-builder pack for installer completed but '$installer' was not created."
 }

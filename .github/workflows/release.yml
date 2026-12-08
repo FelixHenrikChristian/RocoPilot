@@ -219,22 +219,6 @@ jobs:
         shell: pwsh
         run: dotnet restore RocoPilot/RocoPilot.csproj
 
-      - name: Download Kachina builder
-        if: steps.version.outputs.should_release == 'true'
-        shell: pwsh
-        env:
-          KACHINA_BUILDER_URL: ${{ vars.KACHINA_BUILDER_URL }}
-        run: |
-          $ErrorActionPreference = "Stop"
-          $url = $env:KACHINA_BUILDER_URL
-          if ([string]::IsNullOrWhiteSpace($url)) {
-            $url = "https://github.com/YuehaiTeam/kachina-installer/releases/latest/download/kachina-builder.exe"
-          }
-
-          Write-Host "Downloading kachina-builder.exe from $url"
-          Invoke-WebRequest -Uri $url -OutFile "update/kachina-builder.exe"
-          Unblock-File -LiteralPath "update/kachina-builder.exe" -ErrorAction SilentlyContinue
-
       - name: Configure Kachina R2 source
         if: steps.version.outputs.should_release == 'true'
         shell: pwsh
@@ -245,26 +229,13 @@ jobs:
           "ROCO_KACHINA_CLOUDFLARE_URL=$cloudflareUrl" >> $env:GITHUB_ENV
           Write-Host "Kachina R2 source: $cloudflareUrl"
 
-      - name: Build Kachina updater
+      - name: Build Kachina updater and offline installer
         if: steps.version.outputs.should_release == 'true'
         shell: pwsh
-        run: .\update\build-kachina.ps1 -Version "$env:APP_VERSION" -UpdaterOnly
-
-      - name: Build MicaSetup installer and publish app
-        if: steps.version.outputs.should_release == 'true'
-        shell: pwsh
-        run: .\build\build-installer.ps1 -RequireUpdater
-
-      - name: Build Kachina offline installer
-        if: steps.version.outputs.should_release == 'true'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          .\update\build-kachina.ps1 `
-            -Version "$env:APP_VERSION" `
-            -SkipPublish `
-            -PublishDir ".\build\publish" `
-            -SkipUpdaterBuild
+        env:
+          KACHINA_VERSION: ${{ vars.KACHINA_VERSION }}
+          KACHINA_BUILDER_URL: ${{ vars.KACHINA_BUILDER_URL }}
+        run: .\update\build-kachina.ps1 -Version "$env:APP_VERSION"
 
       - name: Collect release assets
         if: steps.version.outputs.should_release == 'true'
@@ -273,16 +244,8 @@ jobs:
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path "artifacts" | Out-Null
 
-          Copy-Item "update/RocoPilot.update.exe" "artifacts/RocoPilot.update.exe" -Force
           Copy-Item "update/RocoPilot.Install.exe" "artifacts/RocoPilot.Install.exe" -Force
-
-          $micaInstaller = Get-ChildItem "build" -Filter "RocoPilot-Setup-v*.exe" -File |
-            Sort-Object LastWriteTime -Descending |
-            Select-Object -First 1
-          if ($null -eq $micaInstaller) {
-            throw "MicaSetup installer was not created."
-          }
-          Copy-Item $micaInstaller.FullName "artifacts/RocoPilot-Setup.exe" -Force
+          Copy-Item "update/RocoPilot.update.exe" "artifacts/RocoPilot.update.exe" -Force
 
           Get-ChildItem "artifacts" -File | Format-Table Name, Length
 
@@ -363,9 +326,8 @@ jobs:
             <details>
             <summary>📦 安装包说明</summary>
 
-            - `RocoPilot-Setup.exe`：完整安装程序，推荐首次安装或手动安装使用。
-            - `RocoPilot.update.exe`：应用内更新器，用于自动下载并执行更新。
-            - `RocoPilot.Install.exe`：应用内更新所需的安装包，由更新器使用。
+            - `RocoPilot.Install.exe`：完整离线安装程序，推荐首次安装或手动覆盖安装使用，也供应用内自动更新调用。
+            - `RocoPilot.update.exe`：轻量在线安装 / 应用内更新器，可直接在线下载最新版本完成安装或更新。
 
             </details>
           files: artifacts/*

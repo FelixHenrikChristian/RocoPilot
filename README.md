@@ -87,10 +87,10 @@
 ## 🚀 快速开始
 
 1. **下载安装包**
-   - **官方发布源**：前往 [GitHub Releases](https://github.com/FelixHenrikChristian/RocoPilot/releases/latest) 下载 `RocoPilot-Setup.exe`，同步查阅完整更新日志与历史版本。
+   - **官方发布源**：前往 [GitHub Releases](https://github.com/FelixHenrikChristian/RocoPilot/releases/latest) 下载 `RocoPilot.Install.exe`，同步查阅完整更新日志与历史版本。
    - **国内直连分流**：前往 [官网下载页](https://felixhenrikchristian.github.io/RocoPilot/download/) 使用 Cloudflare R2 免代理高速分流（与官方构建完全一致）。
 2. **安装并普通启动**
-   - 运行 `RocoPilot-Setup.exe` 完成安装后，请直接以 **普通用户身份** 启动（不要勾选「以管理员身份运行」，以免影响 Windows 系统通知与拖动排序）。
+   - 运行 `RocoPilot.Install.exe` 完成安装后，请直接以 **普通用户身份** 启动（不要勾选「以管理员身份运行」，以免影响 Windows 系统通知与拖动排序）。
 3. **按需配置输入驱动**
    - **仅使用奇遇计数、精灵图鉴或截图热键**：无需安装驱动，在「启动」页点击 **启动** 即可开始。
    - **使用自动战斗、挑战任务或每日清单**：在「启动」页将按键输入方式切换为 `Interception`，按应用弹窗引导完成自动安装并 **重启电脑**（详见 [驱动配置](https://felixhenrikchristian.github.io/RocoPilot/document/guide/driver.html)）。

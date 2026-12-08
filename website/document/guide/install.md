@@ -4,7 +4,7 @@ redirectFrom: /document/install.html
 description: 下载 RocoPilot 安装包、完成安装与了解应用内更新方式。
 ---
 
-RocoPilot 通过 Windows 安装包（`RocoPilot-Setup.exe`）发布，支持 Windows 10 / 11（64 位）。
+RocoPilot 通过 Windows 安装包（`RocoPilot.Install.exe`）发布，支持 Windows 10 / 11（64 位）。
 
 ## 开始前确认
 
@@ -17,11 +17,11 @@ RocoPilot 通过 Windows 安装包（`RocoPilot-Setup.exe`）发布，支持 Win
 
 1. 下载安装包
 
-   前往 [下载页](/download/) 获取 `RocoPilot-Setup.exe`（提供 **GitHub Release** 官方源与 **Cloudflare R2** 国内直连分流，安装包完全一致）。
+   前往 [下载页](/download/) 获取 `RocoPilot.Install.exe`（提供 **GitHub Release** 官方源与 **Cloudflare R2** 国内直连分流，安装包完全一致）。
 
 2. 运行安装向导
 
-   双击 `RocoPilot-Setup.exe`，保持默认或自选安装目录，按提示完成安装。
+   双击 `RocoPilot.Install.exe`，保持默认或自选安装目录，按提示完成安装。
 
 3. 启动 RocoPilot
 

@@ -4,14 +4,14 @@
 
 ## 关键文件
 
-- `RocoPilot/Models/Runtime/AutoBattleSettings.cs`：自动战斗配置模型。
+- `RocoPilot.Core/Battle/AutoBattleSettings.cs`、`AutoBattleSettingsRules.cs`、`AutoBattleController.cs`：自动战斗配置模型、规范化规则与纯逻辑状态决策。
 - `RocoPilot/ViewModels/RealtimeViewModel.cs`：实时页自动战斗开关、奇遇解除策略、配置摘要和设置保存。
-- `RocoPilot/Views/Windows/AutoBattleConfigWindow.xaml.cs`：释放顺序和自定义按键序列编辑器。
+- `RocoPilot/Views/Windows/AutoBattleConfigWindow.xaml.cs`：释放顺序、捕捉筛选和公共执行序列编辑器。
 - `RocoPilot/Services/RuntimeTaskService.cs`：实时任务生命周期、截图循环、游戏状态识别调度。
-- `RocoPilot/Services/RuntimeTasks/RuntimeTaskService.AutoBattle.cs`：自动战斗状态、按键决策和执行。
+- `RocoPilot/Services/RuntimeTasks/RuntimeTaskService.AutoBattle.cs`、`AutoBattleInputExecutor.cs`：自动战斗衔接调度与按键发送执行。
 - `RocoPilot/Services/RuntimeTasks/RuntimeTaskService.EncounterStatistics.cs`：奇遇统计与异色识别；当前会反向影响自动战斗状态。
 - `RocoPilot/Configuration/RecognitionRegions/2048x1152.json`：识别区域坐标。
-- `RocoPilot/Configuration/EncounterSeasons/seasons.json`：当前赛季奇遇解除提示文本。
+- `RocoPilot/Configuration/EncounterSeasons/seasons.json`：赛季时间与奇遇类型配置。
 
 ## 总体链路
 

@@ -4,18 +4,18 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="../RocoPilot.Core/RocoPilot.Core.csproj">
+  <Project Path="RocoPilot.Core/RocoPilot.Core.csproj">
     <Platform Solution="*|arm64" Project="arm64" />
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|x86" Project="x86" />
   </Project>
-  <Project Path="../RocoPilot.Core.Tests/RocoPilot.Core.Tests.csproj" />
-  <Project Path="../RocoPilot.Tests/RocoPilot.Tests.csproj">
+  <Project Path="RocoPilot.Core.Tests/RocoPilot.Core.Tests.csproj" />
+  <Project Path="RocoPilot.Tests/RocoPilot.Tests.csproj">
     <Platform Solution="*|arm64" Project="arm64" />
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|x86" Project="x86" />
   </Project>
-  <Project Path="RocoPilot.csproj">
+  <Project Path="RocoPilot/RocoPilot.csproj">
     <Platform Solution="*|arm64" Project="arm64" />
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|x86" Project="x86" />

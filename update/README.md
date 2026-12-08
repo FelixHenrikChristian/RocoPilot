@@ -51,7 +51,7 @@ You can also set `ROCO_KACHINA_CLOUDFLARE_URL` instead of passing the parameter.
 
 GitHub Actions reads the release version from `RocoPilot/RocoPilot.csproj`. Manual release runs do not take a separate version input; tag-triggered release runs still verify that the `v*` tag matches the project version.
 
-The release workflow always uploads release assets to Cloudflare R2:
+The `.github/workflows/sync-release-metadata.yml` workflow uploads published release assets and metadata to Cloudflare R2:
 
 - `RocoPilot.Install.exe`
 - `RocoPilot-Setup.exe`
@@ -69,7 +69,7 @@ The app still checks GitHub Releases first. If the GitHub API request fails, it 
 https://pub-749777b9646245b7bc1b15efee2b9b24.r2.dev/latest.json
 ```
 
-If the R2 public domain, account, or bucket changes, update both `.github/workflows/release.yml` and `RocoPilot/appsettings.json`.
+If the R2 public domain, account, or bucket changes, update `.github/workflows/release.yml`, `.github/workflows/sync-release-metadata.yml`, and `RocoPilot/appsettings.json`.
 
 `latest.json` uses the same fields consumed from the GitHub release API:
 

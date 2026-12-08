@@ -20,7 +20,6 @@ mono_crash.*
 [Dd]ebug/
 [Dd]ebugPublic/
 [Rr]elease/
-[Rr]eleases/
 x64/
 x86/
 [Ww][Ii][Nn]32/
@@ -285,7 +284,7 @@ FakesAssemblies/
 .ntvs_analysis.dat
 node_modules/
 
-# VitePress
+# VuePress
 website/.vuepress/.cache/
 website/.vuepress/.temp/
 website/.vuepress/dist/
@@ -379,7 +378,7 @@ MigrationBackup/
 FodyWeavers.xsd
 
 # Agents documentation
-Agents.md
+AGENTS.md
 
 # Local screenshot replay samples (not application recognition templates)
 /RocoPilot.Tests/Fixtures/legendary-local/
@@ -394,7 +393,6 @@ Agents.md
 /RocoPilot.Tests/Fixtures/**/*.webp
 /RocoPilot.Tests/SCREENSHOT_CATALOG.md
 /RocoPilot.Tests/LOCAL_FIXTURES.md
-/website/public/screenshots/statistics-overview.png
-/website/public/screenshots/statistics-shiny-detail.png
+
+# JetBrains Rider / IDEs
 .idea/
-build/

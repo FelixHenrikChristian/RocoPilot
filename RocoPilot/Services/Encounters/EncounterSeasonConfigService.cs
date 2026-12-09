@@ -69,7 +69,13 @@ public sealed class EncounterSeasonConfigService : IEncounterSeasonConfigService
 
     private static EncounterSeasonConfig Normalize(EncounterSeasonConfig config)
     {
-        config.Seasons = config.Seasons
+        config.PermanentLegendaryTargets = (config.PermanentLegendaryTargets ?? [])
+            .Select(name => name?.Trim() ?? string.Empty)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        config.Seasons = (config.Seasons ?? [])
             .Where(season => !string.IsNullOrWhiteSpace(season.Id))
             .Select(NormalizeSeason)
             .ToList();
@@ -90,6 +96,18 @@ public sealed class EncounterSeasonConfigService : IEncounterSeasonConfigService
             : season.Name.Trim();
         season.DateRange = season.DateRange?.Trim() ?? string.Empty;
         season.EncounterTypeName = season.EncounterTypeName?.Trim() ?? string.Empty;
+        if (season.LimitedLegendary is { } limited)
+        {
+            var name = limited.Name?.Trim() ?? string.Empty;
+            season.LimitedLegendary = string.IsNullOrWhiteSpace(name)
+                ? null
+                : new LimitedLegendaryDefinition
+                {
+                    Name = name,
+                    StartDate = string.IsNullOrWhiteSpace(limited.StartDate) ? null : limited.StartDate.Trim(),
+                    EndDate = string.IsNullOrWhiteSpace(limited.EndDate) ? null : limited.EndDate.Trim()
+                };
+        }
         return season;
     }
 }

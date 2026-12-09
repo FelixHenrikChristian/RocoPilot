@@ -262,6 +262,11 @@ public partial class DailyViewModel : ObservableObject
     private void Refresh()
     {
         ResetCommand.NotifyCanExecuteChanged();
+        if (_loaded && !string.IsNullOrEmpty(SelectedLegendaryTarget)
+            && !_tasks.LegendaryTargets.Contains(SelectedLegendaryTarget))
+        {
+            SelectedLegendaryTarget = string.Empty;
+        }
         IsRunning = _tasks.IsDailyRunning;
         var enabledItems = Items.Where(item => item.IsEnabled && item.IsAvailable).ToList();
         var enabled = enabledItems.Count;

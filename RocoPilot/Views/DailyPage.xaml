@@ -344,7 +344,7 @@
                                     AutomationProperties.Name="传说精灵挑战目标"
                                     IsEnabled="{x:Bind Challenges.IsLegendaryChallengeConfigurationEnabled, Mode=OneWay}"
                                     ItemsSource="{x:Bind Challenges.LegendaryTargets}"
-                                    PlaceholderText="请先在任务页扫描"
+                                    PlaceholderText="请选择传说精灵"
                                     SelectedItem="{x:Bind ViewModel.SelectedLegendaryTarget, Mode=TwoWay}" />
                             </Grid>
                             <Border Style="{StaticResource DailyDividerStyle}" />

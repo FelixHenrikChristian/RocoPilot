@@ -3,9 +3,11 @@ using Microsoft.Extensions.Logging;
 using RocoPilot.Configuration;
 using RocoPilot.Contracts.Services;
 using RocoPilot.Contracts.Services.Capture;
+using RocoPilot.Contracts.Services.Encounters;
 using RocoPilot.Models.Capture;
 using RocoPilot.Models.Runtime;
 using RocoPilot.Notifications;
+using RocoPilot.Services.Encounters;
 using RocoPilot.Services.IndependentTasks;
 using RocoPilot.Services.IndependentTasks.Engine;
 using RocoPilot.Services.Recognition;
@@ -35,6 +37,8 @@ public sealed class IndependentTaskService : IIndependentTaskService
     private readonly IScreenCaptureService? _screenCapture;
     private readonly NotificationScreenshotStore? _screenshots;
     private readonly WorldRecovery? _worldRecovery;
+    private readonly IEncounterSeasonConfigService? _encounterSeasons;
+    private readonly Func<DateTimeOffset>? _nowProvider;
 
     /// <summary>任务卡住后，退回大世界重跑的次数。</summary>
     private const int MaximumTaskRetries = 1;
@@ -42,7 +46,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
     private readonly SemaphoreSlim _stateLock = new(1, 1);
     private readonly SemaphoreSlim _settingsSaveLock = new(1, 1);
     private IndependentTaskSettings _settings = IndependentTaskSettings.CreateDefault();
-    private IReadOnlyList<string>? _legendaryTargets;
+    private IReadOnlyList<string>? _scannedLegendaryTargets;
     private string? _savedLegendaryTarget;
     private bool _hasLoadedSettings;
     private IndependentTaskKind? _runningTaskKind;
@@ -61,7 +65,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
 
     public IndependentTaskSettings Settings => _settings.Clone();
 
-    public IReadOnlyList<string> LegendaryTargets => _legendaryTargets ?? IndependentTaskSettings.LegendaryTargets;
+    public IReadOnlyList<string> LegendaryTargets => _scannedLegendaryTargets ?? GetBuiltInLegendaryTargets();
 
     public IndependentTaskService(
         IRuntimeSessionControl runtimeTaskService,
@@ -74,9 +78,13 @@ public sealed class IndependentTaskService : IIndependentTaskService
         RecognitionDiagnostics? recognitionDiagnostics = null,
         IScreenCaptureService? screenCapture = null,
         NotificationScreenshotStore? screenshots = null,
-        WorldRecovery? worldRecovery = null)
+        WorldRecovery? worldRecovery = null,
+        IEncounterSeasonConfigService? encounterSeasons = null,
+        Func<DateTimeOffset>? nowProvider = null)
     {
         _worldRecovery = worldRecovery;
+        _encounterSeasons = encounterSeasons;
+        _nowProvider = nowProvider;
         _recognitionDiagnostics = recognitionDiagnostics;
         _screenCapture = screenCapture;
         _screenshots = screenshots;
@@ -105,14 +113,12 @@ public sealed class IndependentTaskService : IIndependentTaskService
         {
             var stored = await _localSettingsService.ReadSettingAsync<IndependentTaskSettings>(
                 SettingsKeys.IndependentTaskSettings);
-            if (stored is not null)
-            {
-                _settings = stored.Normalize();
-            }
+            _settings = (stored ?? IndependentTaskSettings.CreateDefault()).Normalize(GetBuiltInLegendaryTargets());
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "读取任务设置失败，已使用默认值");
+            _settings = IndependentTaskSettings.CreateDefault().Normalize(GetBuiltInLegendaryTargets());
         }
 
         _hasLoadedSettings = true;
@@ -120,7 +126,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
 
     public void SetSettings(IndependentTaskSettings settings)
     {
-        _settings = (settings ?? IndependentTaskSettings.CreateDefault()).Normalize(_legendaryTargets);
+        _settings = (settings ?? IndependentTaskSettings.CreateDefault()).Normalize(LegendaryTargets);
         _ = SaveSettingsAsync(_settings.Clone());
     }
 
@@ -468,10 +474,10 @@ public sealed class IndependentTaskService : IIndependentTaskService
                     await _stateLock.WaitAsync(taskCts.Token);
                     try
                     {
-                        // 首次刷新前的选择用于持久化；后续刷新和选择只影响本次启动。
+                        // 首次扫描前的选择用于持久化；扫描所得名单和选择仅本次启动有效，避免 OCR 误识别污染配置。
                         _savedLegendaryTarget ??= _settings.LegendaryTargetName;
-                        _legendaryTargets = Array.AsReadOnly(names.ToArray());
-                        _settings = _settings.Normalize(_legendaryTargets);
+                        _scannedLegendaryTargets = Array.AsReadOnly(names.ToArray());
+                        _settings = _settings.Normalize(_scannedLegendaryTargets);
                     }
                     finally
                     {
@@ -607,6 +613,14 @@ public sealed class IndependentTaskService : IIndependentTaskService
 
             await _notifications.ShowAsync(text.Title, text.Message, imagePath, openGame);
         }
+    }
+
+    private IReadOnlyList<string> GetBuiltInLegendaryTargets()
+    {
+        var now = _nowProvider?.Invoke() ?? DateTimeOffset.Now;
+        return _encounterSeasons is null
+            ? IndependentTaskSettings.LegendaryTargets
+            : EncounterSeasonTimeline.ResolveLegendaryTargets(_encounterSeasons.Load(), now);
     }
 
     private async Task SaveSettingsAsync(IndependentTaskSettings settings)

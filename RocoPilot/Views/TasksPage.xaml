@@ -321,7 +321,7 @@
                                     Margin="0,2,0,0"
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="可刷新游戏中的名单，刷新后的名单和选择仅本次启动有效。"
+                                    Text="内置常驻与当季限时；也可扫描最新名单（本次有效）。"
                                     TextWrapping="Wrap" />
                             </StackPanel>
                             <StackPanel

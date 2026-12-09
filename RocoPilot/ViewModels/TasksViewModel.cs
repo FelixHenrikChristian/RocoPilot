@@ -139,7 +139,7 @@ public partial class TasksViewModel : ObservableRecipient
 
     public bool IsFlowerSeedScanButtonEnabled => IsFlowerSeedScanning || IsFlowerSeedTargetSelectionEnabled;
 
-    public string LegendaryScanButtonLabel => IsLegendaryScanning ? "停止扫描" : "刷新传说精灵（仅本次启动有效）";
+    public string LegendaryScanButtonLabel => IsLegendaryScanning ? "停止扫描" : "扫描传说精灵（仅本次启动有效）";
 
     public string LegendaryScanButtonGlyph => IsLegendaryScanning ? StopButtonGlyph : "\uE72C";
 
@@ -156,7 +156,9 @@ public partial class TasksViewModel : ObservableRecipient
         TaskNotificationTitle = string.Empty;
         TaskNotificationMessage = string.Empty;
         LegendaryChallengeRunCount = IndependentTaskSettings.DefaultLegendaryChallengeRunCount;
-        SelectedLegendaryTarget = LegendaryTargets[0];
+        LegendaryTargets.Clear();
+        foreach (var name in _independentTaskService.LegendaryTargets) LegendaryTargets.Add(name);
+        SelectedLegendaryTarget = LegendaryTargets.FirstOrDefault() ?? string.Empty;
         SelectedLegendaryDifficultyIndex = IndependentTaskSettings.DefaultLegendaryDifficulty - 1;
         UseLegendaryMarkWhenInsufficient = true;
         FlowerSeedRunCount = IndependentTaskSettings.DefaultFlowerSeedRunCount;

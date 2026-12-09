@@ -1,36 +1,61 @@
 {
   "currentSeasonId": "S5",
   "spiritNameMatchThreshold": 0.55,
+  "permanentLegendaryTargets": [
+    "圣羽翼王",
+    "龙息帕尔",
+    "机幕方舟"
+  ],
   "seasons": [
     {
       "id": "S1",
       "name": "S1赛季",
-      "dateRange": "2026/3/26-2026/5/21",
-      "encounterTypeName": "污染"
+      "dateRange": "2026/3/26-2026/5/20",
+      "encounterTypeName": "污染",
+      "limitedLegendary": {
+        "name": "龙息帕尔",
+        "startDate": "2026/4/17"
+      }
     },
     {
       "id": "S2",
       "name": "S2赛季",
-      "dateRange": "2026/5/22-2026/7/15",
-      "encounterTypeName": "狂欢"
+      "dateRange": "2026/5/21-2026/7/15",
+      "encounterTypeName": "狂欢",
+      "limitedLegendary": {
+        "name": "机幕方舟",
+        "startDate": "2026/6/5"
+      }
     },
     {
       "id": "S3",
       "name": "S3赛季",
       "dateRange": "2026/7/16-2026/9/9",
-      "encounterTypeName": "铅绘"
+      "encounterTypeName": "铅绘",
+      "limitedLegendary": {
+        "name": "加尔",
+        "startDate": "2026/7/31"
+      }
     },
     {
       "id": "S4",
       "name": "S4赛季",
       "dateRange": "2026/9/10-2026/11/4",
-      "encounterTypeName": "星陨"
+      "encounterTypeName": "星陨",
+      "limitedLegendary": {
+        "name": "银月狼王",
+        "startDate": "2026/9/25"
+      }
     },
     {
       "id": "S5",
       "name": "S5赛季",
       "dateRange": "2026/11/5-2026/12/30",
-      "encounterTypeName": "圣龙"
+      "encounterTypeName": "圣龙",
+      "limitedLegendary": {
+        "name": "冥古龙",
+        "startDate": "2026/11/20"
+      }
     }
   ]
 }

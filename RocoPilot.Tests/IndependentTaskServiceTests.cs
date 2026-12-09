@@ -6,10 +6,13 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 using RocoPilot.Configuration;
 using RocoPilot.Contracts.Services;
+using RocoPilot.Contracts.Services.Encounters;
 using RocoPilot.Models.Capture;
+using RocoPilot.Models.Encounters;
 using RocoPilot.Models.Recognition;
 using RocoPilot.Models.Runtime;
 using RocoPilot.Services;
+using RocoPilot.Services.Encounters;
 using RocoPilot.Tests.TestDoubles;
 
 namespace RocoPilot.Tests;
@@ -301,7 +304,7 @@ public sealed class IndependentTaskServiceTests
     {
         var fixture = new Fixture();
         await fixture.Service.LoadSettingsAsync();
-        CollectionAssert.AreEqual(new[] { "圣羽翼王", "龙息帕尔" }, fixture.Service.LegendaryTargets.ToArray());
+        CollectionAssert.AreEqual(new[] { "圣羽翼王", "龙息帕尔", "机幕方舟" }, fixture.Service.LegendaryTargets.ToArray());
         var settings = fixture.Service.Settings;
         settings.LegendaryTargetName = "龙息帕尔";
         fixture.Service.SetSettings(settings);
@@ -334,6 +337,66 @@ public sealed class IndependentTaskServiceTests
         Assert.AreEqual("龙息帕尔", restarted.Settings.LegendaryTargetName);
         Assert.AreEqual(1, restarted.Settings.LegendaryDifficulty);
         Assert.AreEqual(7, restarted.Settings.LegendaryChallengeRunCount);
+    }
+
+    [TestMethod]
+    public async Task BuiltInLimitedLegendaryPersistsWhileActiveAndClearsAfterExpiry()
+    {
+        var seasonService = new SeasonConfigStub(CreateS5Config());
+        var fixture = new Fixture();
+        var activeNow = new DateTimeOffset(2026, 12, 9, 20, 53, 0, TimeSpan.FromHours(8));
+        var service = new IndependentTaskService(fixture.Runtime, fixture.Store, fixture.Runner,
+            fixture.Notifications, fixture.Window, null!, null!, null!, null!, null!, null!,
+            NullLogger<IndependentTaskService>.Instance, encounterSeasons: seasonService, nowProvider: () => activeNow);
+        await service.LoadSettingsAsync();
+        CollectionAssert.AreEqual(new[] { "冥古龙", "圣羽翼王", "龙息帕尔", "机幕方舟" }, service.LegendaryTargets.ToArray());
+
+        // 选中内置限时目标并保存，赛季有效期内重启继续保留。
+        var settings = service.Settings;
+        settings.LegendaryTargetName = "冥古龙";
+        service.SetSettings(settings);
+
+        var sameSeasonRestart = new IndependentTaskService(fixture.Runtime, fixture.Store, fixture.Runner,
+            fixture.Notifications, fixture.Window, null!, null!, null!, null!, null!, null!,
+            NullLogger<IndependentTaskService>.Instance, encounterSeasons: seasonService, nowProvider: () => activeNow.AddDays(5));
+        await sameSeasonRestart.LoadSettingsAsync();
+        CollectionAssert.AreEqual(new[] { "冥古龙", "圣羽翼王", "龙息帕尔", "机幕方舟" }, sameSeasonRestart.LegendaryTargets.ToArray());
+        Assert.AreEqual("冥古龙", sameSeasonRestart.Settings.LegendaryTargetName);
+
+        // 2026-12-31 04:00（S5 结束）后重启，自动隐藏已过期限时目标并清空失效选择。
+        var afterS5Restart = new IndependentTaskService(fixture.Runtime, fixture.Store, fixture.Runner,
+            fixture.Notifications, fixture.Window, null!, null!, null!, null!, null!, null!,
+            NullLogger<IndependentTaskService>.Instance, encounterSeasons: seasonService,
+            nowProvider: () => new DateTimeOffset(2026, 12, 31, 4, 0, 0, TimeSpan.FromHours(8)));
+        await afterS5Restart.LoadSettingsAsync();
+        CollectionAssert.AreEqual(new[] { "圣羽翼王", "龙息帕尔", "机幕方舟" }, afterS5Restart.LegendaryTargets.ToArray());
+        Assert.AreEqual(string.Empty, afterS5Restart.Settings.LegendaryTargetName);
+    }
+
+    [TestMethod]
+    public void BundledSeasonsJsonResolvesAllHistoricalAndCurrentLegendaryWindowsAtFourAm()
+    {
+        var service = new EncounterSeasonConfigService(NullLogger<EncounterSeasonConfigService>.Instance);
+        var config = service.Load();
+        CollectionAssert.AreEqual(new[] { "圣羽翼王", "龙息帕尔", "机幕方舟" }, config.PermanentLegendaryTargets.ToArray());
+
+        // S5 冥古龙：2026/11/20 04:00 生效，2026/12/31 04:00 过期。
+        CollectionAssert.AreEqual(
+            new[] { "圣羽翼王", "龙息帕尔", "机幕方舟" },
+            EncounterSeasonTimeline.ResolveLegendaryTargets(config, new(2026, 11, 20, 3, 59, 59, TimeSpan.FromHours(8))).ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "冥古龙", "圣羽翼王", "龙息帕尔", "机幕方舟" },
+            EncounterSeasonTimeline.ResolveLegendaryTargets(config, new(2026, 11, 20, 4, 0, 0, TimeSpan.FromHours(8))).ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "冥古龙", "圣羽翼王", "龙息帕尔", "机幕方舟" },
+            EncounterSeasonTimeline.ResolveLegendaryTargets(config, new(2026, 12, 31, 3, 59, 59, TimeSpan.FromHours(8))).ToArray());
+        CollectionAssert.AreEqual(
+            new[] { "圣羽翼王", "龙息帕尔", "机幕方舟" },
+            EncounterSeasonTimeline.ResolveLegendaryTargets(config, new(2026, 12, 31, 4, 0, 0, TimeSpan.FromHours(8))).ToArray());
+
+        // 历史赛季限时记录：S3 加尔（7/31-9/10 04:00）、S4 银月狼王（9/25-11/5 04:00）。
+        Assert.AreEqual("加尔", EncounterSeasonTimeline.ResolveLegendaryTargets(config, new(2026, 8, 15, 12, 0, 0, TimeSpan.FromHours(8)))[0]);
+        Assert.AreEqual("银月狼王", EncounterSeasonTimeline.ResolveLegendaryTargets(config, new(2026, 10, 25, 12, 0, 0, TimeSpan.FromHours(8)))[0]);
     }
 
     [TestMethod]
@@ -989,6 +1052,31 @@ public sealed class IndependentTaskServiceTests
             if (Hold) await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
             return Options;
         }
+    }
+
+    private static EncounterSeasonConfig CreateS5Config() => new()
+    {
+        CurrentSeasonId = "S5",
+        PermanentLegendaryTargets = ["圣羽翼王", "龙息帕尔", "机幕方舟"],
+        Seasons =
+        [
+            new EncounterSeasonDefinition
+            {
+                Id = "S5",
+                Name = "S5赛季",
+                DateRange = "2026/11/5-2026/12/30",
+                EncounterTypeName = "圣龙",
+                LimitedLegendary = new LimitedLegendaryDefinition { Name = "冥古龙", StartDate = "2026/11/20" }
+            }
+        ]
+    };
+
+    private sealed class SeasonConfigStub(EncounterSeasonConfig config) : IEncounterSeasonConfigService
+    {
+        public EncounterSeasonConfig Config { get; } = config;
+        public EncounterSeasonConfig Load() => Config;
+        public EncounterSeasonDefinition? GetCurrentSeason() =>
+            Config.Seasons.FirstOrDefault(season => season.Id == Config.CurrentSeasonId);
     }
 
     private sealed class NotificationStub : IAppNotificationService

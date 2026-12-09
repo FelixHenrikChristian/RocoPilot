@@ -33,7 +33,6 @@ public partial class DailyTaskItemViewModel(DailyTaskKind kind) : ObservableObje
         DailyTaskKind.FlowerSeedChallenge => "花种挑战",
         DailyTaskKind.Gardening => "自动种菜",
         DailyTaskKind.BattlePassRewards => "通行证奖励",
-        DailyTaskKind.Inspiration => "自动灵感",
         DailyTaskKind.Sell => "自动出售",
         DailyTaskKind.EveningRest => "晚风小憩",
         _ => string.Empty
@@ -48,7 +47,6 @@ public partial class DailyTaskItemViewModel(DailyTaskKind kind) : ObservableObje
         DailyTaskKind.FlowerSeedChallenge => 0xF4D1,
         DailyTaskKind.Gardening => 0xE66E,
         DailyTaskKind.BattlePassRewards => 0xED7C,
-        DailyTaskKind.Inspiration => 0xF4D6,
         DailyTaskKind.Sell => 0xF77C,
         DailyTaskKind.EveningRest => 0xEB0C,
         _ => 0xEC92

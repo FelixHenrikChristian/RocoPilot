@@ -97,12 +97,18 @@ public sealed class DailyViewModelTests
     }
 
     [TestMethod]
-    public async Task UnavailableTaskIsNeverCountedEvenIfSavedAsEnabled()
+    public async Task RemovedLegacyTaskKindIsIgnoredWhilePreservingSubsequentKinds()
     {
-        var (vm, _, _) = await CreateAsync(new(DailyTaskKind.Inspiration, true), new(DailyTaskKind.Mail, true));
-        Assert.IsFalse(vm.Items[0].IsEnabled);
-        Assert.IsTrue(vm.Items[0].IsUnavailable);
-        Assert.AreEqual("已启用 1 项", vm.ListSummary);
+        var (vm, _, _) = await CreateAsync(
+            new((DailyTaskKind)6, true),
+            new(DailyTaskKind.Sell, true),
+            new(DailyTaskKind.EveningRest, true));
+        Assert.IsFalse(vm.Items.Any(i => (int)i.Kind == 6));
+        Assert.AreEqual(DailyTaskKind.Sell, vm.Items[0].Kind);
+        Assert.IsTrue(vm.Items[0].IsEnabled);
+        Assert.AreEqual(DailyTaskKind.EveningRest, vm.Items[1].Kind);
+        Assert.IsTrue(vm.Items[1].IsEnabled);
+        Assert.AreEqual("已启用 2 项", vm.ListSummary);
     }
 
     [TestMethod]

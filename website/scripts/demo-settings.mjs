@@ -137,7 +137,6 @@ const dailySettings = {
     { Kind: 2, IsEnabled: false }, // LegendaryChallenge
     { Kind: 0, IsEnabled: true },  // StaminaCrafting
     { Kind: 4, IsEnabled: true },  // Gardening
-    { Kind: 6, IsEnabled: false }, // Inspiration
     { Kind: 7, IsEnabled: true },  // Sell
     { Kind: 8, IsEnabled: true },  // EveningRest
     { Kind: 5, IsEnabled: true },  // BattlePassRewards

@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 using RocoPilot.Contracts.Services;
 using RocoPilot.Helpers;
+using RocoPilot.Services;
 using RocoPilot.ViewModels;
 
 using Windows.UI;
@@ -22,8 +23,10 @@ public sealed partial class MainPage : Page
     private static readonly Color RunningStatusDotColor = Color.FromArgb(0xFF, 0x34, 0xD3, 0x99);
     private static readonly Color IdleStatusBorderColor = Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF);
     private static readonly Color RunningStatusBorderColor = Color.FromArgb(0x4D, 0x34, 0xD3, 0x99);
+    private static readonly Color IdleGiftIconColor = Color.FromArgb(0xFF, 0xF3, 0xF5, 0xF8);
     private readonly IInterceptionDriverService _interceptionDriverService;
     private readonly IThemeSelectorService _themeSelectorService;
+    private bool _isRedeemCodeDialogOpen;
     private KeyboardInputMethodOption? _confirmedKeyboardInputMethod;
     private bool _isKeyboardInputMethodSelectionReady;
     private bool _isRestoringKeyboardInputMethodSelection;
@@ -61,10 +64,13 @@ public sealed partial class MainPage : Page
     {
         ActualThemeChanged -= OnActualThemeChanged;
         ActualThemeChanged += OnActualThemeChanged;
+        AppAccentPaletteManager.PaletteChanged -= OnAccentPaletteChanged;
+        AppAccentPaletteManager.PaletteChanged += OnAccentPaletteChanged;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         ApplyCoverImage(ReleaseNotesHtmlHelper.ResolveIsDarkTheme(this));
         UpdateRealtimeStatusIndicator(ViewModel.IsRealtimeCaptureRunning);
+        UpdateRedeemCodeIndicator(ViewModel.HasUnreadRedeemCodes);
 
         if (_isRuntimeSettingsLoaded)
         {
@@ -81,8 +87,10 @@ public sealed partial class MainPage : Page
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         ActualThemeChanged -= OnActualThemeChanged;
+        AppAccentPaletteManager.PaletteChanged -= OnAccentPaletteChanged;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         UiMotionHelper.SetBreathing(RealtimeStatusDotHalo, isActive: false);
+        UiMotionHelper.SetBreathing(RedeemCodeDotHalo, isActive: false);
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -90,6 +98,73 @@ public sealed partial class MainPage : Page
         if (e.PropertyName is nameof(MainViewModel.IsRealtimeCaptureRunning) or null)
         {
             UpdateRealtimeStatusIndicator(ViewModel.IsRealtimeCaptureRunning);
+        }
+
+        if (e.PropertyName is nameof(MainViewModel.UnreadRedeemCodeCount) or nameof(MainViewModel.HasUnreadRedeemCodes) or null)
+        {
+            UpdateRedeemCodeIndicator(ViewModel.HasUnreadRedeemCodes);
+        }
+    }
+
+    private void OnAccentPaletteChanged(object? sender, BrandPaletteColors colors)
+    {
+        if (DispatcherQueue.HasThreadAccess)
+        {
+            UpdateRedeemCodeIndicator(ViewModel.HasUnreadRedeemCodes);
+        }
+        else
+        {
+            DispatcherQueue.TryEnqueue(() => UpdateRedeemCodeIndicator(ViewModel.HasUnreadRedeemCodes));
+        }
+    }
+
+    private void UpdateRedeemCodeIndicator(bool hasUnread)
+    {
+        var accent = AppAccentPaletteManager.CurrentPaletteColors.DarkFillDefault;
+        var litBorder = Color.FromArgb(0xB8, accent.R, accent.G, accent.B);
+        var haloColor = Color.FromArgb(0x6B, accent.R, accent.G, accent.B);
+
+        RedeemCodesButton.BorderBrush = new SolidColorBrush(hasUnread ? litBorder : IdleStatusBorderColor);
+        RedeemCodeGiftIcon.Foreground = new SolidColorBrush(hasUnread ? accent : IdleGiftIconColor);
+        RedeemCodeDotCore.Fill = new SolidColorBrush(accent);
+        RedeemCodeDotHalo.Fill = new SolidColorBrush(haloColor);
+        RedeemCodeDotContainer.Visibility = hasUnread ? Visibility.Visible : Visibility.Collapsed;
+        UiMotionHelper.SetBreathing(RedeemCodeDotHalo, isActive: hasUnread);
+    }
+
+    private async void RedeemCodesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isRedeemCodeDialogOpen || XamlRoot is null)
+        {
+            return;
+        }
+
+        _isRedeemCodeDialogOpen = true;
+        try
+        {
+            // 点开即已读：先记录本次弹窗内用于展示“新”角标的快照，再立即清除未读提示。
+            var unreadSnapshot = ViewModel.RedeemCodeService.GetUnreadActiveCodeIds();
+            await ViewModel.RedeemCodeService.MarkActiveCodesAsReadAsync();
+
+            var dialog = new RedeemCodeDialog(
+                ViewModel.RedeemCodeService,
+                ViewModel.IsRealtimeCaptureRunning,
+                ViewModel.IsIndependentTaskRunning,
+                unreadSnapshot)
+            {
+                XamlRoot = XamlRoot,
+                RequestedTheme = ActualTheme
+            };
+
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary
+                && dialog.CodesToRedeem.Count > 0)
+            {
+                await ViewModel.StartRedeemCodesAsync(dialog.CodesToRedeem);
+            }
+        }
+        finally
+        {
+            _isRedeemCodeDialogOpen = false;
         }
     }
 

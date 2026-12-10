@@ -4,6 +4,7 @@ using RocoPilot.Configuration;
 using RocoPilot.Contracts.Services;
 using RocoPilot.Contracts.Services.Capture;
 using RocoPilot.Contracts.Services.Encounters;
+using RocoPilot.Core.RedeemCodes;
 using RocoPilot.Models.Capture;
 using RocoPilot.Models.Runtime;
 using RocoPilot.Notifications;
@@ -29,6 +30,8 @@ public sealed class IndependentTaskService : IIndependentTaskService
     private readonly GardeningRunner _gardening;
     private readonly EveningRestRunner _eveningRest;
     private readonly StaminaCraftingRunner _staminaCrafting;
+    private readonly RedeemCodeRunner? _redeemCodeRunner;
+    private readonly IRedeemCodeService? _redeemCodeService;
     private readonly IManualChallengeRunner _challengeRunner;
     private readonly IAppNotificationService _notifications;
     private readonly IGameWindowService _gameWindowService;
@@ -50,6 +53,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
     private string? _savedLegendaryTarget;
     private bool _hasLoadedSettings;
     private IndependentTaskKind? _runningTaskKind;
+    private IReadOnlyList<RedeemCodeEntry>? _pendingRedeemCodes;
     private CancellationTokenSource? _taskCts;
     private Task? _taskLoop;
 
@@ -80,11 +84,15 @@ public sealed class IndependentTaskService : IIndependentTaskService
         NotificationScreenshotStore? screenshots = null,
         WorldRecovery? worldRecovery = null,
         IEncounterSeasonConfigService? encounterSeasons = null,
-        Func<DateTimeOffset>? nowProvider = null)
+        Func<DateTimeOffset>? nowProvider = null,
+        RedeemCodeRunner? redeemCodeRunner = null,
+        IRedeemCodeService? redeemCodeService = null)
     {
         _worldRecovery = worldRecovery;
         _encounterSeasons = encounterSeasons;
         _nowProvider = nowProvider;
+        _redeemCodeRunner = redeemCodeRunner;
+        _redeemCodeService = redeemCodeService;
         _recognitionDiagnostics = recognitionDiagnostics;
         _screenCapture = screenCapture;
         _screenshots = screenshots;
@@ -146,10 +154,24 @@ public sealed class IndependentTaskService : IIndependentTaskService
         return StartTasksAsync(tasks.ToArray(), challenges.Clone(), cancellationToken);
     }
 
+    public Task<IndependentTaskStartResult> StartRedeemCodesAsync(
+        IReadOnlyList<RedeemCodeEntry> codes,
+        CancellationToken cancellationToken = default)
+    {
+        if (codes is null || codes.Count == 0)
+            return Task.FromResult(IndependentTaskStartResult.Failed("当前没有可兑换的兑换码。"));
+        if (_redeemCodeRunner is null)
+            return Task.FromResult(IndependentTaskStartResult.Failed("兑换码任务尚未初始化。"));
+
+        var copy = codes.ToArray();
+        return StartTasksAsync([IndependentTaskKind.RedeemCodes], null, cancellationToken, copy);
+    }
+
     private async Task<IndependentTaskStartResult> StartTasksAsync(
         IReadOnlyList<IndependentTaskKind> tasks,
         IndependentTaskSettings? dailySettings,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<RedeemCodeEntry>? redeemCodes = null)
     {
         var isDaily = dailySettings is not null;
         var kind = tasks[0];
@@ -204,6 +226,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
             var taskCts = new CancellationTokenSource();
             _taskCts = taskCts;
             _runningTaskKind = kind;
+            _pendingRedeemCodes = redeemCodes;
             IsDailyRunning = isDaily;
             StatusMessage = isDaily ? "每日任务准备中" : $"{GetTaskDisplayName(kind)}准备中";
             var battleSettings = _runtimeTaskService.AutoBattleSettings;
@@ -427,6 +450,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
                     _taskCts = null;
                     _taskLoop = null;
                     _runningTaskKind = null;
+                    _pendingRedeemCodes = null;
                     IsDailyRunning = false;
                     stateCleared = true;
                 }
@@ -465,6 +489,27 @@ public sealed class IndependentTaskService : IIndependentTaskService
                     break;
                 case IndependentTaskKind.StaminaCrafting:
                     outcome = await _staminaCrafting.RunAsync(state, settings, UpdateProgress, taskCts.Token);
+                    break;
+                case IndependentTaskKind.RedeemCodes:
+                    if (_redeemCodeRunner is null)
+                        throw new InvalidOperationException("兑换码任务尚未初始化。");
+                    var targetCodes = _pendingRedeemCodes ?? _redeemCodeService?.GetPendingRedeemCodes() ?? [];
+                    outcome = await _redeemCodeRunner.RunAsync(
+                        state,
+                        targetCodes,
+                        UpdateProgress,
+                        async (entry, toastOutcome, _) =>
+                        {
+                            if (_redeemCodeService is not null
+                                && toastOutcome is RedeemCodeToastOutcome.Succeeded or RedeemCodeToastOutcome.AlreadyRedeemed)
+                            {
+                                await _redeemCodeService.MarkCodesRedeemedAsync([entry.Id], CancellationToken.None);
+                            }
+                        },
+                        taskCts.Token);
+                    _runtimeTaskService.ShowIndependentTaskResult("兑换码领取完成", outcome);
+                    if (!isDaily)
+                        await NotifyAsync(("兑换码领取完成", $"{outcome}，奖励请前往游戏内邮箱查收。"));
                     break;
                 case IndependentTaskKind.LegendaryScan:
                     var names = await _challengeRunner.ScanLegendaryAsync(state, UpdateProgress, taskCts.Token);
@@ -660,6 +705,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
             IndependentTaskKind.EveningRest => "晚风小憩",
             IndependentTaskKind.StaminaCrafting => "体力合成",
             IndependentTaskKind.LegendaryScan => "扫描传说精灵",
+            IndependentTaskKind.RedeemCodes => "兑换码领取",
             _ => "独立"
         };
     }

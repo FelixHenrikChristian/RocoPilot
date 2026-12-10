@@ -29,4 +29,6 @@ internal static class SettingsKeys
     public const string DailyTaskSettings = "DailyTaskSettings";
 
     public const string HotkeySettings = "HotkeySettings";
+
+    public const string RedeemCodeState = "RedeemCodeState";
 }

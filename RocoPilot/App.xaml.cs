@@ -16,6 +16,7 @@ using RocoPilot.Core.Contracts.Services;
 using RocoPilot.Core.Services;
 using RocoPilot.Helpers;
 using RocoPilot.Models;
+using RocoPilot.Models.RedeemCodes;
 using RocoPilot.Notifications;
 using RocoPilot.Services;
 using RocoPilot.Services.Capture;
@@ -26,6 +27,7 @@ using RocoPilot.Services.IndependentTasks;
 using RocoPilot.Services.IndependentTasks.Engine;
 using RocoPilot.Services.Logging;
 using RocoPilot.Services.Recognition;
+using RocoPilot.Services.RedeemCodes;
 using RocoPilot.Services.RuntimeTasks;
 using RocoPilot.Services.Spirits;
 using RocoPilot.Services.Statistics;
@@ -125,6 +127,10 @@ public partial class App : Application
             services.AddSingleton<OnnxTextLocator>();
             services.AddSingleton<GardeningRunner>();
             services.AddSingleton<CropSaleRunner>();
+            services.AddSingleton<IClipboardTextService, Win32ClipboardTextService>();
+            services.AddSingleton<IRedeemWindowFinder, RedeemWindowFinder>();
+            services.AddSingleton<IRedeemCodeService, RedeemCodeService>();
+            services.AddSingleton<RedeemCodeRunner>();
             services.AddSingleton<IManualChallengeRunner, ManualChallengeRunner>();
             services.AddSingleton<IInterceptionDriverService, InterceptionDriverService>();
             services.AddSingleton<RuntimeTaskService>();
@@ -207,6 +213,7 @@ public partial class App : Application
             // Configuration
             services.Configure<LocalSettingsOptions>(context.Configuration.GetSection(nameof(LocalSettingsOptions)));
             services.Configure<UpdateSourceOptions>(context.Configuration.GetSection(nameof(UpdateSourceOptions)));
+            services.Configure<RedeemCodeSourceOptions>(context.Configuration.GetSection(nameof(RedeemCodeSourceOptions)));
         }).
         Build();
 

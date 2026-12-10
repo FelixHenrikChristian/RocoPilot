@@ -1,0 +1,197 @@
+name: Sync Redeem Codes to R2
+
+on:
+  schedule:
+    - cron: '15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: 20049c2f69ed4c795000cb90655ca4d4
+  CLOUDFLARE_BUCKET_NAME: rocopilot-release
+  REDEEM_SOURCE_URL: https://newsimg.5054399.com/comm/mlcxqcommon/static/wap/js/data_175.js
+  REDEEM_SOURCE_REFERER: https://www.onebiji.com/
+
+jobs:
+  sync_redeem_codes:
+    name: Sync redeem-codes.json
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Fetch and normalize redeem codes
+        id: prepare
+        run: |
+          python3 - <<'PY'
+          import email.utils
+          import json
+          import os
+          import re
+          import urllib.request
+          from datetime import datetime, timezone
+
+          source_url = os.environ["REDEEM_SOURCE_URL"]
+          referer = os.environ["REDEEM_SOURCE_REFERER"]
+
+          req = urllib.request.Request(
+              source_url,
+              headers={
+                  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                  "Referer": referer,
+              },
+          )
+
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              raw = resp.read().decode("utf-8")
+              last_modified = resp.headers.get("Last-Modified")
+
+          match = re.search(r"var\s+mlList\s*=\s*(\[.*\])\s*;?", raw, re.S)
+          if not match:
+              raise RuntimeError("Upstream data_175.js does not contain var mlList=[...]")
+
+          raw_items = json.loads(match.group(1))
+          if not isinstance(raw_items, list) or len(raw_items) == 0:
+              raise RuntimeError("Upstream mlList is empty or invalid")
+
+          now = datetime.now(timezone.utc)
+          now_ts = int(now.timestamp())
+
+          def parse_unix_ts(value):
+              if value is None:
+                  return None
+              text = str(value).strip()
+              if not text or text == "0":
+                  return None
+              try:
+                  ts = int(text)
+              except ValueError:
+                  return None
+              return ts if ts > 0 else None
+
+          def format_utc(ts):
+              if ts is None:
+                  return None
+              return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+          source_updated_at = None
+          if last_modified:
+              try:
+                  dt = email.utils.parsedate_to_datetime(last_modified).astimezone(timezone.utc)
+                  source_updated_at = dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+              except Exception:
+                  source_updated_at = None
+
+          seen_ids = set()
+          codes = []
+          for item in raw_items:
+              if not isinstance(item, dict):
+                  continue
+              item_id = str(item.get("id") or "").strip()
+              code = str(item.get("order") or "").strip()
+              if not item_id or not code or item_id in seen_ids:
+                  continue
+              seen_ids.add(item_id)
+
+              reward = str(item.get("reward") or "").strip()
+              note = str(item.get("label") or "").strip()
+              created_date = str(item.get("create_time") or "").strip()
+              updated_ts = parse_unix_ts(item.get("update_time"))
+              over_ts = parse_unix_ts(item.get("over_time"))
+              expire_ts = parse_unix_ts(item.get("expire_time"))
+              effective_expire_ts = over_ts or expire_ts
+              is_fail = str(item.get("is_fail") or "0").strip() == "1"
+              is_expired = is_fail or (effective_expire_ts is not None and now_ts >= effective_expire_ts)
+
+              codes.append(
+                  {
+                      "id": item_id,
+                      "code": code,
+                      "reward": reward,
+                      "note": note,
+                      "isExpired": is_expired,
+                      "createdDate": created_date,
+                      "updatedAtUtc": format_utc(updated_ts),
+                      "expiresAtUtc": format_utc(effective_expire_ts),
+                  }
+              )
+
+          if not codes:
+              raise RuntimeError("No valid redeem codes parsed from upstream mlList")
+
+          payload = {
+              "schemaVersion": 1,
+              "source": "hykb-data-175",
+              "sourceUpdatedAtUtc": source_updated_at,
+              "syncedAtUtc": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "codes": codes,
+          }
+
+          with open("redeem-codes.json", "w", encoding="utf-8") as file:
+              json.dump(payload, file, ensure_ascii=False, indent=2)
+              file.write("\n")
+
+          active_count = sum(1 for c in codes if not c["isExpired"])
+          print(f"Prepared redeem-codes.json: total={len(codes)}, active={active_count}")
+          PY
+
+      - name: Install AWS CLI
+        run: |
+          python3 -m pip install --user awscli
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Compare with existing R2 redeem-codes.json
+        id: diff
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -euo pipefail
+          EXISTING_EXISTS=false
+          if aws s3 cp \
+            "s3://${CLOUDFLARE_BUCKET_NAME}/redeem-codes.json" \
+            existing-redeem-codes.json \
+            --endpoint-url "https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com" 2>/dev/null; then
+            EXISTING_EXISTS=true
+          fi
+
+          EXISTING_EXISTS="$EXISTING_EXISTS" python3 - <<'PY'
+          import json
+          import os
+
+          event_name = os.environ["GITHUB_EVENT_NAME"]
+          exists = os.environ["EXISTING_EXISTS"] == "true"
+          should_upload = True
+
+          if exists and event_name != "workflow_dispatch":
+              try:
+                  with open("existing-redeem-codes.json", encoding="utf-8") as f:
+                      old_data = json.load(f)
+                  with open("redeem-codes.json", encoding="utf-8") as f:
+                      new_data = json.load(f)
+                  if (
+                      old_data.get("codes") == new_data.get("codes")
+                      and old_data.get("sourceUpdatedAtUtc") == new_data.get("sourceUpdatedAtUtc")
+                  ):
+                      should_upload = False
+              except Exception:
+                  should_upload = True
+
+          print(f"should_upload={should_upload}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"should_upload={str(should_upload).lower()}\n")
+          PY
+
+      - name: Upload redeem-codes.json to R2
+        if: steps.diff.outputs.should_upload == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          aws s3 cp redeem-codes.json \
+            "s3://${CLOUDFLARE_BUCKET_NAME}/redeem-codes.json" \
+            --content-type "application/json; charset=utf-8" \
+            --cache-control "no-cache" \
+            --endpoint-url "https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"

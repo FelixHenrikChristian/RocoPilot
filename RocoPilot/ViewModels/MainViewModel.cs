@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 
 using RocoPilot.Contracts.Services;
 using RocoPilot.Contracts.Services.TextRecognition;
+using RocoPilot.Core.RedeemCodes;
 using RocoPilot.Models.Capture;
 using RocoPilot.Models.Runtime;
 using RocoPilot.Settings;
@@ -16,6 +17,8 @@ namespace RocoPilot.ViewModels;
 public partial class MainViewModel : ObservableRecipient
 {
     private readonly IRuntimeTaskService _runtimeTaskService;
+    private readonly IIndependentTaskService _independentTaskService;
+    private readonly IRedeemCodeService _redeemCodeService;
     private readonly IInfoOverlayService _infoOverlayService;
     private readonly ITextRecognitionService _textRecognitionService;
     private readonly ILogger<MainViewModel> _logger;
@@ -93,6 +96,21 @@ public partial class MainViewModel : ObservableRecipient
     [ObservableProperty]
     public partial string LaunchNotificationMessage { get; set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnreadRedeemCodes))]
+    [NotifyPropertyChangedFor(nameof(RedeemCodeButtonToolTip))]
+    public partial int UnreadRedeemCodeCount { get; set; }
+
+    public bool HasUnreadRedeemCodes => UnreadRedeemCodeCount > 0;
+
+    public string RedeemCodeButtonToolTip => HasUnreadRedeemCodes
+        ? $"发现 {UnreadRedeemCodeCount} 个新兑换码，点击查看并一键兑换"
+        : "兑换码（查看可用兑换码与一键兑换）";
+
+    public bool IsIndependentTaskRunning => _independentTaskService.IsRunning;
+
+    public IRedeemCodeService RedeemCodeService => _redeemCodeService;
+
     public string StartStopButtonText => IsRealtimeCaptureRunning ? "停止" : "启动";
 
     public string StartStopButtonGlyph => IsRealtimeCaptureRunning ? "\uF2D9" : "\uE768";
@@ -105,17 +123,22 @@ public partial class MainViewModel : ObservableRecipient
 
     public MainViewModel(
         IRuntimeTaskService runtimeTaskService,
+        IIndependentTaskService independentTaskService,
+        IRedeemCodeService redeemCodeService,
         IInfoOverlayService infoOverlayService,
         ITextRecognitionService textRecognitionService,
         ILogger<MainViewModel> logger)
     {
         _runtimeTaskService = runtimeTaskService;
+        _independentTaskService = independentTaskService;
+        _redeemCodeService = redeemCodeService;
         _infoOverlayService = infoOverlayService;
         _textRecognitionService = textRecognitionService;
         _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _runtimeTaskService.SettingsChanged += RuntimeTaskService_SettingsChanged;
         _runtimeTaskService.StateChanged += RuntimeTaskService_StateChanged;
+        _redeemCodeService.StateChanged += RedeemCodeService_StateChanged;
         _isApplyingRuntimeTaskSettings = true;
         IsInfoOverlayEnabled = true;
         IsInfoOverlayLocked = true;
@@ -127,6 +150,7 @@ public partial class MainViewModel : ObservableRecipient
         IsInfoOverlayEncounterPanelEnabled = _runtimeTaskService.InfoOverlayEncounterPanelEnabled;
         InfoOverlayOpacityPercent = _runtimeTaskService.InfoOverlayOpacityPercent;
         IsRealtimeCaptureRunning = _runtimeTaskService.IsRunning;
+        UnreadRedeemCodeCount = _redeemCodeService.UnreadActiveCount;
         if (_runtimeTaskService.CurrentState is { } currentState)
         {
             IsMaskOverlayEnabled = currentState.Options.RecognitionOverlayEnabled;
@@ -294,6 +318,27 @@ public partial class MainViewModel : ObservableRecipient
     {
         IsRealtimeCaptureRunning = _runtimeTaskService.IsRunning;
         ApplyRuntimeTaskSettings();
+    }
+
+    private void RedeemCodeService_StateChanged(object? sender, EventArgs e)
+    {
+        void Sync() => UnreadRedeemCodeCount = _redeemCodeService.UnreadActiveCount;
+        if (_dispatcherQueue is null || _dispatcherQueue.HasThreadAccess)
+        {
+            Sync();
+            return;
+        }
+
+        _dispatcherQueue.TryEnqueue(Sync);
+    }
+
+    public async Task StartRedeemCodesAsync(IReadOnlyList<RedeemCodeEntry> codes)
+    {
+        var result = await _independentTaskService.StartRedeemCodesAsync(codes);
+        ShowLaunchNotification(
+            result.Success ? InfoBarSeverity.Success : InfoBarSeverity.Warning,
+            result.Success ? "已开始一键兑换" : "无法启动一键兑换",
+            result.Message);
     }
 
     private void ApplyRuntimeTaskSettings()

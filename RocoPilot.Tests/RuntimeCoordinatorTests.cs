@@ -73,6 +73,8 @@ public sealed class RuntimeCoordinatorTests
         var coordinator = new RuntimeCoordinator(runtime, tasks, uid, gameWindow);
         var mainViewModel = new MainViewModel(
             coordinator,
+            tasks,
+            new RedeemCodeStub(),
             new InfoOverlayStub(),
             new TextRecognitionStub(),
             NullLogger<MainViewModel>.Instance);
@@ -218,6 +220,27 @@ public sealed class RuntimeCoordinatorTests
         public void UpdateUidNotice(InfoOverlayNotice? notice) { }
     }
 
+    private sealed class RedeemCodeStub : IRedeemCodeService
+    {
+        public event EventHandler? StateChanged { add { } remove { } }
+        public IReadOnlyList<RocoPilot.Core.RedeemCodes.RedeemCodeEntry> ActiveCodes => [];
+        public IReadOnlyList<RocoPilot.Core.RedeemCodes.RedeemCodeEntry> ExpiredCodes => [];
+        public bool HasUnreadActiveCodes => false;
+        public int UnreadActiveCount => 0;
+        public bool IsRefreshing => false;
+        public DateTimeOffset? LastSyncedAtUtc => null;
+        public DateTimeOffset? SourceUpdatedAtUtc => null;
+        public string? LastError => null;
+        public bool IsRedeemed(string codeId) => false;
+        public IReadOnlyCollection<string> GetUnreadActiveCodeIds() => [];
+        public IReadOnlyList<RocoPilot.Core.RedeemCodes.RedeemCodeEntry> GetPendingRedeemCodes() => [];
+        public Task InitializeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<bool> RefreshAsync(bool notifyIfNew = true, CancellationToken cancellationToken = default) => Task.FromResult(true);
+        public Task MarkActiveCodesAsReadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task MarkCodesRedeemedAsync(IEnumerable<string> codeIds, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task ToggleCodeRedeemedAsync(string codeId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
     private sealed class MemorySettings : ILocalSettingsService
     {
         public Task<T?> ReadSettingAsync<T>(string key) => Task.FromResult(default(T));
@@ -239,6 +262,7 @@ public sealed class RuntimeCoordinatorTests
         public void SetSettings(IndependentTaskSettings settings) { }
         public Task<IndependentTaskStartResult> StartAsync(IndependentTaskKind kind, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<IndependentTaskStartResult> StartDailyAsync(IReadOnlyList<IndependentTaskKind> tasks, IndependentTaskSettings challenges, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IndependentTaskStartResult> StartRedeemCodesAsync(IReadOnlyList<RocoPilot.Core.RedeemCodes.RedeemCodeEntry> codes, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task StopAsync()
         {
             calls.Add("independent-stop");

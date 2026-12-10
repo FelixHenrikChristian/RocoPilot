@@ -126,6 +126,116 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- 头图右上角毛玻璃礼包图标按钮：与状态胶囊、官网链接材质统一，支持未读新码暖金点亮 -->
+        <Style x:Key="CoverGiftButtonStyle" TargetType="Button">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="15" />
+            <Setter Property="BorderBrush" Value="#33FFFFFF" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="FocusVisualMargin" Value="-2" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="RootGrid" Background="Transparent">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal">
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="HoverOverlay"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0"
+                                                Duration="0:0:0.15" />
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="RootGrid"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="1"
+                                                Duration="0:0:0.15" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="PointerOver">
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="HoverOverlay"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0.85"
+                                                Duration="0:0:0.15" />
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="RootGrid"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="1"
+                                                Duration="0:0:0.15" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="HoverOverlay"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0.55"
+                                                Duration="0:0:0.1" />
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="RootGrid"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0.9"
+                                                Duration="0:0:0.1" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="HoverOverlay"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0"
+                                                Duration="0:0:0.15" />
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="RootGrid"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0.45"
+                                                Duration="0:0:0.15" />
+                                        </Storyboard>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+
+                            <Border
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                                <Border.Background>
+                                    <AcrylicBrush
+                                        FallbackColor="#B014161B"
+                                        TintColor="#14161B"
+                                        TintLuminosityOpacity="0.62"
+                                        TintOpacity="0.58" />
+                                </Border.Background>
+                            </Border>
+
+                            <Border
+                                x:Name="HoverOverlay"
+                                Background="#1CFFFFFF"
+                                BorderBrush="{ThemeResource BrandCoverAccentBarBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                IsHitTestVisible="False"
+                                Opacity="0" />
+
+                            <ContentPresenter
+                                Margin="{TemplateBinding Padding}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Page.Resources>
 
     <Grid>
@@ -200,6 +310,49 @@
                                 Text="{x:Bind ViewModel.RealtimeStatusText, Mode=OneWay}" />
                         </StackPanel>
                     </Border>
+
+                    <Grid
+                        Margin="0,16,20,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top">
+                        <Button
+                            x:Name="RedeemCodesButton"
+                            helpers:UiMotionHelper.EnablePressScale="True"
+                            AutomationProperties.Name="兑换码"
+                            Click="RedeemCodesButton_Click"
+                            Style="{StaticResource CoverGiftButtonStyle}"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.RedeemCodeButtonToolTip, Mode=OneWay}">
+                            <FontIcon
+                                x:Name="RedeemCodeGiftIcon"
+                                FontFamily="{StaticResource AppIconFont}"
+                                FontSize="16"
+                                Foreground="#F3F5F8"
+                                Glyph="{StaticResource GiftGlyph}" />
+                        </Button>
+                        <Grid
+                            x:Name="RedeemCodeDotContainer"
+                            Width="12"
+                            Height="12"
+                            Margin="0,-3,-3,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed">
+                            <Ellipse
+                                x:Name="RedeemCodeDotHalo"
+                                Width="12"
+                                Height="12"
+                                Fill="#66EBB05B"
+                                Opacity="0" />
+                            <Ellipse
+                                x:Name="RedeemCodeDotCore"
+                                Width="6.5"
+                                Height="6.5"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Fill="#FFEBB05B" />
+                        </Grid>
+                    </Grid>
 
                     <StackPanel
                         MaxWidth="520"

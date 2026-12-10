@@ -43,6 +43,8 @@ public sealed class DailyViewModelTests
             StateChanged?.Invoke(this, EventArgs.Empty);
             return Task.FromResult(IndependentTaskStartResult.Started("ok"));
         }
+        public Task<IndependentTaskStartResult> StartRedeemCodesAsync(IReadOnlyList<RocoPilot.Core.RedeemCodes.RedeemCodeEntry> codes, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
         public void Set(bool running, bool daily, IndependentTaskKind? kind)
         {
             IsRunning = running; IsDailyRunning = daily; RunningTaskKind = kind;

@@ -1,0 +1,144 @@
+<controls:AppContentDialog
+    x:Class="RocoPilot.Views.RedeemCodeDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:RocoPilot.Controls"
+    xmlns:helpers="using:RocoPilot.Helpers"
+    Title="兑换码"
+    TitleGlyph="&#xF133;"
+    Tone="Accent"
+    PrimaryButtonText="一键兑换"
+    CloseButtonText="关闭"
+    DefaultButton="Close"
+    PrimaryButtonClick="OnPrimaryButtonClick"
+    Opened="OnOpened"
+    Closed="OnClosed">
+
+    <controls:AppContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">600</x:Double>
+    </controls:AppContentDialog.Resources>
+
+    <ScrollViewer
+        Width="496"
+        MaxHeight="480"
+        HorizontalScrollMode="Disabled"
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="0,2,4,2" Spacing="12">
+            <!-- 顶部状态与刷新栏 -->
+            <Border Style="{StaticResource DialogBannerCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock
+                            x:Name="SummaryTextBlock"
+                            Style="{StaticResource DialogSectionTitleStyle}"
+                            Text="正在加载兑换码..." />
+                        <TextBlock
+                            x:Name="SyncTimeTextBlock"
+                            Style="{StaticResource DialogCaptionTextStyle}"
+                            Text="数据同步自好游快爆兑换码库" />
+                    </StackPanel>
+                    <Button
+                        x:Name="RefreshButton"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        helpers:UiMotionHelper.EnablePressScale="True"
+                        Click="OnRefreshClicked"
+                        Style="{StaticResource DialogButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <ProgressRing
+                                x:Name="RefreshProgressRing"
+                                Width="14"
+                                Height="14"
+                                IsActive="False"
+                                Visibility="Collapsed" />
+                            <FontIcon
+                                x:Name="RefreshIcon"
+                                FontFamily="{StaticResource AppIconFont}"
+                                FontSize="14"
+                                Glyph="{StaticResource CatalogSyncGlyph}" />
+                            <TextBlock Text="刷新" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- 错误提示条 -->
+            <Border
+                x:Name="ErrorBanner"
+                Style="{StaticResource DialogCriticalHintBarStyle}"
+                Visibility="Collapsed">
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon
+                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                        Glyph="&#xEA39;"
+                        Style="{StaticResource DialogRowIconStyle}" />
+                    <TextBlock
+                        x:Name="ErrorTextBlock"
+                        Grid.Column="1"
+                        Style="{StaticResource DialogCaptionTextStyle}" />
+                </Grid>
+            </Border>
+
+            <!-- 当前可用兑换码 -->
+            <StackPanel x:Name="ActiveSection" Spacing="8">
+                <TextBlock
+                    Style="{StaticResource DialogFieldTitleStyle}"
+                    Text="当前可用兑换码" />
+                <StackPanel x:Name="ActiveCodesPanel" Spacing="8" />
+                <Border
+                    x:Name="EmptyActiveBorder"
+                    Style="{StaticResource PresetRowStyle}"
+                    Visibility="Collapsed">
+                    <TextBlock
+                        x:Name="EmptyActiveTextBlock"
+                        HorizontalAlignment="Center"
+                        Padding="0,8"
+                        Style="{StaticResource DialogCaptionTextStyle}"
+                        Text="当前暂无可用兑换码，可点击右上角刷新重试。" />
+                </Border>
+            </StackPanel>
+
+            <!-- 自动兑换说明 -->
+            <Border Style="{StaticResource ConfigHintBarStyle}">
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE946;" Style="{StaticResource DialogRowIconStyle}" />
+                    <TextBlock
+                        x:Name="AutoRedeemHintTextBlock"
+                        Grid.Column="1"
+                        Style="{StaticResource DialogCaptionTextStyle}"
+                        Text="一键兑换会自动打开游戏设置 → 用户 → 兑换码依次领取，完成后返回大世界；奖励将发至游戏内邮箱。" />
+                </Grid>
+            </Border>
+
+            <!-- 历史失效兑换码（默认折叠） -->
+            <Expander
+                x:Name="ExpiredExpander"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                IsExpanded="False"
+                Visibility="Collapsed">
+                <Expander.Header>
+                    <TextBlock
+                        x:Name="ExpiredHeaderTextBlock"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        Text="历史失效兑换码" />
+                </Expander.Header>
+                <StackPanel x:Name="ExpiredCodesPanel" Padding="0,4,0,0" Spacing="6" />
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</controls:AppContentDialog>

@@ -26,6 +26,7 @@ public sealed partial class ShellPage : Page
     }
 
     private readonly IUpdateService _updateService;
+    private readonly IRedeemCodeService _redeemCodeService;
     private readonly IHotkeyService _hotkeyService;
     private readonly IRuntimeTaskService _runtimeTaskService;
     private readonly EncounterSeasonReminderService _seasonReminderService;
@@ -35,6 +36,7 @@ public sealed partial class ShellPage : Page
     public ShellPage(
         ShellViewModel viewModel,
         IUpdateService updateService,
+        IRedeemCodeService redeemCodeService,
         IHotkeyService hotkeyService,
         IRuntimeTaskService runtimeTaskService,
         EncounterSeasonReminderService seasonReminderService,
@@ -42,6 +44,7 @@ public sealed partial class ShellPage : Page
     {
         ViewModel = viewModel;
         _updateService = updateService;
+        _redeemCodeService = redeemCodeService;
         _hotkeyService = hotkeyService;
         _runtimeTaskService = runtimeTaskService;
         _seasonReminderService = seasonReminderService;
@@ -189,9 +192,22 @@ public sealed partial class ShellPage : Page
 
         _areStartupChecksStarted = true;
 
+        _ = InitializeRedeemCodesOnStartupAsync();
         await ShowHotkeyStartupWarningAsync();
         await ShowSeasonReminderOnStartupAsync();
         await CheckForUpdatesOnStartupAsync();
+    }
+
+    private async Task InitializeRedeemCodesOnStartupAsync()
+    {
+        try
+        {
+            await _redeemCodeService.InitializeAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "启动时拉取兑换码失败");
+        }
     }
 
     private async Task ShowHotkeyStartupWarningAsync()

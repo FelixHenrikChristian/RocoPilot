@@ -68,4 +68,6 @@
     <x:String x:Key="GardenPlotGlyph">&#xF462;</x:String>
     <x:String x:Key="SaleItemGlyph">&#xF76F;</x:String>
     <x:String x:Key="NoOptionsGlyph">&#xF587;</x:String>
+    <x:String x:Key="GiftGlyph">&#xF455;</x:String>
+    <x:String x:Key="CopyGlyph">&#xF32B;</x:String>
 </ResourceDictionary>

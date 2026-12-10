@@ -1,3 +1,4 @@
+using RocoPilot.Core.RedeemCodes;
 using RocoPilot.Models.Runtime;
 
 namespace RocoPilot.Contracts.Services;
@@ -39,5 +40,9 @@ public interface IIndependentTaskService
 
     Task<IndependentTaskStartResult> StartDailyAsync(
         IReadOnlyList<IndependentTaskKind> tasks, IndependentTaskSettings challenges,
+        CancellationToken cancellationToken = default);
+
+    Task<IndependentTaskStartResult> StartRedeemCodesAsync(
+        IReadOnlyList<RedeemCodeEntry> codes,
         CancellationToken cancellationToken = default);
 }

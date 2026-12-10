@@ -31,25 +31,64 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="HyperlinkButton">
-                        <Grid x:Name="RootGrid">
+                        <Grid x:Name="RootGrid" Background="Transparent">
                             <VisualStateManager.VisualStateGroups>
                                 <VisualStateGroup x:Name="CommonStates">
-                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="Normal">
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="HoverOverlay"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0"
+                                                Duration="0:0:0.15" />
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="RootGrid"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="1"
+                                                Duration="0:0:0.15" />
+                                        </Storyboard>
+                                    </VisualState>
                                     <VisualState x:Name="PointerOver">
-                                        <VisualState.Setters>
-                                            <Setter Target="HoverOverlay.Opacity" Value="0.85" />
-                                        </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="HoverOverlay"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0.85"
+                                                Duration="0:0:0.15" />
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="RootGrid"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="1"
+                                                Duration="0:0:0.15" />
+                                        </Storyboard>
                                     </VisualState>
                                     <VisualState x:Name="Pressed">
-                                        <VisualState.Setters>
-                                            <Setter Target="HoverOverlay.Opacity" Value="0.55" />
-                                            <Setter Target="RootGrid.Opacity" Value="0.9" />
-                                        </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="HoverOverlay"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0.55"
+                                                Duration="0:0:0.1" />
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="RootGrid"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0.9"
+                                                Duration="0:0:0.1" />
+                                        </Storyboard>
                                     </VisualState>
                                     <VisualState x:Name="Disabled">
-                                        <VisualState.Setters>
-                                            <Setter Target="RootGrid.Opacity" Value="0.45" />
-                                        </VisualState.Setters>
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="HoverOverlay"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0"
+                                                Duration="0:0:0.15" />
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="RootGrid"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0.45"
+                                                Duration="0:0:0.15" />
+                                        </Storyboard>
                                     </VisualState>
                                 </VisualStateGroup>
                             </VisualStateManager.VisualStateGroups>
@@ -74,11 +113,7 @@
                                 BorderThickness="1"
                                 CornerRadius="{TemplateBinding CornerRadius}"
                                 IsHitTestVisible="False"
-                                Opacity="0">
-                                <Border.OpacityTransition>
-                                    <ScalarTransition Duration="0:0:0.15" />
-                                </Border.OpacityTransition>
-                            </Border>
+                                Opacity="0" />
 
                             <ContentPresenter
                                 Margin="{TemplateBinding Padding}"

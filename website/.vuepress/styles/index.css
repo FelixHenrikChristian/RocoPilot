@@ -1,6 +1,4 @@
-/* 仅作用于首页视觉与「暖金」可选主题色校准，默认完全保留 Plume 原生配色 */
-
-/* 1. 首页底部向下引导箭头：默认主题保持 Plume 原生中性色（仅修正浅色白底不可见） */
+/* 1. 首页底部向下引导箭头 */
 html:not([data-theme="dark"]) .vp-layout button.vp-sign-down {
   color: var(--vp-c-text-2);
   transition: color 0.25s ease;
@@ -18,7 +16,7 @@ html[data-theme="dark"] .vp-layout button.vp-sign-down:hover {
   color: var(--vp-c-text-1);
 }
 
-/* 2. 特性卡片区：放大彩色图标；默认主题沿用 Plume 原生 --vp-c-brand-1 悬停描边 */
+/* 2. 特性卡片区 */
 .vp-home-feature .icon {
   font-size: 28px;
 }
@@ -89,8 +87,21 @@ html[data-theme="dark"] .vp-layout button.vp-sign-down:hover {
   max-width: 100%;
 }
 
-/* 4. 可选「暖金」主题色专属校准与联动光效（仅选中暖金时生效，不影响默认主题） */
-html[data-theme="dark"][data-reader-brand^="amber"] {
+/* 4. Plume 在选中默认色时移除 data-reader-brand，选中青岚时沿用原生配色。 */
+.vp-reader-settings .swatch.empty[aria-label="暖金"] {
+  background: #d9892b;
+}
+
+html:not([data-reader-brand]) {
+  --vp-c-brand-1: #b46212;
+  --vp-c-brand-2: #cf7a24;
+  --vp-c-brand-3: #e49b46;
+  --vp-c-brand-soft: rgb(217 137 43 / 0.16);
+  --vp-read-aid-line-color: #cf7a24;
+  --vp-read-aid-mask-color: rgb(217 137 43 / 0.09);
+}
+
+html[data-theme="dark"]:not([data-reader-brand]) {
   --vp-c-brand-1: #ebb05b;
   --vp-c-brand-2: #d8963c;
   --vp-c-brand-3: #b87724;
@@ -99,23 +110,23 @@ html[data-theme="dark"][data-reader-brand^="amber"] {
   --vp-read-aid-mask-color: rgb(235 176 91 / 0.085);
 }
 
-html:not([data-theme="dark"])[data-reader-brand^="amber"] .vp-layout button.vp-sign-down {
+html:not([data-theme="dark"]):not([data-reader-brand]) .vp-layout button.vp-sign-down {
   color: rgb(180 98 18 / 0.62);
 }
 
-html:not([data-theme="dark"])[data-reader-brand^="amber"] .vp-layout button.vp-sign-down:hover {
+html:not([data-theme="dark"]):not([data-reader-brand]) .vp-layout button.vp-sign-down:hover {
   color: #b46212;
 }
 
-html[data-theme="dark"][data-reader-brand^="amber"] .vp-layout button.vp-sign-down {
+html[data-theme="dark"]:not([data-reader-brand]) .vp-layout button.vp-sign-down {
   color: rgb(255 224 176 / 0.62);
 }
 
-html[data-theme="dark"][data-reader-brand^="amber"] .vp-layout button.vp-sign-down:hover {
+html[data-theme="dark"]:not([data-reader-brand]) .vp-layout button.vp-sign-down:hover {
   color: rgb(255 230 186 / 0.96);
 }
 
-html[data-theme="dark"][data-reader-brand^="amber"] .vp-home-feature.link:hover {
+html[data-theme="dark"]:not([data-reader-brand]) .vp-home-feature.link:hover {
   border-color: rgb(255 198 118 / 0.42);
   box-shadow:
     0 12px 30px rgb(0 0 0 / 0.42),

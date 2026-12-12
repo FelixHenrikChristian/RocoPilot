@@ -1,12 +1,18 @@
-import { createInjectionState, useMediaQuery, useStorage } from '@vueuse/core'
+import { createInjectionState, useMediaQuery, useMounted, useStorage } from '@vueuse/core'
 import { computed, shallowRef, watch } from 'vue'
 
 type Controls = Pick<typeof import('nuxt-vue-liquid-glass'), 'GlassLens' | 'GlassLayer' | 'GlassTabs' | 'Switch'>
 
 export const [provideLiquidGlass, useLiquidGlass] = createInjectionState(() => {
-  const enabled = useStorage('rocopilot:reader:glass', false, undefined, {
+  const preference = useStorage('rocopilot:reader:glass', true, undefined, {
     initOnMounted: true,
     writeDefaults: false,
+  })
+  // 等浏览器读完本地偏好再应用主题，避免关闭过玻璃的用户刷新时先看到玻璃效果。
+  const mounted = useMounted()
+  const enabled = computed({
+    get: () => mounted.value && preference.value,
+    set: (value: boolean) => { preference.value = value },
   })
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce), (forced-colors: active)')
   const controls = shallowRef<Controls>()

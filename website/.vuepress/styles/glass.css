@@ -4,6 +4,16 @@
   overflow-y: auto;
 }
 
+/* 玻璃开关画布的透明留白超出内边距时，不扩大面板的滚动范围。 */
+.vp-navbar-reader .rp-reader {
+  overflow: clip;
+}
+
+.vp-navbar-reader .reader-header .reset,
+.vp-navbar-extra .reader-header .reset {
+  display: none;
+}
+
 html[data-reader-glass] {
   --rp-glass-fill: color-mix(in srgb, var(--vp-c-bg-elv) 78%, transparent);
   --rp-glass-edge: color-mix(in srgb, var(--vp-c-brand-1) 15%, var(--vp-c-divider));

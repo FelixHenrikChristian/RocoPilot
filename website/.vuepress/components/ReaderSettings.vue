@@ -63,13 +63,6 @@ useEventListener(
   () => { readerOpened.value = true },
 )
 
-// Plume 把「恢复默认」放在设置组件外面，跟随当前面板绑定。
-useEventListener(
-  () => panel.value?.parentElement?.querySelector<HTMLButtonElement>('.reader-header .reset'),
-  'click',
-  () => { glass.value = false },
-)
-
 // 窄屏菜单会在 focusout 时关闭，焦点仍在菜单内时要保留下一次点击。
 useEventListener(
   () => panel.value?.closest<HTMLElement>('.vp-navbar-extra'),

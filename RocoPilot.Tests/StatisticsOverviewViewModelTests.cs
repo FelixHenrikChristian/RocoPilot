@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using RocoPilot.Models.Encounters;
 using RocoPilot.Models.Statistics;
@@ -107,6 +108,61 @@ public sealed class StatisticsOverviewViewModelTests
         Assert.AreEqual(35d, overview.PendingEditor.EncounterCount);
         overview.PendingEditor.Name = "精灵";
         Assert.AreEqual(8d, overview.PendingEditor.EncounterCount);
+    }
+
+    [TestMethod]
+    public void DeferredQueueStaysClosedOnRefreshButNewCaptureStillPrompts()
+    {
+        var document = Document();
+        var account = document.Accounts[0];
+        var config = new EncounterSeasonConfig { CurrentSeasonId = "S1" };
+        var overview = new StatisticsOverviewViewModel();
+        overview.ApplyDocument(document, "100", config);
+        overview.PendingEditor.Name = "呆呆铃";
+        overview.PendingEditor.EncounterCount = 28;
+
+        overview.DeferPendingShinies();
+        overview.ApplyDocument(document, "100", config);
+        Assert.AreEqual(Visibility.Collapsed, overview.PendingShinyConfirmationVisibility);
+        Assert.AreEqual(Visibility.Visible, overview.PendingShinyBadgeVisibility);
+        overview.ReviewPendingShinies();
+        Assert.AreEqual(Visibility.Visible, overview.PendingShinyConfirmationVisibility);
+        Assert.AreEqual("呆呆铃", overview.PendingEditor.Name);
+        Assert.AreEqual(28, overview.PendingEditor.EncounterCountOverride);
+
+        overview.DeferPendingShinies();
+        account.PendingShinyCaptures.Add(new() { Id = "next", Season = "S1", DetectedAt = Now.AddMinutes(1) });
+        overview.ApplyDocument(document, "100", config);
+        Assert.AreEqual(2, overview.PendingShinyCount);
+        Assert.AreEqual(Visibility.Visible, overview.PendingShinyConfirmationVisibility);
+        Assert.AreEqual("next", overview.LatestPendingShinyCapture?.Id);
+
+        account.PendingShinyCaptures.RemoveAll(item => item.Id == "next");
+        overview.ApplyDocument(document, "100", config);
+        Assert.AreEqual(1, overview.PendingShinyCount);
+        Assert.AreEqual(Visibility.Collapsed, overview.PendingShinyConfirmationVisibility);
+    }
+
+    [TestMethod]
+    public void DeferredQueueIsAccountSpecificAndReviewWorksAcrossSeasonFilters()
+    {
+        var document = Document();
+        var config = new EncounterSeasonConfig { CurrentSeasonId = "S1" };
+        var overview = new StatisticsOverviewViewModel();
+        document.Accounts[1] = Document().Accounts[0];
+        document.Accounts[1].Uid = "200";
+        overview.ApplyDocument(document, "100", config);
+        overview.DeferPendingShinies();
+        overview.ApplyDocument(document, "200", config);
+        Assert.AreEqual(Visibility.Visible, overview.PendingShinyConfirmationVisibility);
+
+        overview.ApplyDocument(document, "100", config);
+        Assert.AreEqual(Visibility.Collapsed, overview.PendingShinyConfirmationVisibility);
+        overview.SelectedShinyScopeIndex = 2;
+        overview.ReviewPendingShinies();
+        Assert.AreEqual("S2", overview.SelectedShinyScopeSeasonId);
+        Assert.AreEqual("S1", overview.LatestPendingShinyCapture?.Season);
+        Assert.AreEqual(Visibility.Visible, overview.PendingShinyConfirmationVisibility);
     }
 
     [TestMethod]

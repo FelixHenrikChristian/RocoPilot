@@ -97,7 +97,7 @@ config:
         highlights:
           - icon: lucide:sparkles
             title: 异色保护与人工确认
-            description: 识别到异色自动暂停操作并附带原图提醒，手动核对后再计入统计。
+            description: 识别到异色时自动暂停并附带原图提醒。可立即核对，也可稍后处理，确认后才计入统计。
           - icon: lucide:cloud
             title: Cloudflare R2 跨设备同步
             description: 支持账号级冲突核对、数据导入导出与新赛季暂存归档。

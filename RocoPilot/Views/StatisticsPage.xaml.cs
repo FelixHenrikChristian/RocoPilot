@@ -843,6 +843,16 @@ public sealed partial class StatisticsPage : Page
         if (input is not null) await ViewModel.ConfirmTemporaryStatisticsAsync(input);
     }
 
+    private void StatisticsHeaderSpace_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        // 标题旁的待确认数量、账号提醒和窗口宽度都会改变两个按钮之间的可用空间。
+        const double syncIconAndSpacing = 28 + 14;
+        var wrap = e.NewSize.Width < 160 + syncIconAndSpacing;
+        Grid.SetRow(TemporaryStatisticsButton, wrap ? 1 : 0);
+        TemporaryStatisticsButton.HorizontalAlignment = wrap ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        TemporaryStatisticsButton.Margin = wrap ? new Thickness(0, 10, 0, 0) : new Thickness(0, 0, syncIconAndSpacing, 0);
+    }
+
     private async void TemporaryStatisticsButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button button) return;
@@ -858,6 +868,20 @@ public sealed partial class StatisticsPage : Page
         finally
         {
             button.IsEnabled = true;
+        }
+    }
+
+    private void PendingShinyButton_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.Overview.ReviewPendingShinies();
+    }
+
+    private async void DeferPendingShinyButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ViewModel.RunOperationAsync("保存稍后处理状态失败", ViewModel.DeferPendingShiniesAsync);
+        if (ViewModel.Overview.PendingShinyConfirmationVisibility == Visibility.Collapsed)
+        {
+            PendingShinyButton.Focus(FocusState.Programmatic);
         }
     }
 

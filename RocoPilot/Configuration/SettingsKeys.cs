@@ -7,6 +7,7 @@ internal static class SettingsKeys
     public const string NotificationSoundEnabled = "NotificationSoundEnabled";
 
     public const string StatisticsData = "StatisticsData";
+    public const string DeferredShinyIdsByAccount = "DeferredShinyIdsByAccount";
 
     public const string StatisticsDeviceId = "StatisticsDeviceId";
 

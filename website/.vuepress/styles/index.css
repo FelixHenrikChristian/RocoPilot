@@ -79,8 +79,8 @@ html[data-theme="dark"] .vp-layout button.vp-sign-down:hover {
 }
 
 .vp-doc .vp-flex p {
-  flex: 0 1 calc(50% - 10px);
-  min-width: 240px;
+  /* 按截图原宽排列，放不下两张时先换行，再按可用宽度缩小。 */
+  min-width: 0;
   margin: 0;
 }
 

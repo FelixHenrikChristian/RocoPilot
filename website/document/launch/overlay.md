@@ -22,9 +22,9 @@ description: 控制悬浮在游戏画面上的奇遇计数面板与灵动岛显�
 
 ::: flex center center gap="20" wrap
 
-![灵动岛展开态：常驻顶栏与三行动态操作信息](/screenshots/app/overlay-island-expanded.png)
+![灵动岛展开后显示异色保护提醒，自动操作已暂停，需到统计页确认](/screenshots/app/overlay-island-shiny-protection.png)
 
-![灵动岛收起态：常驻顶栏显示运行状态、待确认异色徽章与魔力值](/screenshots/app/overlay-island-shiny-badge.png)
+![灵动岛收起后显示「状态待识别」、待确认徽章「异色 1」和魔力值 6/6](/screenshots/app/overlay-island-shiny-badge.png)
 
 :::
 

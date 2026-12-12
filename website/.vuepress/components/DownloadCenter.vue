@@ -2,6 +2,7 @@
 import VPIcon from '@theme/VPIcon.vue'
 import { onMounted, ref } from 'vue'
 import { withBase } from 'vuepress/client'
+import GlassSurface from './GlassSurface.vue'
 
 interface ReleaseInfo {
   tag: string
@@ -87,6 +88,7 @@ onMounted(async () => {
     <!-- Download Source Cards (平等双源，无硬推荐、无厚重底色) -->
     <section class="rp-dl-sources" aria-label="下载源">
       <article class="rp-source-card">
+        <GlassSurface card except=".rp-source-card, .vp-nav" />
         <div class="rp-source-top">
           <div class="rp-source-icon">
             <VPIcon name="mdi:github" size="26px" />
@@ -108,6 +110,7 @@ onMounted(async () => {
 
         <div class="rp-source-actions">
           <a class="rp-btn rp-btn-download" :href="githubDownloadUrl">
+            <GlassSurface tinted trigger=".rp-btn" />
             <VPIcon name="lucide:download" size="17px" />
             从 GitHub 下载
           </a>
@@ -124,6 +127,7 @@ onMounted(async () => {
       </article>
 
       <article class="rp-source-card">
+        <GlassSurface card except=".rp-source-card, .vp-nav" />
         <div class="rp-source-top">
           <div class="rp-source-icon">
             <VPIcon name="fluent-color:cloud-24" size="26px" />
@@ -145,6 +149,7 @@ onMounted(async () => {
 
         <div class="rp-source-actions">
           <a class="rp-btn rp-btn-download" :href="r2Url">
+            <GlassSurface tinted trigger=".rp-btn" />
             <VPIcon name="lucide:download" size="17px" />
             从 Cloudflare R2 下载
           </a>

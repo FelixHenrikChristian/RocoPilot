@@ -1,0 +1,196 @@
+/* 小窗口里也能滚到最后一个开关。 */
+.vp-navbar-reader .panel {
+  max-height: calc(100dvh - var(--vp-nav-height) - 12px);
+  overflow-y: auto;
+}
+
+/* 玻璃开关画布的透明留白超出内边距时，不扩大面板的滚动范围。 */
+.vp-navbar-reader .rp-reader {
+  overflow: clip;
+}
+
+.vp-navbar-reader .reader-header .reset,
+.vp-navbar-extra .reader-header .reset {
+  display: none;
+}
+
+html[data-reader-glass] {
+  --rp-glass-fill: color-mix(in srgb, var(--vp-c-bg-elv) 78%, transparent);
+  --rp-glass-edge: color-mix(in srgb, var(--vp-c-brand-1) 15%, var(--vp-c-divider));
+  --rp-glass-shine: rgb(255 255 255 / 0.86);
+  --rp-glass-shadow: 0 6px 22px -6px rgb(24 59 78 / 0.18);
+  --rp-glass-light: color-mix(in srgb, var(--vp-c-brand-1) 19%, transparent);
+}
+
+html[data-reader-glass][data-theme="dark"] {
+  --rp-glass-shine: rgb(255 255 255 / 0.22);
+  --rp-glass-shadow: 0 8px 28px -8px rgb(0 0 0 / 0.52);
+  --rp-glass-light: color-mix(in srgb, var(--vp-c-brand-1) 13%, transparent);
+}
+
+/* 导航链接和阅读设置中的单选项共用玻璃滑块。 */
+.rp-glass-tabs {
+  --tab-fill: var(--vp-c-bg-elv);
+  position: relative;
+  display: flex;
+  isolation: isolate;
+  padding: var(--tab-padding);
+  background: color-mix(in srgb, var(--vp-c-text-1) 7%, transparent);
+  border-radius: 20px;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+[data-theme="dark"] .rp-glass-tabs {
+  --tab-fill: color-mix(in srgb, var(--vp-c-bg-elv) 77%, var(--vp-c-brand-1));
+  background: color-mix(in srgb, var(--vp-c-bg-elv) 60%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.075);
+}
+
+.rp-glass-tabs :is(a, [role="radio"]) {
+  color: var(--vp-c-text-1);
+  border-radius: 16px;
+  transition: color 0.18s;
+}
+
+.rp-glass-tabs :is(a, [role="radio"]):is([aria-current], [aria-checked="true"], :hover, :focus-visible) {
+  color: var(--vp-c-brand-1);
+}
+
+.rp-glass-tabs[data-glass-traveling] :is(a, [role="radio"]) {
+  color: var(--vp-c-text-1);
+  transition: none;
+}
+
+.rp-glass-tabs :is(a, [role="radio"]):focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+}
+
+/* 镜片读取选项的位置、圆角和底色。静止时和无 WebGL 时使用同一块可滑动的底色。 */
+.rp-glass-tabs [data-glass-highlight],
+.rp-glass-tabs::before {
+  position: absolute;
+  background-color: var(--tab-fill);
+  border-radius: 16px;
+}
+
+.rp-glass-tabs::before {
+  inset: var(--tab-padding) auto var(--tab-padding) var(--tab-padding);
+  z-index: -1;
+  width: var(--tab-width);
+  content: "";
+  pointer-events: none;
+  box-shadow: inset 0 1px var(--rp-glass-shine), 0 1px 4px rgb(0 0 0 / 0.13);
+  transform: translateX(calc(var(--tab-index) * 100%));
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.32, 1.08);
+}
+
+.rp-glass-tabs[data-glass-moving]::before {
+  opacity: 0;
+  transition: none;
+}
+
+/* 首页按钮和下载卡片的玻璃底层不拦截交互。 */
+.rp-glass-surface {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  isolation: isolate;
+  pointer-events: none;
+  border-radius: inherit;
+  --glass-tint: var(--vp-c-bg-elv);
+}
+
+/* WebGL 首帧之前、减少动态效果或 WebGL 不可用时，保留磨砂与边缘高光。 */
+.rp-glass-surface,
+html[data-reader-glass] .vp-navbar-reader .panel,
+html[data-reader-glass] .vp-navbar-extra .vp-menu,
+html[data-reader-glass] .vp-nav-screen-reader {
+  background: var(--rp-glass-fill);
+  border: 1px solid var(--rp-glass-edge);
+  box-shadow: inset 0 1px var(--rp-glass-shine), var(--rp-glass-shadow);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+
+.rp-glass-surface.tinted {
+  background: var(--vp-button-brand-bg);
+  border-color: transparent;
+}
+
+html[data-reader-glass] :is(.vp-button, .rp-btn-download):hover .tinted {
+  background: var(--vp-button-brand-hover-bg);
+}
+
+/* 顶栏保持 Plume 的布局，滚动时给文字留一层渐隐的衬底。 */
+html[data-reader-glass] .vp-navbar:not(.screen-open) {
+  --vp-nav-bg-color: transparent;
+  isolation: isolate;
+}
+
+html[data-reader-glass] .vp-navbar:not(.top, .screen-open)::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: color-mix(in srgb, var(--vp-c-bg) 68%, transparent);
+  backdrop-filter: blur(12px);
+  mask-image: linear-gradient(black 64%, transparent);
+}
+
+html[data-reader-glass] .vp-navbar .divider {
+  display: none;
+}
+
+/* 让玻璃边缘折射主题色的光，浮岛与正文保留各自的背景。 */
+html[data-reader-glass] .rp-island-hero {
+  background:
+    radial-gradient(ellipse 47% 40% at 20% 60%, var(--rp-glass-light), transparent),
+    radial-gradient(ellipse 46% 34% at 87% 0%, var(--vp-c-brand-soft), transparent);
+}
+
+html[data-reader-glass] .rp-download {
+  background:
+    radial-gradient(ellipse 30% 40% at 30% 42%, var(--rp-glass-light), transparent),
+    radial-gradient(ellipse 30% 38% at 70% 58%, var(--vp-c-brand-soft), transparent);
+}
+
+html[data-reader-glass] .rp-island-hero .rp-hero-action .vp-button,
+html[data-reader-glass] .rp-download .rp-btn-download,
+html[data-reader-glass] .rp-download .rp-source-card {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+}
+
+html[data-reader-glass] .rp-hero-action .vp-button .button-content {
+  gap: 6px;
+  border-radius: inherit;
+}
+
+html[data-reader-glass] .rp-hero-action .vp-button + .vp-button {
+  margin-left: 0;
+}
+
+html[data-reader-glass] .rp-download :is(.rp-btn-download, .rp-source-card) {
+  border-radius: 24px;
+}
+
+html[data-reader-glass] .rp-source-card:has(> [data-glass-ready]) {
+  box-shadow: var(--rp-glass-shadow);
+}
+
+/* 纯色背景上的功能卡片只用渐变和高光，保持正文清晰。 */
+html[data-reader-glass] .vp-home-feature,
+html[data-reader-glass] .rp-download .rp-step-card {
+  border: 1px solid var(--rp-glass-edge);
+  border-radius: 18px;
+  background: linear-gradient(145deg, var(--rp-glass-fill) 45%, var(--vp-c-brand-soft) 160%);
+  box-shadow: inset 0 1px var(--rp-glass-shine), var(--rp-glass-shadow);
+}
+
+@media (max-width: 767px) {
+  html[data-reader-glass] .rp-island-hero {
+    background: radial-gradient(ellipse 80% 28% at 45% 72%, var(--rp-glass-light), transparent);
+  }
+}

@@ -18,6 +18,68 @@ html[data-reader-glass][data-theme="dark"] {
   --rp-glass-light: color-mix(in srgb, var(--vp-c-brand-1) 13%, transparent);
 }
 
+/* 导航链接和阅读设置中的单选项共用玻璃滑块。 */
+.rp-glass-tabs {
+  --tab-fill: var(--vp-c-bg-elv);
+  position: relative;
+  display: flex;
+  isolation: isolate;
+  padding: var(--tab-padding);
+  background: color-mix(in srgb, var(--vp-c-text-1) 7%, transparent);
+  border-radius: 20px;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+[data-theme="dark"] .rp-glass-tabs {
+  --tab-fill: color-mix(in srgb, var(--vp-c-bg-elv) 77%, var(--vp-c-brand-1));
+  background: color-mix(in srgb, var(--vp-c-bg-elv) 60%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.075);
+}
+
+.rp-glass-tabs :is(a, [role="radio"]) {
+  color: var(--vp-c-text-1);
+  border-radius: 16px;
+  transition: color 0.18s;
+}
+
+.rp-glass-tabs :is(a, [role="radio"]):is([aria-current], [aria-checked="true"], :hover, :focus-visible) {
+  color: var(--vp-c-brand-1);
+}
+
+.rp-glass-tabs[data-glass-traveling] :is(a, [role="radio"]) {
+  color: var(--vp-c-text-1);
+  transition: none;
+}
+
+.rp-glass-tabs :is(a, [role="radio"]):focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+}
+
+/* 镜片读取选项的位置、圆角和底色。静止时和无 WebGL 时使用同一块可滑动的底色。 */
+.rp-glass-tabs [data-glass-highlight],
+.rp-glass-tabs::before {
+  position: absolute;
+  background-color: var(--tab-fill);
+  border-radius: 16px;
+}
+
+.rp-glass-tabs::before {
+  inset: var(--tab-padding) auto var(--tab-padding) var(--tab-padding);
+  z-index: -1;
+  width: var(--tab-width);
+  content: "";
+  pointer-events: none;
+  box-shadow: inset 0 1px var(--rp-glass-shine), 0 1px 4px rgb(0 0 0 / 0.13);
+  transform: translateX(calc(var(--tab-index) * 100%));
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.32, 1.08);
+}
+
+.rp-glass-tabs[data-glass-moving]::before {
+  opacity: 0;
+  transition: none;
+}
+
 /* 首页按钮和下载卡片的玻璃底层不拦截交互。 */
 .rp-glass-surface {
   position: absolute;

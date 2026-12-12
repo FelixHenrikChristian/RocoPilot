@@ -1,7 +1,7 @@
 {
   "repository": "YuehaiTeam/kachina-installer",
-  "version": "0.5.1",
+  "version": "2.0.1",
   "assetName": "kachina-builder.exe",
-  "downloadUrl": "https://github.com/YuehaiTeam/kachina-installer/releases/download/0.5.1/kachina-builder.exe",
-  "sha256": "addaa8e2de08926636f4eabbc9bed4c28e46e92ae55f7cc77d60a34b53bfe8cb"
+  "downloadUrl": "https://github.com/YuehaiTeam/kachina-installer/releases/download/2.0.1/kachina-builder.exe",
+  "sha256": "cfdcabd67fdabb6dd0d5189beb0f7bd6fd6ffbd3535f6fd474dbe8aad7891ae1"
 }

@@ -16,15 +16,13 @@ export const [provideLiquidGlass, useLiquidGlass] = createInjectionState(() => {
   })
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce), (forced-colors: active)')
   const controls = shallowRef<Controls>()
-  const readerOpened = shallowRef(false)
+  const effectsEnabled = computed(() => enabled.value && !reduced.value)
 
   watch(enabled, active => {
     document.documentElement.toggleAttribute('data-reader-glass', active)
   })
 
-  // 首次打开阅读设置时也加载开关，使它在启用、关闭主题时都能保持焦点和动画。
-  const requested = computed(() => (enabled.value || readerOpened.value) && !reduced.value)
-  watch(requested, async (load) => {
+  watch(effectsEnabled, async (load) => {
     if (!load || controls.value)
       return
 
@@ -39,9 +37,7 @@ export const [provideLiquidGlass, useLiquidGlass] = createInjectionState(() => {
 
   return {
     enabled,
-    readerOpened,
-    switchControl: computed(() => reduced.value ? undefined : controls.value?.Switch),
-    components: computed(() => enabled.value && !reduced.value ? controls.value : undefined),
+    components: computed(() => effectsEnabled.value ? controls.value : undefined),
   }
 })
 

@@ -5,7 +5,7 @@ import { useLiquidGlass } from '../liquidGlass'
 
 defineProps<{ label: string }>()
 const checked = defineModel<boolean>({ required: true })
-const { switchControl } = useLiquidGlass()!
+const { components } = useLiquidGlass()!
 const { isDark } = useData()
 const { prefs } = useReaderPreferences()
 
@@ -17,8 +17,8 @@ watch([isDark, () => prefs.value.brand], () => {
 </script>
 
 <template>
-  <component
-    :is="switchControl"
+  <components.Switch
+    v-if="components"
     v-model="checked"
     class="rp-glass-switch"
     size="sm"
@@ -26,7 +26,7 @@ watch([isDark, () => prefs.value.brand], () => {
     :color="color"
   >
     <slot>{{ label }}</slot>
-  </component>
+  </components.Switch>
 </template>
 
 <style scoped>

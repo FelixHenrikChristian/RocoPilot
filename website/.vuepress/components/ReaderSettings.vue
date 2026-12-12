@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import VPSwitch from '@theme/VPSwitch.vue'
 import { useEventListener } from '@vueuse/core'
-import { computed, useTemplateRef } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { ClientOnly } from 'vuepress/client'
 import VPReaderSettings from 'vuepress-theme-plume/components/VPReaderSettings.vue'
 import { useData, useReaderPreferences } from 'vuepress-theme-plume/composables'
@@ -11,7 +11,7 @@ import GlassSwitch from './GlassSwitch.vue'
 import ReaderTabs from './ReaderTabs.vue'
 
 defineProps<{ compact?: boolean }>()
-const { enabled: glass, components, readerOpened, switchControl } = useLiquidGlass()!
+const { enabled: glass, components } = useLiquidGlass()!
 const { theme } = useData()
 const { options, prefs, aid, aidModes, mobile, setPreference } = useReaderPreferences()
 const panel = useTemplateRef<HTMLElement>('panel')
@@ -57,11 +57,22 @@ const focus = computed({
   set: (value: boolean) => setPreference('focus', value || undefined),
 })
 
-useEventListener(
-  () => panel.value?.closest<HTMLElement>('.vp-navbar-reader, .vp-navbar-extra, .vp-nav-screen-reader'),
-  ['focusin', 'pointerenter', 'click'],
-  () => { readerOpened.value = true },
-)
+// 玻璃开关在 pointerup 时切换。阻止触屏补发的点击落到刚换上的默认开关，保留文字标签的点击。
+function onGlassTouchStart(event: TouchEvent) {
+  if (event.target instanceof Element && event.target.closest('[role="switch"]'))
+    event.preventDefault()
+}
+
+// 切换主题会替换开关。先把焦点留在面板内，避免窄屏菜单因失焦关闭。
+watch(components, async () => {
+  const reader = panel.value
+  if (!reader?.querySelector('.rp-glass-option :focus'))
+    return
+
+  reader.focus({ preventScroll: true })
+  await nextTick()
+  reader.querySelector<HTMLButtonElement>('.rp-glass-option [role="switch"]')?.focus({ preventScroll: true })
+})
 
 // 窄屏菜单会在 focusout 时关闭，焦点仍在菜单内时要保留下一次点击。
 useEventListener(
@@ -78,7 +89,7 @@ useEventListener(
 
 <template>
   <ClientOnly>
-    <div ref="panel" class="rp-reader" :class="{ compact, 'with-glass': components && !mobile }">
+    <div ref="panel" class="rp-reader" tabindex="-1" :class="{ compact, 'with-glass': components && !mobile }">
       <VPReaderSettings :compact="compact" />
       <template v-if="components && !mobile">
         <ReaderTabs
@@ -96,7 +107,13 @@ useEventListener(
         />
         <GlassSwitch v-if="options?.focusMode" v-model="focus" :label="theme.readerFocusModeText ?? '专注模式'" />
       </template>
-      <GlassSwitch v-if="switchControl" v-model="glass" class="rp-glass-option" label="液态玻璃" />
+      <GlassSwitch
+        v-if="components"
+        v-model="glass"
+        class="rp-glass-option"
+        label="液态玻璃"
+        @touchstart="onGlassTouchStart"
+      />
       <label v-else class="rp-glass-option">
         液态玻璃
         <VPSwitch :aria-checked="glass" aria-label="液态玻璃" @click="glass = !glass" />

@@ -75,8 +75,15 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding PendingShinyQueueDisplay}" VerticalAlignment="Center"
-                           Style="{StaticResource DialogDescriptionTextStyle}" />
+                <Button HorizontalAlignment="Left" Click="DeferButton_Click" AutomationProperties.Name="稍后处理"
+                        helpers:UiMotionHelper.EnablePressScale="True">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Viewbox Width="14" Height="14">
+                            <SymbolIcon Symbol="Clock" />
+                        </Viewbox>
+                        <TextBlock Text="稍后处理" />
+                    </StackPanel>
+                </Button>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                     <Button Content="忽略此条" Click="DiscardButton_Click"
                             helpers:UiMotionHelper.EnablePressScale="True" />

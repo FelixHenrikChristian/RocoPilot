@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.UI.Xaml;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using RocoPilot.Configuration;
 using RocoPilot.Models.Encounters;
@@ -369,6 +370,42 @@ public sealed class StatisticsViewModelTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task DeferSurvivesRestartWithoutChangingStatisticsUntilReviewed(bool confirm)
+    {
+        var (service, store) = await CreateServiceAsync();
+        var viewModel = CreateViewModel(service, settings: store);
+        await viewModel.LoadAsync();
+        var before = JsonSerializer.Serialize(service.CurrentDocument);
+        await viewModel.DeferPendingShiniesAsync();
+        await viewModel.ConfirmLatestPendingShinyAsync();
+        await viewModel.DiscardLatestPendingShinyAsync();
+        Assert.AreEqual(before, JsonSerializer.Serialize(service.CurrentDocument));
+
+        var restarted = new StatisticsService(store, NullLogger<StatisticsService>.Instance);
+        var restored = CreateViewModel(restarted, settings: store);
+        await restored.LoadAsync();
+        restarted.SetSelectedAccountUid("100");
+        var overview = restored.Overview;
+        Assert.AreEqual(1, overview.PendingShinyCount);
+        Assert.AreEqual(Visibility.Collapsed, overview.PendingShinyConfirmationVisibility);
+        Assert.AreEqual(Visibility.Visible, overview.PendingShinyBadgeVisibility);
+        overview.ReviewPendingShinies();
+        Assert.AreEqual(Visibility.Visible, overview.PendingShinyConfirmationVisibility);
+        Assert.AreEqual(8d, overview.PendingEditor.EncounterCount);
+        if (confirm) await restored.ConfirmLatestPendingShinyAsync();
+        else await restored.DiscardLatestPendingShinyAsync();
+
+        Assert.AreEqual(Visibility.Collapsed, overview.PendingShinyBadgeVisibility);
+        Assert.AreEqual(Visibility.Collapsed, overview.PendingShinyConfirmationVisibility);
+        var season = restarted.CurrentDocument.Accounts.Single(item => item.Uid == "100")
+            .Seasons.Single(item => item.Id == "S1");
+        Assert.AreEqual(confirm ? 1 : 0, season.ShinyCaptures.Count);
+        Assert.AreEqual(confirm ? 0 : 8, season.Encounters.Sum(item => item.Count));
+    }
+
+    [TestMethod]
     public async Task FailedPendingConfirmationKeepsDraftAndCanBeRetried()
     {
         var (service, store) = await CreateServiceAsync();
@@ -402,12 +439,14 @@ public sealed class StatisticsViewModelTests
         Action<Action>? dispatch = null,
         StatisticsSeasonConfigStub? config = null,
         StatisticsSpiritCatalogStub? catalog = null,
-        StatisticsSyncStub? sync = null) => new(
+        StatisticsSyncStub? sync = null,
+        ControlledSettingsStore? settings = null) => new(
             service,
             new StatisticsUidCoordinatorStub(),
             sync ?? new StatisticsSyncStub(),
             config ?? new StatisticsSeasonConfigStub(),
             catalog ?? new StatisticsSpiritCatalogStub(),
+            settings ?? new ControlledSettingsStore(),
             NullLogger<StatisticsViewModel>.Instance,
             dispatch ?? (action => action()));
 }

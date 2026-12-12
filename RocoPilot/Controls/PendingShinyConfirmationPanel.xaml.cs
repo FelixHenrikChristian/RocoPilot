@@ -8,6 +8,7 @@ public sealed partial class PendingShinyConfirmationPanel : UserControl
 {
     public event RoutedEventHandler? ConfirmRequested;
     public event RoutedEventHandler? DiscardRequested;
+    public event RoutedEventHandler? DeferRequested;
 
     public PendingShinyConfirmationPanel()
     {
@@ -30,4 +31,6 @@ public sealed partial class PendingShinyConfirmationPanel : UserControl
     private void ConfirmButton_Click(object sender, RoutedEventArgs e) => ConfirmRequested?.Invoke(this, e);
 
     private void DiscardButton_Click(object sender, RoutedEventArgs e) => DiscardRequested?.Invoke(this, e);
+
+    private void DeferButton_Click(object sender, RoutedEventArgs e) => DeferRequested?.Invoke(this, e);
 }

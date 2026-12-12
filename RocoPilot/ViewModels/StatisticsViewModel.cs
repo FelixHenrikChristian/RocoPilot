@@ -9,6 +9,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 
+using RocoPilot.Configuration;
+using RocoPilot.Contracts.Services;
 using RocoPilot.Contracts.Services.Encounters;
 using RocoPilot.Contracts.Services.Spirits;
 using RocoPilot.Contracts.Services.Statistics;
@@ -29,6 +31,7 @@ public partial class StatisticsViewModel : ObservableRecipient
     };
 
     private readonly IStatisticsService _statisticsService;
+    private readonly ILocalSettingsService _localSettingsService;
     private readonly IStatisticsUidCoordinatorService _statisticsUidCoordinatorService;
     private readonly IStatisticsSyncService _statisticsSyncService;
     private readonly IEncounterSeasonConfigService _encounterSeasonConfigService;
@@ -45,6 +48,8 @@ public partial class StatisticsViewModel : ObservableRecipient
     private IReadOnlyDictionary<string, string> _shinyAvatarPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     public StatisticsOverviewViewModel Overview { get; } = new();
+
+    public bool IsPendingShinyReviewReady { get; private set; }
 
     public StatisticsUidConfirmationRequest? PendingUidConfirmation =>
         _statisticsUidCoordinatorService.PendingConfirmation;
@@ -145,9 +150,10 @@ public partial class StatisticsViewModel : ObservableRecipient
         IStatisticsSyncService statisticsSyncService,
         IEncounterSeasonConfigService encounterSeasonConfigService,
         ISpiritCatalogService spiritCatalogService,
+        ILocalSettingsService localSettingsService,
         ILogger<StatisticsViewModel> logger)
         : this(statisticsService, statisticsUidCoordinatorService, statisticsSyncService,
-            encounterSeasonConfigService, spiritCatalogService, logger, CreateDispatcher())
+            encounterSeasonConfigService, spiritCatalogService, localSettingsService, logger, CreateDispatcher())
     {
     }
 
@@ -157,10 +163,12 @@ public partial class StatisticsViewModel : ObservableRecipient
         IStatisticsSyncService statisticsSyncService,
         IEncounterSeasonConfigService encounterSeasonConfigService,
         ISpiritCatalogService spiritCatalogService,
+        ILocalSettingsService localSettingsService,
         ILogger<StatisticsViewModel> logger,
         Action<Action> dispatch)
     {
         _statisticsService = statisticsService;
+        _localSettingsService = localSettingsService;
         _statisticsUidCoordinatorService = statisticsUidCoordinatorService;
         _statisticsSyncService = statisticsSyncService;
         _encounterSeasonConfigService = encounterSeasonConfigService;
@@ -221,7 +229,27 @@ public partial class StatisticsViewModel : ObservableRecipient
             }
         }
 
+        if (!IsPendingShinyReviewReady)
+        {
+            try
+            {
+                var deferred = await _localSettingsService.ReadSettingAsync<Dictionary<string, string[]>>(
+                    SettingsKeys.DeferredShinyIdsByAccount);
+                if (deferred is not null) Overview.RestoreDeferredShinies(deferred);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "读取待确认异色的稍后处理状态失败");
+            }
+        }
+
         RefreshStatistics();
+        if (!IsPendingShinyReviewReady)
+        {
+            // 先恢复本机已收起的记录，再加载弹窗，避免重启时闪现旧记录。
+            IsPendingShinyReviewReady = true;
+            OnPropertyChanged(nameof(IsPendingShinyReviewReady));
+        }
         await LoadSpiritAvatarPathsAsync();
         await _statisticsSyncService.LoadStatusAsync();
         ApplySyncStatus(_statisticsSyncService.CurrentStatus);
@@ -410,6 +438,12 @@ public partial class StatisticsViewModel : ObservableRecipient
     {
         await _statisticsService.TransferTemporaryStatisticsAsync(transfers);
         ShowNotification(InfoBarSeverity.Success, "已确认归入正式赛季", "对应暂存数据已清理，未选择的数据继续保留。");
+    }
+
+    public Task DeferPendingShiniesAsync()
+    {
+        var deferred = Overview.DeferPendingShinies();
+        return _localSettingsService.SaveSettingAsync(SettingsKeys.DeferredShinyIdsByAccount, deferred);
     }
 
     public async Task ConfirmLatestPendingShinyAsync()

@@ -535,6 +535,18 @@
     </Page.Resources>
 
     <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState>
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="860" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="ShinyTitleIcon.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
         <Grid Padding="{StaticResource NavigationViewPageContentPadding}" RowSpacing="12">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -548,7 +560,11 @@
             BorderBrush="{ThemeResource BrandCardBorderBrush}"
             BorderThickness="1"
             CornerRadius="{StaticResource CardCornerRadius}">
-        <Grid ColumnSpacing="14">
+        <Grid ColumnSpacing="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -574,24 +590,49 @@
                     FontSize="18"
                     FontWeight="SemiBold"
                     Text="统计" />
-            </StackPanel>
-
-            <StackPanel
-                Grid.Column="1"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Center"
-                Orientation="Horizontal"
-                Spacing="14">
                 <Button
-                    Click="TemporaryStatisticsButton_Click"
-                    ToolTipService.ToolTip="核对新赛季奇遇与已捕获异色，确认后归档并清理暂存"
-                    Visibility="{x:Bind ViewModel.Overview.TemporaryReviewVisibility, Mode=OneWay}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock VerticalAlignment="Center" Text="确认新赛季统计" />
-                        <InfoBadge Value="{x:Bind ViewModel.Overview.TemporaryGroupCount, Mode=OneWay}" />
+                    x:Name="PendingShinyButton"
+                    Padding="10,4"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="查看待确认异色"
+                    Background="{ThemeResource BrandIconTileBackgroundBrush}"
+                    BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                    Click="PendingShinyButton_Click"
+                    CornerRadius="16"
+                    ToolTipService.ToolTip="查看待确认异色"
+                    Visibility="{x:Bind ViewModel.Overview.PendingShinyBadgeVisibility, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock FontSize="13" Text="待确认" />
+                        <TextBlock
+                            FontSize="13"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Text="{x:Bind ViewModel.Overview.PendingShinyCount, Mode=OneWay}"
+                            Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                 </Button>
-                <Grid Width="28" Height="28" VerticalAlignment="Center" Background="Transparent">
+            </StackPanel>
+
+            <Button
+                x:Name="TemporaryStatisticsButton"
+                Grid.ColumnSpan="2"
+                Margin="0,0,42,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Click="TemporaryStatisticsButton_Click"
+                ToolTipService.ToolTip="核对新赛季奇遇与已捕获异色，确认后归档并清理暂存"
+                Visibility="{x:Bind ViewModel.Overview.TemporaryReviewVisibility, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock VerticalAlignment="Center" Text="确认新赛季统计" />
+                    <InfoBadge Value="{x:Bind ViewModel.Overview.TemporaryGroupCount, Mode=OneWay}" />
+                </StackPanel>
+            </Button>
+
+            <Grid
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                SizeChanged="StatisticsHeaderSpace_SizeChanged">
+                <Grid Width="28" Height="28" HorizontalAlignment="Right" VerticalAlignment="Center" Background="Transparent">
                     <ToolTipService.ToolTip>
                         <ToolTip>
                             <TextBlock MaxWidth="360" TextWrapping="Wrap"
@@ -627,7 +668,7 @@
                         AutomationProperties.Name="{x:Bind ViewModel.SyncStatusToolTip, Mode=OneWay}"
                         Visibility="{x:Bind ViewModel.SyncErrorIconVisibility, Mode=OneWay}" />
                 </Grid>
-            </StackPanel>
+            </Grid>
 
             <Button
                 Grid.Column="2"
@@ -795,9 +836,11 @@
                             </Grid.ColumnDefinitions>
 
                             <Border
+                                x:Name="ShinyTitleIcon"
                                 Width="38"
                                 Height="38"
                                 VerticalAlignment="Center"
+                                Visibility="Collapsed"
                                 Background="{ThemeResource BrandIconTileBackgroundBrush}"
                                 BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
                                 BorderThickness="1"
@@ -816,33 +859,26 @@
                                 FontWeight="SemiBold"
                                 Text="异色" />
 
-                            <StackPanel
+                            <Border
                                 Grid.Column="2"
+                                MinWidth="50"
+                                Height="32"
+                                Padding="12,0"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
-                                Orientation="Horizontal"
-                                Spacing="8">
-                                <InfoBadge
-                                    Value="{x:Bind ViewModel.Overview.PendingShinyCount, Mode=OneWay}"
-                                    Visibility="{x:Bind ViewModel.Overview.PendingShinyBadgeVisibility, Mode=OneWay}" />
-                                <Border
-                                    MinWidth="50"
-                                    Height="32"
-                                    Padding="12,0"
-                                    Background="{ThemeResource BrandIconTileBackgroundBrush}"
-                                    BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="16">
-                                    <TextBlock
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        FontSize="17"
-                                        FontWeight="SemiBold"
-                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                        Text="{x:Bind ViewModel.Overview.TotalSelectedShiny, Mode=OneWay}"
-                                        Typography.NumeralAlignment="Tabular" />
-                                </Border>
-                            </StackPanel>
+                                Background="{ThemeResource BrandIconTileBackgroundBrush}"
+                                BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="16">
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    FontSize="17"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                    Text="{x:Bind ViewModel.Overview.TotalSelectedShiny, Mode=OneWay}"
+                                    Typography.NumeralAlignment="Tabular" />
+                            </Border>
                         </Grid>
                     </Border>
 
@@ -1061,6 +1097,8 @@
             Title="{x:Bind ViewModel.NotificationTitle, Mode=OneWay}" />
 
         <Grid
+            x:Name="PendingShinyOverlay"
+            x:Load="{x:Bind ViewModel.IsPendingShinyReviewReady, Mode=OneWay}"
             Canvas.ZIndex="9"
             Padding="24"
             Background="#B3000000"
@@ -1071,6 +1109,7 @@
                 VerticalAlignment="Center"
                 DataContext="{x:Bind ViewModel.Overview, Mode=OneWay}"
                 ConfirmRequested="ConfirmPendingShinyButton_Click"
+                DeferRequested="DeferPendingShinyButton_Click"
                 DiscardRequested="DiscardPendingShinyButton_Click" />
         </Grid>
     </Grid>

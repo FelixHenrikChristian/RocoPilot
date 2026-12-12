@@ -15,6 +15,8 @@ public sealed class StatisticsOverviewViewModel : ObservableObject
     private int _selectedSeasonIndex;
     private int _selectedShinyScopeIndex;
     private bool _isRefreshing;
+    private bool _reviewingPendingShinies;
+    private readonly Dictionary<string, string[]> _deferredShinyIdsByAccount = new(StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlyList<AccountStatisticsOption> Accounts { get; private set; } = [];
 
@@ -62,8 +64,7 @@ public sealed class StatisticsOverviewViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(SelectedShinyScopeSeasonId));
                 OnPropertyChanged(nameof(DefaultShinyAddSeasonId));
-                PendingEditor.Update(_account, LatestPendingShinyCapture);
-                NotifyPendingShinyChanged();
+                UpdatePendingShiny();
                 NotifySelectedShinyChanged();
             }
         }
@@ -93,8 +94,7 @@ public sealed class StatisticsOverviewViewModel : ObservableObject
 
     public int PendingShinyCount => PendingShinyCaptures.Count;
 
-    public PendingShinyCaptureItem? LatestPendingShinyCapture => PendingShinyCaptures.FirstOrDefault(item =>
-        SelectedShinyScopeSeasonId is null || item.Season == SelectedShinyScopeSeasonId);
+    public PendingShinyCaptureItem? LatestPendingShinyCapture { get; private set; }
 
     public Visibility PendingShinyBadgeVisibility => PendingShinyCount > 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -102,7 +102,7 @@ public sealed class StatisticsOverviewViewModel : ObservableObject
 
     public string PendingShinyConfirmationHint => LatestPendingShinyCapture?.Season == EncounterSeasonTimeline.PendingSeasonId
         ? "确认捕获后记录在临时子页，并清空对应临时奇遇累计；更新后再确认正式赛季，届时不会再次清零。"
-        : "确认后计入异色统计，并清空该精灵的当前赛季奇遇计数。";
+        : "确认后计入异色统计，并清空该精灵在对应赛季的全部奇遇累计。";
 
     public string PendingShinySeasonDisplay => LatestPendingShinyCapture?.SeasonDisplay ?? "--";
 
@@ -114,8 +114,6 @@ public sealed class StatisticsOverviewViewModel : ObservableObject
 
     public Visibility LatestPendingShinyAvatarFallbackVisibility => LatestPendingShinyAvatar is null ? Visibility.Visible : Visibility.Collapsed;
 
-    public string PendingShinyQueueDisplay => PendingShinyCount > 1 ? $"还有 {PendingShinyCount - 1} 条待确认" : "当前仅此一条";
-
     public string PendingShinyNameHint => LatestPendingShinyCapture is { } capture && string.IsNullOrWhiteSpace(capture.Name)
         ? (string.IsNullOrWhiteSpace(capture.RawText) ? "暂未识别到精灵名。" : $"原始识别：{capture.RawText}。")
             + "可手动填写名称，或更新图鉴后再确认。"
@@ -125,6 +123,32 @@ public sealed class StatisticsOverviewViewModel : ObservableObject
 
     public IReadOnlyList<ShinyCaptureDetailItem> GetShinyCaptureDetails(SpiritCountItem item) =>
         StatisticsProjection.BuildShinyCaptureDetails(_account, SelectedShinyScopeSeasonId, item.Name, _shinyAvatarResolver);
+
+    internal void RestoreDeferredShinies(Dictionary<string, string[]> deferredIds)
+    {
+        foreach (var (uid, ids) in deferredIds)
+        {
+            _deferredShinyIdsByAccount[uid] = ids;
+        }
+    }
+
+    internal Dictionary<string, string[]> DeferPendingShinies()
+    {
+        // 只收起当前账号已有的记录，后续新识别的异色仍自动提醒。
+        if (_account is not null && PendingShinyCount > 0)
+        {
+            _deferredShinyIdsByAccount[_account.Uid] = PendingShinyCaptures.Select(item => item.Id).ToArray();
+        }
+        _reviewingPendingShinies = false;
+        UpdatePendingShiny();
+        return new(_deferredShinyIdsByAccount);
+    }
+
+    public void ReviewPendingShinies()
+    {
+        _reviewingPendingShinies = PendingShinyCount > 0;
+        UpdatePendingShiny();
+    }
 
     internal void ApplyDocument(
         StatisticsDocument document,
@@ -148,6 +172,10 @@ public sealed class StatisticsOverviewViewModel : ObservableObject
         _isRefreshing = true;
         try
         {
+            if (pendingCaptures.Count == 0 || !string.Equals(_account?.Uid, account?.Uid, StringComparison.OrdinalIgnoreCase))
+            {
+                _reviewingPendingShinies = false;
+            }
             _account = account;
             _shinyAvatarResolver = shinyAvatarResolver;
             Accounts = accounts;
@@ -159,7 +187,7 @@ public sealed class StatisticsOverviewViewModel : ObservableObject
             TemporaryItems = TemporaryStatisticsItem.Build(account, seasonConfig);
             _selectedSeasonIndex = Math.Max(0, FindSeasonIndex(seasons, seasonId));
             _selectedShinyScopeIndex = FindSeasonIndex(seasons, shinySeasonId) + 1;
-            PendingEditor.Update(account, LatestPendingShinyCapture);
+            UpdatePendingShiny();
 
             OnPropertyChanged(nameof(Accounts));
             OnPropertyChanged(nameof(SelectedAccount));
@@ -177,7 +205,6 @@ public sealed class StatisticsOverviewViewModel : ObservableObject
             OnPropertyChanged(nameof(SelectedShinyScopeSeasonId));
             OnPropertyChanged(nameof(DefaultShinyAddSeasonId));
             OnPropertyChanged(nameof(TotalAllShiny));
-            NotifyPendingShinyChanged();
             NotifySelectedShinyChanged();
         }
         finally
@@ -203,8 +230,20 @@ public sealed class StatisticsOverviewViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedShinyDateDisplay));
     }
 
-    private void NotifyPendingShinyChanged()
+    private void UpdatePendingShiny()
     {
+        var seasonId = SelectedShinyScopeSeasonId;
+        var deferredIds = _deferredShinyIdsByAccount.GetValueOrDefault(_account?.Uid ?? string.Empty) ?? [];
+        var inScope = PendingShinyCaptures.Where(item => seasonId is null || item.Season == seasonId);
+        // 徽章显示整个账号的待确认数。手动打开时也能处理其他赛季，不改变页面筛选。
+        var reviewTarget = inScope.FirstOrDefault() ?? PendingShinyCaptures.FirstOrDefault();
+        LatestPendingShinyCapture = _reviewingPendingShinies
+            ? reviewTarget
+            : inScope.FirstOrDefault(item => !deferredIds.Contains(item.Id, StringComparer.OrdinalIgnoreCase));
+
+        // 收起时保留手填草稿，但不能通过确认或忽略命令处理隐藏的记录。
+        PendingEditor.Update(_account, LatestPendingShinyCapture ?? reviewTarget);
+
         OnPropertyChanged(nameof(PendingShinyCount));
         OnPropertyChanged(nameof(LatestPendingShinyCapture));
         OnPropertyChanged(nameof(PendingShinyBadgeVisibility));
@@ -215,7 +254,6 @@ public sealed class StatisticsOverviewViewModel : ObservableObject
         OnPropertyChanged(nameof(LatestPendingShinyAvatar));
         OnPropertyChanged(nameof(LatestPendingShinyAvatarVisibility));
         OnPropertyChanged(nameof(LatestPendingShinyAvatarFallbackVisibility));
-        OnPropertyChanged(nameof(PendingShinyQueueDisplay));
         OnPropertyChanged(nameof(PendingShinyNameHint));
         OnPropertyChanged(nameof(PendingShinyNameHintVisibility));
     }

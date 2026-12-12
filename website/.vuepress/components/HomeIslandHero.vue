@@ -3,6 +3,7 @@ import type { ThemeDocHero } from 'vuepress-theme-plume'
 import VPButton from '@theme/VPButton.vue'
 import VPImage from '@theme/VPImage.vue'
 import { computed } from 'vue'
+import GlassSurface from './GlassSurface.vue'
 
 interface HeroAction {
   theme?: 'brand' | 'alt'
@@ -62,13 +63,19 @@ const fireflies = [
               tag="a"
               size="medium"
               :theme="action.theme"
-              :text="action.text"
               :href="action.link"
               :target="action.target"
               :rel="action.rel"
               :icon="action.icon"
               :suffix-icon="action.suffixIcon"
-            />
+            >
+              <GlassSurface
+                :tinted="action.theme === 'brand'"
+                trigger=".vp-button"
+                except=".rp-hero-actions, .vp-nav"
+              />
+              <span>{{ action.text }}</span>
+            </VPButton>
           </div>
         </div>
       </div>

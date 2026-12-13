@@ -80,6 +80,40 @@ public static class UiMotionHelper
     }
 
     /// <summary>
+    /// 顶部悬浮通知入场时的轻缓淡入与 6px 下滑过渡（约 180ms，Fluent 减速曲线）。
+    /// </summary>
+    public static void AnimateToastEntrance(UIElement element)
+    {
+        var visual = ElementCompositionPreview.GetElementVisual(element);
+        if (!IsMotionEnabled())
+        {
+            visual.StopAnimation("Opacity");
+            visual.StopAnimation("Translation.Y");
+            visual.Opacity = 1f;
+            return;
+        }
+
+        ElementCompositionPreview.SetIsTranslationEnabled(element, true);
+        var compositor = visual.Compositor;
+        var decelerate = compositor.CreateCubicBezierEasingFunction(
+            new Vector2(0.1f, 0.9f),
+            new Vector2(0.2f, 1.0f));
+
+        var opacityAnimation = compositor.CreateScalarKeyFrameAnimation();
+        opacityAnimation.InsertKeyFrame(0f, 0f);
+        opacityAnimation.InsertKeyFrame(1f, 1f, decelerate);
+        opacityAnimation.Duration = TimeSpan.FromMilliseconds(170);
+
+        var offsetAnimation = compositor.CreateScalarKeyFrameAnimation();
+        offsetAnimation.InsertKeyFrame(0f, -6f);
+        offsetAnimation.InsertKeyFrame(1f, 0f, decelerate);
+        offsetAnimation.Duration = TimeSpan.FromMilliseconds(190);
+
+        visual.StartAnimation("Opacity", opacityAnimation);
+        visual.StartAnimation("Translation.Y", offsetAnimation);
+    }
+
+    /// <summary>
     /// 控制状态灯外圈光晕的柔和呼吸脉冲（GPU 合成线程驱动，无 UI 定时器开销）。
     /// </summary>
     public static void SetBreathing(UIElement haloElement, bool isActive)

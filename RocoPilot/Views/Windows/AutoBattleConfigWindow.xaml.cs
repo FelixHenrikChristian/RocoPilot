@@ -71,11 +71,7 @@ public sealed partial class AutoBattleConfigWindow : WindowEx
         string message,
         InfoBarSeverity severity = InfoBarSeverity.Warning)
     {
-        MessageBar.Title = title;
-        MessageBar.Message = message;
-        MessageBar.Severity = severity;
-        MessageBar.IsOpen = false;
-        MessageBar.IsOpen = true;
+        ToastHost.Show(severity, title, message);
     }
 
     private void BattleNavigationView_SelectionChanged(

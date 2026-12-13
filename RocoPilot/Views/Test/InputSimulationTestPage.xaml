@@ -302,12 +302,5 @@
                 </Border>
             </StackPanel>
         </ScrollViewer>
-
-        <InfoBar
-            Style="{StaticResource AppToastStyle}"
-            Canvas.ZIndex="10"
-            x:Name="InputSimulationInfoBar"
-            helpers:InfoBarAutoCloseBehavior.AutoCloseDelayMilliseconds="{StaticResource InfoBarAutoCloseDelayMilliseconds}"
-            IsOpen="False" />
     </Grid>
 </Page>

@@ -446,12 +446,5 @@
                 Text="© 2024-2026 Felix Christian. 开源许可：GPL-3.0 许可证" />
         </StackPanel>
     </ScrollViewer>
-        <InfoBar
-            Style="{StaticResource AppToastStyle}"
-            Canvas.ZIndex="10"
-            helpers:InfoBarAutoCloseBehavior.AutoCloseDelayMilliseconds="{StaticResource InfoBarAutoCloseDelayMilliseconds}"
-            IsOpen="{x:Bind ViewModel.IsUpdateMessageOpen, Mode=TwoWay}"
-            Severity="{x:Bind ViewModel.UpdateMessageSeverity, Mode=OneWay}"
-            Message="{x:Bind ViewModel.UpdateMessage, Mode=OneWay}" />
     </Grid>
 </Page>

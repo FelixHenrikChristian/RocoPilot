@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Windows.Storage.Pickers;
 
+using RocoPilot.Contracts.Services;
 using RocoPilot.Services.Logging;
 using RocoPilot.ViewModels;
 
@@ -191,10 +192,6 @@ public sealed partial class LogPage : Page
 
     private void ShowNotice(InfoBarSeverity severity, string title, string message)
     {
-        LogNotice.IsOpen = false;
-        LogNotice.Severity = severity;
-        LogNotice.Title = title;
-        LogNotice.Message = message;
-        LogNotice.IsOpen = true;
+        App.GetService<IInAppToastService>().Show(severity, title, message);
     }
 }

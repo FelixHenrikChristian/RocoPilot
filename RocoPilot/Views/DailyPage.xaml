@@ -565,15 +565,5 @@
                 Text="启用体力合成、花种挑战、传说精灵挑战、自动种菜或自动出售后，在这里设置。"
                 TextWrapping="Wrap" />
         </StackPanel>
-
-        <InfoBar
-            x:Name="DailyNotice"
-            Title="每日任务"
-            Grid.ColumnSpan="2"
-            Margin="4,0,16,0"
-            helpers:InfoBarAutoCloseBehavior.AutoCloseDelayMilliseconds="{StaticResource InfoBarAutoCloseDelayMilliseconds}"
-            Canvas.ZIndex="10"
-            Severity="Warning"
-            Style="{StaticResource AppToastStyle}" />
     </Grid>
 </Page>

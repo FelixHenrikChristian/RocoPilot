@@ -690,13 +690,5 @@
                 </Border>
             </Grid>
         </Border>
-
-        <InfoBar
-            x:Name="LogNotice"
-            Grid.RowSpan="2"
-            Margin="4,0,4,0"
-            Canvas.ZIndex="10"
-            helpers:InfoBarAutoCloseBehavior.AutoCloseDelayMilliseconds="{StaticResource InfoBarAutoCloseDelayMilliseconds}"
-            Style="{StaticResource AppToastStyle}" />
     </Grid>
 </Page>

@@ -21,6 +21,8 @@ public sealed partial class InputSimulationTestPage : Page
 
     private readonly IGameWindowService _gameWindowService;
     private readonly IKeyboardInputService _keyboardInputService;
+    private readonly IInAppToastService _inAppToastService = App.GetService<IInAppToastService>();
+    private Guid _lastToastId;
     private readonly ObservableCollection<KeySequencePreset> _presets =
     [
         new("技能键 1-6", "1, 2, 3, 4, 5, 6", 45, 120, "顺序发送数字键 1 到 6。"),
@@ -533,15 +535,18 @@ public sealed partial class InputSimulationTestPage : Page
 
     private void ShowMessage(string message, InfoBarSeverity severity)
     {
-        InputSimulationInfoBar.Message = message;
-        InputSimulationInfoBar.Severity = severity;
-        InputSimulationInfoBar.IsOpen = false;
-        InputSimulationInfoBar.IsOpen = true;
+        _lastToastId = _inAppToastService.Show(severity, string.Empty, message);
     }
 
     private void HideMessage()
     {
-        InputSimulationInfoBar.IsOpen = false;
+        if (_lastToastId == Guid.Empty)
+        {
+            return;
+        }
+
+        _inAppToastService.Dismiss(_lastToastId);
+        _lastToastId = Guid.Empty;
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]

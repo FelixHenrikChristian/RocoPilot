@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
+using RocoPilot.Contracts.Services;
 using RocoPilot.ViewModels;
 
 namespace RocoPilot.Views;
@@ -27,8 +28,6 @@ public sealed partial class DailyPage : Page
 
     private void ShowNotice(object? sender, string message)
     {
-        DailyNotice.IsOpen = false;
-        DailyNotice.Message = message;
-        DailyNotice.IsOpen = true;
+        App.GetService<IInAppToastService>().Show(InfoBarSeverity.Warning, "每日任务", message);
     }
 }

@@ -36,6 +36,7 @@ public partial class StatisticsViewModel : ObservableRecipient
     private readonly IStatisticsSyncService _statisticsSyncService;
     private readonly IEncounterSeasonConfigService _encounterSeasonConfigService;
     private readonly ISpiritCatalogService _spiritCatalogService;
+    private readonly IInAppToastService? _inAppToastService;
     private readonly ILogger<StatisticsViewModel> _logger;
     private readonly Action<Action> _dispatch;
 
@@ -151,9 +152,10 @@ public partial class StatisticsViewModel : ObservableRecipient
         IEncounterSeasonConfigService encounterSeasonConfigService,
         ISpiritCatalogService spiritCatalogService,
         ILocalSettingsService localSettingsService,
-        ILogger<StatisticsViewModel> logger)
+        ILogger<StatisticsViewModel> logger,
+        IInAppToastService? inAppToastService = null)
         : this(statisticsService, statisticsUidCoordinatorService, statisticsSyncService,
-            encounterSeasonConfigService, spiritCatalogService, localSettingsService, logger, CreateDispatcher())
+            encounterSeasonConfigService, spiritCatalogService, localSettingsService, logger, CreateDispatcher(), inAppToastService)
     {
     }
 
@@ -165,7 +167,8 @@ public partial class StatisticsViewModel : ObservableRecipient
         ISpiritCatalogService spiritCatalogService,
         ILocalSettingsService localSettingsService,
         ILogger<StatisticsViewModel> logger,
-        Action<Action> dispatch)
+        Action<Action> dispatch,
+        IInAppToastService? inAppToastService = null)
     {
         _statisticsService = statisticsService;
         _localSettingsService = localSettingsService;
@@ -173,6 +176,7 @@ public partial class StatisticsViewModel : ObservableRecipient
         _statisticsSyncService = statisticsSyncService;
         _encounterSeasonConfigService = encounterSeasonConfigService;
         _spiritCatalogService = spiritCatalogService;
+        _inAppToastService = inAppToastService;
         _logger = logger;
         _dispatch = dispatch;
         _seasonConfig = LoadEncounterSeasonConfig();
@@ -735,6 +739,7 @@ public partial class StatisticsViewModel : ObservableRecipient
         NotificationMessage = message;
         IsNotificationOpen = false;
         IsNotificationOpen = true;
+        _inAppToastService?.Show(severity, title, message);
     }
 
     private static string BuildSyncStatusSummary(StatisticsSyncStatus status)

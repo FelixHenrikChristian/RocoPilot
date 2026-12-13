@@ -22,6 +22,7 @@ public partial class MainViewModel : ObservableRecipient
     private readonly IRedeemCodeService _redeemCodeService;
     private readonly IInfoOverlayService _infoOverlayService;
     private readonly ITextRecognitionService _textRecognitionService;
+    private readonly IInAppToastService? _inAppToastService;
     private readonly ILogger<MainViewModel> _logger;
     private readonly DispatcherQueue? _dispatcherQueue;
     private bool _isApplyingRuntimeTaskSettings;
@@ -144,13 +145,15 @@ public partial class MainViewModel : ObservableRecipient
         IRedeemCodeService redeemCodeService,
         IInfoOverlayService infoOverlayService,
         ITextRecognitionService textRecognitionService,
-        ILogger<MainViewModel> logger)
+        ILogger<MainViewModel> logger,
+        IInAppToastService? inAppToastService = null)
     {
         _runtimeTaskService = runtimeTaskService;
         _independentTaskService = independentTaskService;
         _redeemCodeService = redeemCodeService;
         _infoOverlayService = infoOverlayService;
         _textRecognitionService = textRecognitionService;
+        _inAppToastService = inAppToastService;
         _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _runtimeTaskService.SettingsChanged += RuntimeTaskService_SettingsChanged;
@@ -397,6 +400,7 @@ public partial class MainViewModel : ObservableRecipient
         LaunchNotificationMessage = message;
         IsLaunchNotificationOpen = false;
         IsLaunchNotificationOpen = true;
+        _inAppToastService?.Show(severity, title, message);
     }
 
     private KeyboardInputMethodOption FindKeyboardInputMethod(KeyboardInputMethod method)

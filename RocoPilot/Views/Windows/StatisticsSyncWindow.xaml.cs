@@ -343,10 +343,6 @@ public sealed partial class StatisticsSyncWindow : WindowEx
 
     private void ShowMessage(string title, string message, InfoBarSeverity severity)
     {
-        MessageBar.Severity = severity;
-        MessageBar.Title = title;
-        MessageBar.Message = message;
-        MessageBar.IsOpen = false;
-        MessageBar.IsOpen = true;
+        ToastHost.Show(severity, title, message);
     }
 }

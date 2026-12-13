@@ -23,6 +23,7 @@ public partial class SettingsViewModel : ObservableRecipient
     private readonly IThemeSelectorService _themeSelectorService;
     private readonly ILocalSettingsService _localSettingsService;
     private readonly IUpdateService _updateService;
+    private readonly IInAppToastService? _inAppToastService;
     private readonly ILogger<SettingsViewModel> _logger;
 
     private bool _suppressThemeChange;
@@ -90,11 +91,13 @@ public partial class SettingsViewModel : ObservableRecipient
         IThemeSelectorService themeSelectorService,
         ILocalSettingsService localSettingsService,
         IUpdateService updateService,
-        ILogger<SettingsViewModel> logger)
+        ILogger<SettingsViewModel> logger,
+        IInAppToastService? inAppToastService = null)
     {
         _themeSelectorService = themeSelectorService;
         _localSettingsService = localSettingsService;
         _updateService = updateService;
+        _inAppToastService = inAppToastService;
         _logger = logger;
         AppVersion = GetAppVersionText();
     }
@@ -242,6 +245,7 @@ public partial class SettingsViewModel : ObservableRecipient
         UpdateMessage = message;
         UpdateMessageSeverity = severity;
         IsUpdateMessageOpen = true;
+        _inAppToastService?.Show(severity, string.Empty, message);
     }
 
     private static string GetAppVersionText()

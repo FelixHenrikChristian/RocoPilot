@@ -30,6 +30,7 @@ public sealed partial class ShellPage : Page
     private readonly IHotkeyService _hotkeyService;
     private readonly IRuntimeTaskService _runtimeTaskService;
     private readonly EncounterSeasonReminderService _seasonReminderService;
+    private readonly IInAppToastService _inAppToastService;
     private readonly ILogger<ShellPage> _logger;
     private bool _areStartupChecksStarted;
 
@@ -40,6 +41,7 @@ public sealed partial class ShellPage : Page
         IHotkeyService hotkeyService,
         IRuntimeTaskService runtimeTaskService,
         EncounterSeasonReminderService seasonReminderService,
+        IInAppToastService inAppToastService,
         ILogger<ShellPage> logger)
     {
         ViewModel = viewModel;
@@ -48,8 +50,10 @@ public sealed partial class ShellPage : Page
         _hotkeyService = hotkeyService;
         _runtimeTaskService = runtimeTaskService;
         _seasonReminderService = seasonReminderService;
+        _inAppToastService = inAppToastService;
         _logger = logger;
         InitializeComponent();
+        ToastHost.Attach(_inAppToastService);
 #if DEBUG
         AddDebugNavigationItems();
 #endif
@@ -349,10 +353,6 @@ public sealed partial class ShellPage : Page
 
     public void ShowStartupInfoBar(InfoBarSeverity severity, string title, string message)
     {
-        StartupUpdateInfoBar.Severity = severity;
-        StartupUpdateInfoBar.Title = title;
-        StartupUpdateInfoBar.Message = message;
-        StartupUpdateInfoBar.IsOpen = false;
-        StartupUpdateInfoBar.IsOpen = true;
+        _inAppToastService.Show(severity, title, message);
     }
 }

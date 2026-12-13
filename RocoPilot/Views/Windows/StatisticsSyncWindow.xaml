@@ -2,6 +2,7 @@
     x:Class="RocoPilot.Views.Windows.StatisticsSyncWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:RocoPilot.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:helpers="using:RocoPilot.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -345,12 +346,9 @@
         </Grid>
 
         <!-- Overlay the content instead of allocating a row: notifications must not move the form. -->
-        <InfoBar
-            Style="{StaticResource AppToastStyle}"
-            Canvas.ZIndex="10"
-            x:Name="MessageBar"
+        <controls:AppToastHost
+            x:Name="ToastHost"
             Grid.RowSpan="2"
-            helpers:InfoBarAutoCloseBehavior.AutoCloseDelayMilliseconds="{StaticResource InfoBarAutoCloseDelayMilliseconds}"
-            IsOpen="False" />
+            Canvas.ZIndex="10" />
     </Grid>
 </windowex:WindowEx>

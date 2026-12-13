@@ -9,6 +9,7 @@ namespace RocoPilot.ViewModels;
 public partial class NotificationSettingsViewModel : ObservableRecipient
 {
     private readonly IAppNotificationService _notifications;
+    private readonly IInAppToastService? _inAppToastService;
     private readonly ILogger<NotificationSettingsViewModel> _logger;
     private readonly bool _initialized;
 
@@ -27,9 +28,13 @@ public partial class NotificationSettingsViewModel : ObservableRecipient
     [ObservableProperty]
     public partial InfoBarSeverity StatusSeverity { get; set; }
 
-    public NotificationSettingsViewModel(IAppNotificationService notifications, ILogger<NotificationSettingsViewModel> logger)
+    public NotificationSettingsViewModel(
+        IAppNotificationService notifications,
+        ILogger<NotificationSettingsViewModel> logger,
+        IInAppToastService? inAppToastService = null)
     {
         _notifications = notifications;
+        _inAppToastService = inAppToastService;
         _logger = logger;
         NotificationEnabled = notifications.IsEnabled;
         NotificationSoundEnabled = notifications.IsSoundEnabled;
@@ -77,5 +82,6 @@ public partial class NotificationSettingsViewModel : ObservableRecipient
         StatusMessage = message;
         IsStatusOpen = false;
         IsStatusOpen = true;
+        _inAppToastService?.Show(severity, string.Empty, message);
     }
 }

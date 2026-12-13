@@ -1087,15 +1087,6 @@
         </Grid>
         </Grid>
 
-        <InfoBar
-            Style="{StaticResource AppToastStyle}"
-            Canvas.ZIndex="10"
-            helpers:InfoBarAutoCloseBehavior.AutoCloseDelayMilliseconds="{StaticResource InfoBarAutoCloseDelayMilliseconds}"
-            IsOpen="{x:Bind ViewModel.IsNotificationOpen, Mode=TwoWay}"
-            Message="{x:Bind ViewModel.NotificationMessage, Mode=OneWay}"
-            Severity="{x:Bind ViewModel.NotificationSeverity, Mode=OneWay}"
-            Title="{x:Bind ViewModel.NotificationTitle, Mode=OneWay}" />
-
         <Grid
             x:Name="PendingShinyOverlay"
             x:Load="{x:Bind ViewModel.IsPendingShinyReviewReady, Mode=OneWay}"

@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:controls="using:RocoPilot.Controls"
     xmlns:helpers="using:RocoPilot.Helpers"
     Loaded="OnLoaded">
 
@@ -93,12 +94,9 @@
                 <Rectangle Fill="{ThemeResource BrandAmbientGlowPrimaryBrush}" IsHitTestVisible="False" />
                 <Rectangle Fill="{ThemeResource BrandAmbientGlowSecondaryBrush}" IsHitTestVisible="False" />
                 <Frame x:Name="NavigationFrame" />
-                <InfoBar
-                    Style="{StaticResource AppToastStyle}"
-                    Canvas.ZIndex="10"
-                    x:Name="StartupUpdateInfoBar"
-                    helpers:InfoBarAutoCloseBehavior.AutoCloseDelayMilliseconds="{StaticResource InfoBarAutoCloseDelayMilliseconds}"
-                    IsOpen="False" />
+                <controls:AppToastHost
+                    x:Name="ToastHost"
+                    Canvas.ZIndex="10" />
             </Grid>
         </NavigationView>
     </Grid>

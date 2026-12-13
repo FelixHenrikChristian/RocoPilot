@@ -33,9 +33,12 @@ public sealed partial class RegionEditorPage : Page
     private readonly IRecognitionRegionConfigService _configService;
     private readonly IGameWindowService _gameWindowService;
     private readonly IScreenCaptureService _captureService;
+    private readonly IInAppToastService _inAppToastService = App.GetService<IInAppToastService>();
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _autoSaveTimer;
     private RecognitionRegionConfig? _currentConfig;
     private bool _isLoadingConfig;
+    private Guid _lastToastId;
+    private InfoBarSeverity? _lastToastSeverity;
 
     public ObservableCollection<EditableRecognitionRegion> Regions
     {
@@ -212,7 +215,7 @@ public sealed partial class RegionEditorPage : Page
             _currentConfig.Regions = regions;
             _configService.Save(_currentConfig);
             if (!isAutoSave ||
-                (EditorInfoBar.IsOpen && EditorInfoBar.Severity == InfoBarSeverity.Warning))
+                (_lastToastId != Guid.Empty && _lastToastSeverity == InfoBarSeverity.Warning))
             {
                 HideMessage();
             }
@@ -675,15 +678,19 @@ public sealed partial class RegionEditorPage : Page
 
     private void ShowMessage(string message, InfoBarSeverity severity)
     {
-        EditorInfoBar.Message = message;
-        EditorInfoBar.Severity = severity;
-        EditorInfoBar.IsOpen = false;
-        EditorInfoBar.IsOpen = true;
+        _lastToastId = _inAppToastService.Show(severity, string.Empty, message);
+        _lastToastSeverity = severity;
     }
 
     private void HideMessage()
     {
-        EditorInfoBar.IsOpen = false;
+        if (_lastToastId != Guid.Empty)
+        {
+            _inAppToastService.Dismiss(_lastToastId);
+            _lastToastId = Guid.Empty;
+        }
+
+        _lastToastSeverity = null;
     }
 
     private static RecognitionRegion ScaleRegion(

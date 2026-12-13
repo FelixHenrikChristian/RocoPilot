@@ -23,6 +23,7 @@ public partial class TasksViewModel : ObservableRecipient
     private static readonly string StartButtonGlyph = char.ConvertFromUtf32(0xE768);
 
     private readonly IIndependentTaskService _independentTaskService;
+    private readonly IInAppToastService? _inAppToastService;
     private readonly ILogger<TasksViewModel> _logger;
     private readonly DispatcherQueue? _dispatcherQueue;
     private bool _hasLoadedSettings;
@@ -147,9 +148,11 @@ public partial class TasksViewModel : ObservableRecipient
 
     public TasksViewModel(
         IIndependentTaskService independentTaskService,
-        ILogger<TasksViewModel> logger)
+        ILogger<TasksViewModel> logger,
+        IInAppToastService? inAppToastService = null)
     {
         _independentTaskService = independentTaskService;
+        _inAppToastService = inAppToastService;
         _logger = logger;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         TaskNotificationSeverity = InfoBarSeverity.Informational;
@@ -345,6 +348,7 @@ public partial class TasksViewModel : ObservableRecipient
         TaskNotificationMessage = message;
         IsTaskNotificationOpen = false;
         IsTaskNotificationOpen = true;
+        _inAppToastService?.Show(severity, title, message);
     }
 
     internal static int ToRunCount(double value, int fallback)

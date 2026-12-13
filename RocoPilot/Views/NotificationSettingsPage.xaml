@@ -139,10 +139,5 @@
             </Expander>
         </StackPanel>
     </ScrollViewer>
-        <InfoBar Style="{StaticResource AppToastStyle}" Canvas.ZIndex="10"
-            helpers:InfoBarAutoCloseBehavior.AutoCloseDelayMilliseconds="{StaticResource InfoBarAutoCloseDelayMilliseconds}"
-            IsOpen="{x:Bind ViewModel.IsStatusOpen, Mode=TwoWay}"
-            Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
-            Severity="{x:Bind ViewModel.StatusSeverity, Mode=OneWay}" />
     </Grid>
 </Page>

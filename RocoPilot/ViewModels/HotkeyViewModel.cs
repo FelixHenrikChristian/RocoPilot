@@ -13,6 +13,7 @@ namespace RocoPilot.ViewModels;
 public class HotkeyViewModel : ObservableRecipient
 {
     private readonly IHotkeyService _hotkeyService;
+    private readonly IInAppToastService? _inAppToastService;
     private readonly DispatcherQueue? _dispatcherQueue;
     private HotkeyBindingItemViewModel? _capturingItem;
     private bool _isNotificationOpen;
@@ -57,8 +58,9 @@ public class HotkeyViewModel : ObservableRecipient
 
     public bool IsCapturing => _capturingItem is not null;
 
-    public HotkeyViewModel(IHotkeyService hotkeyService)
+    public HotkeyViewModel(IHotkeyService hotkeyService, IInAppToastService? inAppToastService = null)
     {
+        _inAppToastService = inAppToastService;
         var items = HotkeyActionDescriptor.CreateDefault()
             .Select(descriptor => new HotkeyBindingItemViewModel(descriptor))
             .ToList();
@@ -207,6 +209,7 @@ public class HotkeyViewModel : ObservableRecipient
         NotificationMessage = message;
         IsNotificationOpen = false;
         IsNotificationOpen = true;
+        _inAppToastService?.Show(severity, title, message);
     }
 
     private void HotkeyService_SettingsChanged(object? sender, EventArgs e)

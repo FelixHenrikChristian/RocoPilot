@@ -41,6 +41,8 @@ public sealed partial class InfoOverlayWindow : WindowEx
     private Color _accentPrimaryColor = AppAccentPaletteManager.AmberPalette.DarkTextPrimary;
     private Color _accentFillColor = AppAccentPaletteManager.AmberPalette.DarkFillDefault;
     private int _opacityPercent = InfoOverlayAppearance.DefaultOpacityPercent;
+    private int _liquidGlassTintPercent = InfoOverlayAppearance.DefaultLiquidGlassTintPercent;
+    private double _liquidGlassBlurPx = InfoOverlayAppearance.DefaultLiquidGlassBlurPx;
     private InfoOverlayMaterial _material = InfoOverlayAppearance.DefaultMaterial;
 
     private readonly CaptureTargetWindow _targetWindow;
@@ -182,6 +184,21 @@ public sealed partial class InfoOverlayWindow : WindowEx
         SyncGpuBackdropSubscription();
         SyncGpuBackdropRegion();
         ApplyGlassAppearance();
+        InvalidateLiquidGlassCanvas();
+    }
+
+    public void SetLiquidGlassAppearance(int tintPercent, double blurPx)
+    {
+        if (_isClosed) return;
+        var clampedTint = InfoOverlayAppearance.ClampLiquidGlassTintPercent(tintPercent);
+        var clampedBlur = InfoOverlayAppearance.ClampLiquidGlassBlurPx(blurPx);
+        if (_liquidGlassTintPercent == clampedTint && Math.Abs(_liquidGlassBlurPx - clampedBlur) < 1e-6)
+        {
+            return;
+        }
+
+        _liquidGlassTintPercent = clampedTint;
+        _liquidGlassBlurPx = clampedBlur;
         InvalidateLiquidGlassCanvas();
     }
 
@@ -660,7 +677,8 @@ public sealed partial class InfoOverlayWindow : WindowEx
                     heightPx,
                     cornerRadiusPx,
                     scale,
-                    _opacityPercent,
+                    _liquidGlassTintPercent,
+                    _liquidGlassBlurPx,
                     dynamicFrame);
             });
         }

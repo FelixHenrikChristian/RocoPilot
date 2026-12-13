@@ -56,7 +56,7 @@ public sealed class InfoOverlayAppearanceTests
             CopiedWidth: 360,
             CopiedHeight: 136);
 
-        byte[] RenderWithDynamics(LiquidGlassDynamicFrame dynamicFrame)
+        byte[] RenderWithDynamics(int tintPercent, double blurPx, LiquidGlassDynamicFrame dynamicFrame)
         {
             using var output = new CanvasRenderTarget(device, 274, 40, 96f);
             using var renderer = new LiquidGlassOverlayRenderer();
@@ -73,7 +73,8 @@ public sealed class InfoOverlayAppearanceTests
                     targetHeightPx: 40,
                     cornerRadiusPx: 19,
                     rasterizationScale: 1f,
-                    opacityPercent: 56,
+                    tintPercent: tintPercent,
+                    blurPx: blurPx,
                     dynamicFrame: dynamicFrame);
             }
 
@@ -81,20 +82,39 @@ public sealed class InfoOverlayAppearanceTests
             return output.GetPixelBytes();
         }
 
-        var restingPixels = RenderWithDynamics(LiquidGlassDynamicFrame.Resting);
-        Assert.AreEqual(0, restingPixels[3], "Top-left corner outside rounded pill must be transparent.");
+        var sharpClearPixels = RenderWithDynamics(tintPercent: 0, blurPx: 0.0, LiquidGlassDynamicFrame.Resting);
+        Assert.AreEqual(0, sharpClearPixels[3], "Top-left corner outside rounded pill must be transparent.");
         var centerOffset = (20 * 274 + 137) * 4;
-        Assert.IsTrue(restingPixels[centerOffset + 3] >= 250, $"Center pixel alpha should be opaque, got {restingPixels[centerOffset + 3]}.");
-        var restingLuma = restingPixels[centerOffset] + restingPixels[centerOffset + 1] + restingPixels[centerOffset + 2];
-        Assert.IsTrue(restingLuma > 40, "Center pixel should transmit backdrop color.");
+        Assert.IsTrue(sharpClearPixels[centerOffset + 3] >= 250, $"Center pixel alpha should be opaque, got {sharpClearPixels[centerOffset + 3]}.");
 
-        var pulsedPixels = RenderWithDynamics(new LiquidGlassDynamicFrame(
-            LightAxis: Vector2.Normalize(new Vector2(0.2f, 1.0f)),
-            GlowAmount: 1.4f,
-            GlowRadiusPx: 220f,
-            GlowTintRgb: new Vector3(1.0f, 0.85f, 0.45f)));
+        var restingPixels = RenderWithDynamics(tintPercent: 32, blurPx: 2.0, LiquidGlassDynamicFrame.Resting);
+        var restingLuma = restingPixels[centerOffset] + restingPixels[centerOffset + 1] + restingPixels[centerOffset + 2];
+        var clearLuma = sharpClearPixels[centerOffset] + sharpClearPixels[centerOffset + 1] + sharpClearPixels[centerOffset + 2];
+        Assert.IsTrue(clearLuma > restingLuma + 20, $"0% tint should be brighter than 32% dark tint ({clearLuma} vs {restingLuma}).");
+
+        var pulsedPixels = RenderWithDynamics(
+            tintPercent: 32,
+            blurPx: 2.0,
+            new LiquidGlassDynamicFrame(
+                LightAxis: Vector2.Normalize(new Vector2(0.2f, 1.0f)),
+                GlowAmount: 1.4f,
+                GlowRadiusPx: 220f,
+                GlowTintRgb: new Vector3(1.0f, 0.85f, 0.45f)));
         var pulsedLuma = pulsedPixels[centerOffset] + pulsedPixels[centerOffset + 1] + pulsedPixels[centerOffset + 2];
         Assert.IsTrue(pulsedLuma > restingLuma + 15, $"Internal glow pulse should brighten center pixel ({restingLuma} -> {pulsedLuma}).");
+    }
+
+    [TestMethod]
+    public void LiquidGlassTintAndBlurClampAndSnapCleanly()
+    {
+        Assert.AreEqual(0, InfoOverlayAppearance.ClampLiquidGlassTintPercent(-10));
+        Assert.AreEqual(80, InfoOverlayAppearance.ClampLiquidGlassTintPercent(120));
+        Assert.AreEqual(24, InfoOverlayAppearance.ClampLiquidGlassTintPercent(24));
+
+        Assert.AreEqual(0.0, InfoOverlayAppearance.ClampLiquidGlassBlurPx(-2.0), 1e-6);
+        Assert.AreEqual(6.0, InfoOverlayAppearance.ClampLiquidGlassBlurPx(12.0), 1e-6);
+        Assert.AreEqual(1.5, InfoOverlayAppearance.ClampLiquidGlassBlurPx(1.6), 1e-6);
+        Assert.AreEqual(InfoOverlayAppearance.DefaultLiquidGlassBlurPx, InfoOverlayAppearance.ClampLiquidGlassBlurPx(double.NaN), 1e-6);
     }
 
     [TestMethod]

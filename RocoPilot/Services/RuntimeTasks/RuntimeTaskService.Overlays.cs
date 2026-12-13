@@ -189,6 +189,72 @@ public sealed partial class RuntimeTaskService
         }
     }
 
+    public int InfoOverlayLiquidGlassTintPercent => _infoOverlayLiquidGlassTintPercent;
+
+    public void SetInfoOverlayLiquidGlassTintPercent(int tintPercent)
+    {
+        var clamped = InfoOverlayAppearance.ClampLiquidGlassTintPercent(tintPercent);
+        if (_infoOverlayLiquidGlassTintPercent == clamped)
+        {
+            return;
+        }
+
+        _infoOverlayLiquidGlassTintPercent = clamped;
+        if (CurrentState is { } state)
+        {
+            state.Options.InfoOverlayLiquidGlassTintPercent = clamped;
+        }
+
+        _infoOverlayService.SetLiquidGlassAppearance(clamped, _infoOverlayLiquidGlassBlurPx);
+        _ = SaveInfoOverlayLiquidGlassTintPercentAsync(clamped);
+        NotifySettingsChanged();
+    }
+
+    private async Task SaveInfoOverlayLiquidGlassTintPercentAsync(int tintPercent)
+    {
+        try
+        {
+            await _localSettingsService.SaveSettingAsync(SettingsKeys.InfoOverlayLiquidGlassTintPercent, tintPercent);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "保存液态玻璃着色浓度设置失败，下次启动会恢复为之前的状态");
+        }
+    }
+
+    public double InfoOverlayLiquidGlassBlurPx => _infoOverlayLiquidGlassBlurPx;
+
+    public void SetInfoOverlayLiquidGlassBlurPx(double blurPx)
+    {
+        var clamped = InfoOverlayAppearance.ClampLiquidGlassBlurPx(blurPx);
+        if (Math.Abs(_infoOverlayLiquidGlassBlurPx - clamped) < 1e-6)
+        {
+            return;
+        }
+
+        _infoOverlayLiquidGlassBlurPx = clamped;
+        if (CurrentState is { } state)
+        {
+            state.Options.InfoOverlayLiquidGlassBlurPx = clamped;
+        }
+
+        _infoOverlayService.SetLiquidGlassAppearance(_infoOverlayLiquidGlassTintPercent, clamped);
+        _ = SaveInfoOverlayLiquidGlassBlurPxAsync(clamped);
+        NotifySettingsChanged();
+    }
+
+    private async Task SaveInfoOverlayLiquidGlassBlurPxAsync(double blurPx)
+    {
+        try
+        {
+            await _localSettingsService.SaveSettingAsync(SettingsKeys.InfoOverlayLiquidGlassBlurPx, blurPx);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "保存液态玻璃柔焦设置失败，下次启动会恢复为之前的状态");
+        }
+    }
+
     private void UpdateInfoOverlayTaskIndicators()
     {
         _infoOverlayService.UpdateTaskIndicators(EncounterStatisticsEnabled, _autoBattleSettings.IsEnabled);

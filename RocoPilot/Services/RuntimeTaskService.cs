@@ -62,6 +62,8 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
     private bool _infoOverlayEncounterPanelEnabled = true;
     private int _infoOverlayOpacityPercent = Models.Overlay.InfoOverlayAppearance.DefaultOpacityPercent;
     private InfoOverlayMaterial _infoOverlayMaterial = Models.Overlay.InfoOverlayAppearance.DefaultMaterial;
+    private int _infoOverlayLiquidGlassTintPercent = Models.Overlay.InfoOverlayAppearance.DefaultLiquidGlassTintPercent;
+    private double _infoOverlayLiquidGlassBlurPx = Models.Overlay.InfoOverlayAppearance.DefaultLiquidGlassBlurPx;
     private volatile GameScene _scene;
     private DateTimeOffset? _unrecognizedStateDetectedAt;
     private volatile bool _isSuspended;
@@ -204,6 +206,18 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
             _infoOverlayMaterial = Models.Overlay.InfoOverlayAppearance.ResolveMaterial(
                 savedInfoOverlayMaterial,
                 savedLegacyLiquidGlassEnabled);
+
+            var savedLiquidGlassTintPercent =
+                await _localSettingsService.ReadSettingAsync<int?>(SettingsKeys.InfoOverlayLiquidGlassTintPercent);
+            _infoOverlayLiquidGlassTintPercent = savedLiquidGlassTintPercent.HasValue
+                ? Models.Overlay.InfoOverlayAppearance.ClampLiquidGlassTintPercent(savedLiquidGlassTintPercent.Value)
+                : Models.Overlay.InfoOverlayAppearance.DefaultLiquidGlassTintPercent;
+
+            var savedLiquidGlassBlurPx =
+                await _localSettingsService.ReadSettingAsync<double?>(SettingsKeys.InfoOverlayLiquidGlassBlurPx);
+            _infoOverlayLiquidGlassBlurPx = savedLiquidGlassBlurPx.HasValue
+                ? Models.Overlay.InfoOverlayAppearance.ClampLiquidGlassBlurPx(savedLiquidGlassBlurPx.Value)
+                : Models.Overlay.InfoOverlayAppearance.DefaultLiquidGlassBlurPx;
 
             var savedAutoBattleSettings =
                 await _localSettingsService.ReadSettingAsync<AutoBattleSettings>(SettingsKeys.AutoBattleSettings);
@@ -353,6 +367,8 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
             options.InfoOverlayEncounterPanelEnabled = InfoOverlayEncounterPanelEnabled;
             options.InfoOverlayOpacityPercent = InfoOverlayOpacityPercent;
             options.InfoOverlayMaterial = InfoOverlayMaterial;
+            options.InfoOverlayLiquidGlassTintPercent = InfoOverlayLiquidGlassTintPercent;
+            options.InfoOverlayLiquidGlassBlurPx = InfoOverlayLiquidGlassBlurPx;
             var state = new RuntimeTaskState(
                 targetWindow,
                 recognitionRegionConfig,

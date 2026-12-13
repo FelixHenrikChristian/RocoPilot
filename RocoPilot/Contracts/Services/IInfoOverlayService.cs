@@ -19,6 +19,8 @@ public interface IInfoOverlayService
 
     void SetMaterial(InfoOverlayMaterial material);
 
+    void SetLiquidGlassAppearance(int tintPercent, double blurPx);
+
     void UpdateTaskIndicators(bool isEncounterStatisticsEnabled, bool isAutoBattleEnabled);
 
     void UpdateSnapshot(InfoOverlaySnapshot snapshot);

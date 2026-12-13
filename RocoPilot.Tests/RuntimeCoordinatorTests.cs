@@ -281,6 +281,8 @@ public sealed class RuntimeCoordinatorTests
         public bool InfoOverlayEncounterPanelEnabled => true;
         public int InfoOverlayOpacityPercent => Models.Overlay.InfoOverlayAppearance.DefaultOpacityPercent;
         public InfoOverlayMaterial InfoOverlayMaterial => Models.Overlay.InfoOverlayAppearance.DefaultMaterial;
+        public int InfoOverlayLiquidGlassTintPercent => Models.Overlay.InfoOverlayAppearance.DefaultLiquidGlassTintPercent;
+        public double InfoOverlayLiquidGlassBlurPx => Models.Overlay.InfoOverlayAppearance.DefaultLiquidGlassBlurPx;
         public AutoBattleSettings AutoBattleSettings => AutoBattleSettings.CreateDefault();
         public Task<RuntimeTaskStartResult> StartAsync(RuntimeTaskStartOptions options, CancellationToken cancellationToken = default)
         {
@@ -300,6 +302,8 @@ public sealed class RuntimeCoordinatorTests
         public void SetInfoOverlayEncounterPanelEnabled(bool isEnabled) { }
         public void SetInfoOverlayOpacityPercent(int opacityPercent) { }
         public void SetInfoOverlayMaterial(InfoOverlayMaterial material) { }
+        public void SetInfoOverlayLiquidGlassTintPercent(int tintPercent) { }
+        public void SetInfoOverlayLiquidGlassBlurPx(double blurPx) { }
         public void SetAutoBattleSettings(AutoBattleSettings settings) { }
     }
 
@@ -358,6 +362,7 @@ public sealed class RuntimeCoordinatorTests
         public void SetEncounterPanelVisible(bool isVisible) { }
         public void SetOpacity(int opacityPercent) { }
         public void SetMaterial(InfoOverlayMaterial material) { }
+        public void SetLiquidGlassAppearance(int tintPercent, double blurPx) { }
         public void UpdateTaskIndicators(bool isEncounterStatisticsEnabled, bool isAutoBattleEnabled) { }
         public void UpdateSnapshot(InfoOverlaySnapshot snapshot) { }
     }

@@ -39,6 +39,16 @@ public interface IRuntimeTaskService
         get;
     }
 
+    int InfoOverlayLiquidGlassTintPercent
+    {
+        get;
+    }
+
+    double InfoOverlayLiquidGlassBlurPx
+    {
+        get;
+    }
+
     AutoBattleSettings AutoBattleSettings
     {
         get;
@@ -63,6 +73,10 @@ public interface IRuntimeTaskService
     void SetInfoOverlayOpacityPercent(int opacityPercent);
 
     void SetInfoOverlayMaterial(InfoOverlayMaterial material);
+
+    void SetInfoOverlayLiquidGlassTintPercent(int tintPercent);
+
+    void SetInfoOverlayLiquidGlassBlurPx(double blurPx);
 
     void SetAutoBattleSettings(AutoBattleSettings settings);
 

@@ -737,57 +737,165 @@
                             SelectedItem="{x:Bind ViewModel.SelectedOverlayMaterial, Mode=TwoWay}" />
                     </Grid>
 
-                    <Border
-                        BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                        BorderThickness="0,1,0,0" />
+                    <StackPanel Visibility="{x:Bind ToVisibility(ViewModel.IsClassicObsidianSelected), Mode=OneWay}">
+                        <Border
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0" />
 
-                    <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="24" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <FontIcon
-                            Grid.Column="0"
-                            VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
-                            FontSize="18"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE81E;" />
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="背景浓度" TextWrapping="Wrap" />
-                            <TextBlock
-                                Margin="0,2,0,0"
-                                FontSize="12"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="调节黑曜石或液态玻璃背景的不透明度。"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                        <StackPanel
-                            Grid.Column="2"
-                            VerticalAlignment="Center"
-                            Orientation="Horizontal"
-                            Spacing="10">
-                            <TextBlock
-                                MinWidth="36"
+                        <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                Grid.Column="0"
                                 VerticalAlignment="Center"
-                                FontSize="12"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="18"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="{x:Bind FormatOverlayOpacityPercent(ViewModel.InfoOverlayOpacityPercent), Mode=OneWay}"
-                                TextAlignment="Right"
-                                Typography.NumeralAlignment="Tabular" />
-                            <Slider
-                                Width="148"
+                                Glyph="&#xE81E;" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="背景浓度" TextWrapping="Wrap" />
+                                <TextBlock
+                                    Margin="0,2,0,0"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="调节黑曜石背景的不透明度。"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="2"
                                 VerticalAlignment="Center"
-                                AutomationProperties.Name="信息遮罩窗口背景浓度"
-                                IsThumbToolTipEnabled="False"
-                                Maximum="98"
-                                Minimum="20"
-                                SnapsTo="StepValues"
-                                StepFrequency="2"
-                                Value="{x:Bind ViewModel.InfoOverlayOpacitySliderValue, Mode=TwoWay}" />
-                        </StackPanel>
-                    </Grid>
+                                Orientation="Horizontal"
+                                Spacing="10">
+                                <TextBlock
+                                    MinWidth="40"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind FormatOverlayOpacityPercent(ViewModel.InfoOverlayOpacityPercent), Mode=OneWay}"
+                                    TextAlignment="Right"
+                                    Typography.NumeralAlignment="Tabular" />
+                                <Slider
+                                    Width="148"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="信息遮罩窗口背景浓度"
+                                    IsThumbToolTipEnabled="False"
+                                    Maximum="98"
+                                    Minimum="20"
+                                    SnapsTo="StepValues"
+                                    StepFrequency="2"
+                                    Value="{x:Bind ViewModel.InfoOverlayOpacitySliderValue, Mode=TwoWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel Visibility="{x:Bind ToVisibility(ViewModel.IsLiquidGlassSelected), Mode=OneWay}">
+                        <Border
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0" />
+
+                        <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="18"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Glyph="&#xE81E;" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="着色浓度" TextWrapping="Wrap" />
+                                <TextBlock
+                                    Margin="0,2,0,0"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="调节玻璃底色的深浅，0% 为纯透明玻璃。"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="2"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="10">
+                                <TextBlock
+                                    MinWidth="40"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind FormatOverlayOpacityPercent(ViewModel.InfoOverlayLiquidGlassTintPercent), Mode=OneWay}"
+                                    TextAlignment="Right"
+                                    Typography.NumeralAlignment="Tabular" />
+                                <Slider
+                                    Width="148"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="液态玻璃着色浓度"
+                                    IsThumbToolTipEnabled="False"
+                                    Maximum="80"
+                                    Minimum="0"
+                                    SnapsTo="StepValues"
+                                    StepFrequency="2"
+                                    Value="{x:Bind ViewModel.InfoOverlayLiquidGlassTintSliderValue, Mode=TwoWay}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0" />
+
+                        <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="24" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="18"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Glyph="&#xE793;" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="柔焦程度" TextWrapping="Wrap" />
+                                <TextBlock
+                                    Margin="0,2,0,0"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="调节背后画面的模糊程度，0 px 为完全清晰。"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="2"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="10">
+                                <TextBlock
+                                    MinWidth="40"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind FormatLiquidGlassBlurPx(ViewModel.InfoOverlayLiquidGlassBlurPx), Mode=OneWay}"
+                                    TextAlignment="Right"
+                                    Typography.NumeralAlignment="Tabular" />
+                                <Slider
+                                    Width="148"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="液态玻璃柔焦程度"
+                                    IsThumbToolTipEnabled="False"
+                                    Maximum="6"
+                                    Minimum="0"
+                                    SnapsTo="StepValues"
+                                    StepFrequency="0.5"
+                                    Value="{x:Bind ViewModel.InfoOverlayLiquidGlassBlurSliderValue, Mode=TwoWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
 
                     <Border
                         BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
@@ -807,18 +915,18 @@
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             Glyph="&#xE777;" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="重置位置" TextWrapping="Wrap" />
+                            <TextBlock Text="重置参数" TextWrapping="Wrap" />
                             <TextBlock
                                 Margin="0,2,0,0"
                                 FontSize="12"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="恢复到游戏窗口右侧附着的默认位置。"
+                                Text="将位置、外观材质与显示参数恢复为默认设置。"
                                 TextWrapping="Wrap" />
                         </StackPanel>
                         <Button
                             Grid.Column="2"
                             VerticalAlignment="Center"
-                            Command="{x:Bind ViewModel.ResetInfoOverlayPositionCommand}">
+                            Command="{x:Bind ViewModel.ResetInfoOverlayParametersCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon
                                     FontFamily="{StaticResource SymbolThemeFontFamily}"

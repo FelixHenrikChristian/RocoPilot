@@ -60,6 +60,10 @@ public sealed partial class MainPage : Page
 
     private string FormatOverlayOpacityPercent(int opacityPercent) => $"{opacityPercent}%";
 
+    private string FormatLiquidGlassBlurPx(double blurPx) => $"{blurPx:0.#} px";
+
+    private Visibility ToVisibility(bool isVisible) => isVisible ? Visibility.Visible : Visibility.Collapsed;
+
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         ActualThemeChanged -= OnActualThemeChanged;

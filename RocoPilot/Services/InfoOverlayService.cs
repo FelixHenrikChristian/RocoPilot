@@ -105,6 +105,17 @@ public sealed class InfoOverlayService : IInfoOverlayService, IInfoOverlayNotifi
         });
     }
 
+    public void SetLiquidGlassAppearance(int tintPercent, double blurPx)
+    {
+        var clampedTint = InfoOverlayAppearance.ClampLiquidGlassTintPercent(tintPercent);
+        var clampedBlur = InfoOverlayAppearance.ClampLiquidGlassBlurPx(blurPx);
+        RunOnDispatcher(() =>
+        {
+            _overlayWindow?.SetLiquidGlassAppearance(clampedTint, clampedBlur);
+            _islandWindow?.SetLiquidGlassAppearance(clampedTint, clampedBlur);
+        });
+    }
+
     public void UpdateTaskIndicators(bool isEncounterStatisticsEnabled, bool isAutoBattleEnabled)
     {
         RunOnDispatcher(() =>
@@ -164,6 +175,9 @@ public sealed class InfoOverlayService : IInfoOverlayService, IInfoOverlayNotifi
             var records = _overlayWindow;
             records.Closed += (_, _) => { if (ReferenceEquals(_overlayWindow, records)) _overlayWindow = null; };
             records.SetOpacity(state.Options.InfoOverlayOpacityPercent);
+            records.SetLiquidGlassAppearance(
+                state.Options.InfoOverlayLiquidGlassTintPercent,
+                state.Options.InfoOverlayLiquidGlassBlurPx);
             records.SetMaterial(state.Options.InfoOverlayMaterial);
             records.SetEncounterPanelVisible(state.Options.InfoOverlayEncounterPanelEnabled);
             _islandWindow = new InfoOverlayWindow(
@@ -176,6 +190,9 @@ public sealed class InfoOverlayService : IInfoOverlayService, IInfoOverlayNotifi
             var island = _islandWindow;
             island.Closed += (_, _) => { if (ReferenceEquals(_islandWindow, island)) _islandWindow = null; };
             island.SetOpacity(state.Options.InfoOverlayOpacityPercent);
+            island.SetLiquidGlassAppearance(
+                state.Options.InfoOverlayLiquidGlassTintPercent,
+                state.Options.InfoOverlayLiquidGlassBlurPx);
             island.SetMaterial(state.Options.InfoOverlayMaterial);
             _overlayWindow.UpdateSnapshot(_lastSnapshot!);
             _islandWindow.UpdateUidNotice(_uidNotice);

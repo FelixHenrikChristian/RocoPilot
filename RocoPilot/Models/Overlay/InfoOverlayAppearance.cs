@@ -22,6 +22,12 @@ public static class InfoOverlayAppearance
     public const int DefaultOpacityPercent = 88;
     public const int MinOpacityPercent = 20;
     public const int MaxOpacityPercent = 98;
+    public const int DefaultLiquidGlassTintPercent = 12;
+    public const int MinLiquidGlassTintPercent = 0;
+    public const int MaxLiquidGlassTintPercent = 80;
+    public const double DefaultLiquidGlassBlurPx = 1.0;
+    public const double MinLiquidGlassBlurPx = 0.0;
+    public const double MaxLiquidGlassBlurPx = 6.0;
     public const InfoOverlayMaterial DefaultMaterial = InfoOverlayMaterial.LiquidGlass;
     public const bool DefaultLiquidGlassEnabled = true;
 
@@ -70,6 +76,20 @@ public static class InfoOverlayAppearance
 
     public static int ClampOpacityPercent(int value) =>
         Math.Clamp(value, MinOpacityPercent, MaxOpacityPercent);
+
+    public static int ClampLiquidGlassTintPercent(int value) =>
+        Math.Clamp(value, MinLiquidGlassTintPercent, MaxLiquidGlassTintPercent);
+
+    public static double ClampLiquidGlassBlurPx(double value)
+    {
+        if (double.IsNaN(value) || double.IsInfinity(value))
+        {
+            return DefaultLiquidGlassBlurPx;
+        }
+
+        var clamped = Math.Clamp(value, MinLiquidGlassBlurPx, MaxLiquidGlassBlurPx);
+        return Math.Round(clamped * 2.0, MidpointRounding.AwayFromZero) / 2.0;
+    }
 
     public static byte ScaleAlpha(double ratio, int opacityPercent)
     {

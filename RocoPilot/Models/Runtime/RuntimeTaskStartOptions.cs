@@ -50,6 +50,18 @@ public sealed class RuntimeTaskStartOptions
         internal set;
     } = Overlay.InfoOverlayAppearance.DefaultMaterial;
 
+    public int InfoOverlayLiquidGlassTintPercent
+    {
+        get;
+        internal set;
+    } = Overlay.InfoOverlayAppearance.DefaultLiquidGlassTintPercent;
+
+    public double InfoOverlayLiquidGlassBlurPx
+    {
+        get;
+        internal set;
+    } = Overlay.InfoOverlayAppearance.DefaultLiquidGlassBlurPx;
+
     public bool EncounterStatisticsEnabled
     {
         get;

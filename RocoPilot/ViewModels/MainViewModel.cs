@@ -91,13 +91,35 @@ public partial class MainViewModel : ObservableRecipient
     public partial int InfoOverlayOpacityPercent { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InfoOverlayLiquidGlassTintSliderValue))]
+    public partial int InfoOverlayLiquidGlassTintPercent { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InfoOverlayLiquidGlassBlurSliderValue))]
+    public partial double InfoOverlayLiquidGlassBlurPx { get; set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(OverlayMaterialDescription))]
+    [NotifyPropertyChangedFor(nameof(IsClassicObsidianSelected))]
+    [NotifyPropertyChangedFor(nameof(IsLiquidGlassSelected))]
     public partial OverlayMaterialOption? SelectedOverlayMaterial { get; set; }
 
     public double InfoOverlayOpacitySliderValue
     {
         get => InfoOverlayOpacityPercent;
-        set => InfoOverlayOpacityPercent = Models.Overlay.InfoOverlayAppearance.ClampOpacityPercent((int)Math.Round(value));
+        set => InfoOverlayOpacityPercent = InfoOverlayAppearance.ClampOpacityPercent((int)Math.Round(value));
+    }
+
+    public double InfoOverlayLiquidGlassTintSliderValue
+    {
+        get => InfoOverlayLiquidGlassTintPercent;
+        set => InfoOverlayLiquidGlassTintPercent = InfoOverlayAppearance.ClampLiquidGlassTintPercent((int)Math.Round(value));
+    }
+
+    public double InfoOverlayLiquidGlassBlurSliderValue
+    {
+        get => InfoOverlayLiquidGlassBlurPx;
+        set => InfoOverlayLiquidGlassBlurPx = InfoOverlayAppearance.ClampLiquidGlassBlurPx(value);
     }
 
     [ObservableProperty]
@@ -139,6 +161,10 @@ public partial class MainViewModel : ObservableRecipient
 
     public string OverlayMaterialDescription => SelectedOverlayMaterial?.Description ?? string.Empty;
 
+    public bool IsClassicObsidianSelected => SelectedOverlayMaterial?.Material == InfoOverlayMaterial.ClassicObsidian;
+
+    public bool IsLiquidGlassSelected => SelectedOverlayMaterial?.Material == InfoOverlayMaterial.LiquidGlass;
+
     public MainViewModel(
         IRuntimeTaskService runtimeTaskService,
         IIndependentTaskService independentTaskService,
@@ -169,6 +195,8 @@ public partial class MainViewModel : ObservableRecipient
         SelectedKeyboardInputMethod = FindKeyboardInputMethod(_runtimeTaskService.AutoBattleSettings.KeyboardInputMethod);
         IsInfoOverlayEncounterPanelEnabled = _runtimeTaskService.InfoOverlayEncounterPanelEnabled;
         InfoOverlayOpacityPercent = _runtimeTaskService.InfoOverlayOpacityPercent;
+        InfoOverlayLiquidGlassTintPercent = _runtimeTaskService.InfoOverlayLiquidGlassTintPercent;
+        InfoOverlayLiquidGlassBlurPx = _runtimeTaskService.InfoOverlayLiquidGlassBlurPx;
         SelectedOverlayMaterial = FindOverlayMaterial(_runtimeTaskService.InfoOverlayMaterial);
         IsRealtimeCaptureRunning = _runtimeTaskService.IsRunning;
         UnreadRedeemCodeCount = _redeemCodeService.UnreadActiveCount;
@@ -255,10 +283,16 @@ public partial class MainViewModel : ObservableRecipient
     private void ToggleInfoOverlayLock() => IsInfoOverlayLocked = !IsInfoOverlayLocked;
 
     [RelayCommand]
-    private void ResetInfoOverlayPosition()
+    private void ResetInfoOverlayParameters()
     {
+        IsInfoOverlayEncounterPanelEnabled = true;
+        IsInfoOverlayLocked = true;
+        SelectedOverlayMaterial = FindOverlayMaterial(InfoOverlayAppearance.DefaultMaterial);
+        InfoOverlayOpacityPercent = InfoOverlayAppearance.DefaultOpacityPercent;
+        InfoOverlayLiquidGlassTintPercent = InfoOverlayAppearance.DefaultLiquidGlassTintPercent;
+        InfoOverlayLiquidGlassBlurPx = InfoOverlayAppearance.DefaultLiquidGlassBlurPx;
         _infoOverlayService.ResetPosition();
-        ShowLaunchNotification(InfoBarSeverity.Informational, "位置已重置", "信息遮罩窗口将回到默认位置。");
+        ShowLaunchNotification(InfoBarSeverity.Informational, "参数已重置", "信息遮罩的位置与外观参数已恢复默认。");
     }
 
     partial void OnIsMaskOverlayEnabledChanged(bool value)
@@ -298,6 +332,22 @@ public partial class MainViewModel : ObservableRecipient
         if (!_isApplyingRuntimeTaskSettings)
         {
             _runtimeTaskService.SetInfoOverlayOpacityPercent(value);
+        }
+    }
+
+    partial void OnInfoOverlayLiquidGlassTintPercentChanged(int value)
+    {
+        if (!_isApplyingRuntimeTaskSettings)
+        {
+            _runtimeTaskService.SetInfoOverlayLiquidGlassTintPercent(value);
+        }
+    }
+
+    partial void OnInfoOverlayLiquidGlassBlurPxChanged(double value)
+    {
+        if (!_isApplyingRuntimeTaskSettings)
+        {
+            _runtimeTaskService.SetInfoOverlayLiquidGlassBlurPx(value);
         }
     }
 
@@ -379,6 +429,8 @@ public partial class MainViewModel : ObservableRecipient
             SelectedKeyboardInputMethod = FindKeyboardInputMethod(_runtimeTaskService.AutoBattleSettings.KeyboardInputMethod);
             IsInfoOverlayEncounterPanelEnabled = _runtimeTaskService.InfoOverlayEncounterPanelEnabled;
             InfoOverlayOpacityPercent = _runtimeTaskService.InfoOverlayOpacityPercent;
+            InfoOverlayLiquidGlassTintPercent = _runtimeTaskService.InfoOverlayLiquidGlassTintPercent;
+            InfoOverlayLiquidGlassBlurPx = _runtimeTaskService.InfoOverlayLiquidGlassBlurPx;
             SelectedOverlayMaterial = FindOverlayMaterial(_runtimeTaskService.InfoOverlayMaterial);
             if (_runtimeTaskService.CurrentState is { } state)
             {

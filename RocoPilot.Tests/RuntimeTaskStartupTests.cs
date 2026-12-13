@@ -107,6 +107,37 @@ public sealed class RuntimeTaskStartupTests
     }
 
     [TestMethod]
+    public async Task LiquidGlassTintAndBlurSurviveRestartIndependentlyFromObsidianOpacity()
+    {
+        var settings = new ControlledSettingsStore();
+        using (var first = new StartupFixture(settings: settings))
+        {
+            await first.Runtime.LoadSettingsAsync();
+            Assert.AreEqual(InfoOverlayAppearance.DefaultLiquidGlassTintPercent, first.Runtime.InfoOverlayLiquidGlassTintPercent);
+            Assert.AreEqual(InfoOverlayAppearance.DefaultLiquidGlassBlurPx, first.Runtime.InfoOverlayLiquidGlassBlurPx, 1e-6);
+            first.Runtime.SetInfoOverlayOpacityPercent(76);
+            first.Runtime.SetInfoOverlayLiquidGlassTintPercent(0);
+            first.Runtime.SetInfoOverlayLiquidGlassBlurPx(3.5);
+        }
+
+        using var restarted = new StartupFixture(settings: settings);
+        Assert.IsTrue((await restarted.Runtime.StartAsync(Options(enabled: false))).Success);
+        try
+        {
+            Assert.AreEqual(76, restarted.Runtime.InfoOverlayOpacityPercent);
+            Assert.AreEqual(0, restarted.Runtime.InfoOverlayLiquidGlassTintPercent);
+            Assert.AreEqual(3.5, restarted.Runtime.InfoOverlayLiquidGlassBlurPx, 1e-6);
+
+            restarted.Runtime.SetInfoOverlayLiquidGlassTintPercent(95);
+            restarted.Runtime.SetInfoOverlayLiquidGlassBlurPx(8.0);
+            Assert.AreEqual(InfoOverlayAppearance.MaxLiquidGlassTintPercent, restarted.Overlay.LiquidGlassTintPercent);
+            Assert.AreEqual(InfoOverlayAppearance.MaxLiquidGlassBlurPx, restarted.Overlay.LiquidGlassBlurPx!.Value, 1e-6);
+            Assert.AreEqual(76, restarted.Runtime.InfoOverlayOpacityPercent);
+        }
+        finally { await restarted.Runtime.StopAsync(); }
+    }
+
+    [TestMethod]
     public async Task ScreenshotHotkeySavesClientAreaWithoutStartingRealtimeTask()
     {
         using var fixture = new StartupFixture();
@@ -1082,6 +1113,13 @@ public sealed class RuntimeTaskStartupTests
         public void SetOpacity(int opacityPercent) => OverlayOpacityPercent = opacityPercent;
         public InfoOverlayMaterial? OverlayMaterial { get; private set; }
         public void SetMaterial(InfoOverlayMaterial material) => OverlayMaterial = material;
+        public int? LiquidGlassTintPercent { get; private set; }
+        public double? LiquidGlassBlurPx { get; private set; }
+        public void SetLiquidGlassAppearance(int tintPercent, double blurPx)
+        {
+            LiquidGlassTintPercent = tintPercent;
+            LiquidGlassBlurPx = blurPx;
+        }
         public void UpdateTaskIndicators(bool isEncounterStatisticsEnabled, bool isAutoBattleEnabled) { }
         public void UpdateSnapshot(InfoOverlaySnapshot snapshot) => Snapshot = snapshot;
         public void ShowOcrResult(string regionId, string text) { }

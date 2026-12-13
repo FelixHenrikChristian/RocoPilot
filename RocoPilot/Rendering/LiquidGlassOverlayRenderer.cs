@@ -64,7 +64,8 @@ internal sealed class LiquidGlassOverlayRenderer : IDisposable
         float targetHeightPx,
         float cornerRadiusPx,
         float rasterizationScale,
-        int opacityPercent,
+        int tintPercent,
+        double blurPx,
         LiquidGlassDynamicFrame? dynamicFrame = null)
     {
         if (_disposed || _shaderInitFailed || targetWidthPx < 2f || targetHeightPx < 2f)
@@ -85,15 +86,11 @@ internal sealed class LiquidGlassOverlayRenderer : IDisposable
 
         var scale = MathF.Max(0.5f, rasterizationScale);
         var pad = (float)GetRequiredPaddingPx(scale);
-        var normalizedOpacity = Math.Clamp(
-            (opacityPercent - InfoOverlayAppearance.MinOpacityPercent)
-                / (float)(InfoOverlayAppearance.MaxOpacityPercent - InfoOverlayAppearance.MinOpacityPercent),
-            0f,
-            1f);
         var minSidePx = MathF.Min(targetWidthPx, targetHeightPx);
         var bevelWidth = MathF.Min(0.30f * minSidePx, 36f * scale);
-        var blurAmount = (0.75f + normalizedOpacity * 3.25f) * scale;
-        var tintOpacity = 0.10f + normalizedOpacity * 0.58f;
+        var clampedTint = InfoOverlayAppearance.ClampLiquidGlassTintPercent(tintPercent) / 100f;
+        var clampedBlurDip = (float)InfoOverlayAppearance.ClampLiquidGlassBlurPx(blurPx);
+        var blurAmount = clampedBlurDip * scale;
         var dynamics = dynamicFrame ?? LiquidGlassDynamicFrame.Resting;
 
         // 在小尺寸 ROI 纹理的局部坐标系中对齐：
@@ -118,7 +115,20 @@ internal sealed class LiquidGlassOverlayRenderer : IDisposable
             targetHeightPx + pad * 2f);
 
         _alignEffect.TransformMatrix = Matrix3x2.CreateTranslation(-localOriginX, -localOriginY);
-        _blurEffect.BlurAmount = blurAmount;
+
+        // 0 px 时直接绕过 GaussianBlurEffect，保留官方无模糊清澈光学折射并省去一次模糊 pass。
+        if (blurAmount > 0.01f)
+        {
+            _blurEffect.BlurAmount = blurAmount;
+            if (!ReferenceEquals(glassEffect.Source1, _blurEffect))
+            {
+                glassEffect.Source1 = _blurEffect;
+            }
+        }
+        else if (!ReferenceEquals(glassEffect.Source1, _alignEffect))
+        {
+            glassEffect.Source1 = _alignEffect;
+        }
 
         glassEffect.MaxSamplerOffset = (int)MathF.Ceiling(pad);
         var props = glassEffect.Properties;
@@ -128,7 +138,7 @@ internal sealed class LiquidGlassOverlayRenderer : IDisposable
         props["bevelWidthPx"] = bevelWidth;
         props["refractStrengthPx"] = bevelWidth;
         props["dispersion"] = 0.12f;
-        props["tintOpacity"] = tintOpacity;
+        props["tintOpacity"] = clampedTint;
         props["bezelShine"] = 0.18f;
         props["rimWidthPx"] = 1.22f * scale;
         props["causticStrength"] = 0.08f;

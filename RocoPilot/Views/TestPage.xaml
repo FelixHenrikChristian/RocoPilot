@@ -35,6 +35,10 @@
                 x:Name="RegionEditorSelectorItem"
                 Icon="Edit"
                 Text="检测区域" />
+            <SelectorBarItem
+                x:Name="OverlayDemoSelectorItem"
+                Icon="View"
+                Text="信息遮罩" />
         </SelectorBar>
 
         <Frame

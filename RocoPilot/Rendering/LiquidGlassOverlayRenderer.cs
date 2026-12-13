@@ -64,7 +64,8 @@ internal sealed class LiquidGlassOverlayRenderer : IDisposable
         float targetHeightPx,
         float cornerRadiusPx,
         float rasterizationScale,
-        int opacityPercent)
+        int opacityPercent,
+        LiquidGlassDynamicFrame? dynamicFrame = null)
     {
         if (_disposed || _shaderInitFailed || targetWidthPx < 2f || targetHeightPx < 2f)
         {
@@ -93,6 +94,7 @@ internal sealed class LiquidGlassOverlayRenderer : IDisposable
         var bevelWidth = MathF.Min(0.30f * minSidePx, 36f * scale);
         var blurAmount = (0.75f + normalizedOpacity * 3.25f) * scale;
         var tintOpacity = 0.10f + normalizedOpacity * 0.58f;
+        var dynamics = dynamicFrame ?? LiquidGlassDynamicFrame.Resting;
 
         // 在小尺寸 ROI 纹理的局部坐标系中对齐：
         // 1. _sourceCropEffect 精确取 ROI 有效像素区域 [0, 0, CopiedWidth, CopiedHeight]；
@@ -130,7 +132,11 @@ internal sealed class LiquidGlassOverlayRenderer : IDisposable
         props["bezelShine"] = 0.18f;
         props["rimWidthPx"] = 1.22f * scale;
         props["causticStrength"] = 0.08f;
+        props["glowAmount"] = dynamics.GlowAmount;
+        props["glowRadiusPx"] = MathF.Max(1f, dynamics.GlowRadiusPx);
+        props["lightAxis"] = dynamics.LightAxis;
         props["tintRgb"] = DefaultTintRgb;
+        props["glowTintRgb"] = dynamics.GlowTintRgb;
 
         var previousUnits = drawingSession.Units;
         drawingSession.Units = CanvasUnits.Pixels;

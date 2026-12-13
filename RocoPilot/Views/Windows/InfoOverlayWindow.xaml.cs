@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 using Microsoft.Graphics.Canvas.UI.Xaml;
@@ -44,15 +45,19 @@ public sealed partial class InfoOverlayWindow : WindowEx
 
     private readonly CaptureTargetWindow _targetWindow;
     private readonly DispatcherQueueTimer _followTimer;
+    private readonly DispatcherQueueTimer _glassDynamicsTimer;
     private readonly IntPtr _hwnd;
     private readonly bool _isIsland;
     private readonly OverlayBackdropGpuStore? _gpuBackdropStore;
     private readonly LiquidGlassOverlayRenderer _liquidGlassRenderer = new();
+    private readonly LiquidGlassDynamicsController _glassDynamics = new();
 
     private IDisposable? _messageHook;
     private IOverlayBackdropConsumer? _gpuBackdropConsumer;
     private int _gpuInvalidationPending;
     private bool _isGpuBackdropActive;
+    private long _lastGlassDynamicsTimestamp;
+    private int? _lastCounterTotal;
     private RectInt32 _currentClientBounds;
     private RectInt32 _currentOverlayBounds;
     private WindowPoint _dragStartCursorPosition;
@@ -101,9 +106,13 @@ public sealed partial class InfoOverlayWindow : WindowEx
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         ApplyLockState(show: false);
 
-        _followTimer = DispatcherQueue.GetForCurrentThread().CreateTimer();
+        var dispatcherQueue = DispatcherQueue.GetForCurrentThread();
+        _followTimer = dispatcherQueue.CreateTimer();
         _followTimer.Interval = FollowInterval;
         _followTimer.Tick += FollowTimer_Tick;
+        _glassDynamicsTimer = dispatcherQueue.CreateTimer();
+        _glassDynamicsTimer.Interval = TimeSpan.FromMilliseconds(16);
+        _glassDynamicsTimer.Tick += GlassDynamicsTimer_Tick;
         if (isIsland) InitializeIsland();
 
         Closed += InfoOverlayWindow_Closed;
@@ -257,6 +266,88 @@ public sealed partial class InfoOverlayWindow : WindowEx
             if (_isIsland) RefreshIslandPresentation();
             UpdateOverlayState();
         }
+
+        UpdateCursorLightTarget(startTimerIfMoving: true);
+    }
+
+    private void GlassDynamicsTimer_Tick(DispatcherQueueTimer sender, object args)
+    {
+        if (_isClosed || !_isOverlayVisible || !_isGpuBackdropActive)
+        {
+            _glassDynamicsTimer.Stop();
+            return;
+        }
+
+        UpdateCursorLightTarget(startTimerIfMoving: false);
+        StepGlassDynamics();
+        LiquidGlassCanvas.Invalidate();
+        if (!_glassDynamics.IsAnimating)
+        {
+            _glassDynamicsTimer.Stop();
+        }
+    }
+
+    private void TriggerGlassPulse(LiquidGlassPulseKind kind, Color? tintColor = null)
+    {
+        if (_isClosed || !_isOverlayVisible || !_isGpuBackdropActive)
+        {
+            return;
+        }
+
+        _glassDynamics.TriggerPulse(kind, tintColor, UiMotionHelper.IsMotionEnabled());
+        if (_glassDynamics.IsAnimating)
+        {
+            StartGlassDynamicsTimer();
+            LiquidGlassCanvas.Invalidate();
+        }
+    }
+
+    private void UpdateCursorLightTarget(bool startTimerIfMoving)
+    {
+        if (_isClosed
+            || !_isOverlayVisible
+            || !_isGpuBackdropActive
+            || _currentOverlayBounds.Width <= 0
+            || _currentOverlayBounds.Height <= 0
+            || !GetCursorPos(out var cursor))
+        {
+            return;
+        }
+
+        var centerX = _currentOverlayBounds.X + _currentOverlayBounds.Width * 0.5f;
+        var centerY = _currentOverlayBounds.Y + _currentOverlayBounds.Height * 0.5f;
+        var needsMove = _glassDynamics.UpdateCursorTarget(
+            centerX,
+            centerY,
+            cursor.X,
+            cursor.Y,
+            UiMotionHelper.IsMotionEnabled());
+        if (needsMove && startTimerIfMoving)
+        {
+            StartGlassDynamicsTimer();
+        }
+    }
+
+    private void StartGlassDynamicsTimer()
+    {
+        if (!_glassDynamicsTimer.IsRunning)
+        {
+            _lastGlassDynamicsTimestamp = Stopwatch.GetTimestamp();
+            _glassDynamicsTimer.Start();
+        }
+    }
+
+    private void StepGlassDynamics()
+    {
+        var now = Stopwatch.GetTimestamp();
+        var dt = _lastGlassDynamicsTimestamp == 0
+            ? 1.0 / 60.0
+            : Stopwatch.GetElapsedTime(_lastGlassDynamicsTimestamp, now).TotalSeconds;
+        _lastGlassDynamicsTimestamp = now;
+        if (dt > 0)
+        {
+            _glassDynamics.Step(dt);
+        }
     }
 
     private bool UpdateOverlayState(bool forceMove = false)
@@ -376,6 +467,8 @@ public sealed partial class InfoOverlayWindow : WindowEx
 
         TransparentOverlayWindowHelper.HideWindow(_hwnd);
         _isOverlayVisible = false;
+        _glassDynamicsTimer.Stop();
+        _glassDynamics.Reset();
         SyncGpuBackdropSubscription();
     }
 
@@ -552,6 +645,10 @@ public sealed partial class InfoOverlayWindow : WindowEx
             var sourceOriginY = _currentOverlayBounds.Y + insetPx - captureOriginY;
             var cornerRadiusPx = (float)((_isIsland ? _islandCornerRadius : 20d) * scale);
 
+            UpdateCursorLightTarget(startTimerIfMoving: false);
+            StepGlassDynamics();
+            var dynamicFrame = _glassDynamics.GetFrameState(widthPx, heightPx);
+
             _ = consumer.TryRenderWithLatestFrame(backdropSnapshot =>
             {
                 _liquidGlassRenderer.Draw(
@@ -563,7 +660,8 @@ public sealed partial class InfoOverlayWindow : WindowEx
                     heightPx,
                     cornerRadiusPx,
                     scale,
-                    _opacityPercent);
+                    _opacityPercent,
+                    dynamicFrame);
             });
         }
         catch
@@ -681,6 +779,9 @@ public sealed partial class InfoOverlayWindow : WindowEx
     private void RenderCounters(IReadOnlyList<InfoOverlayCounter> counters, bool force = false)
     {
         if (!force && _renderedCounters is not null && _renderedCounters.SequenceEqual(counters)) return;
+        var nextTotal = counters.Sum(counter => counter.PollutionCount);
+        var counterIncreased = !force && _lastCounterTotal.HasValue && nextTotal > _lastCounterTotal.Value;
+        _lastCounterTotal = nextTotal;
         _renderedCounters = counters.ToArray();
         CounterList.Children.Clear();
         if (counters.Count == 0)
@@ -696,6 +797,11 @@ public sealed partial class InfoOverlayWindow : WindowEx
         for (var index = 0; index < counters.Count; index++)
         {
             CounterList.Children.Add(CreateCounterRow(counters[index], index + 1));
+        }
+
+        if (counterIncreased)
+        {
+            TriggerGlassPulse(LiquidGlassPulseKind.Subtle, _accentPrimaryColor);
         }
     }
 
@@ -868,7 +974,9 @@ public sealed partial class InfoOverlayWindow : WindowEx
         }
 
         _followTimer.Stop();
+        _glassDynamicsTimer.Stop();
         _islandAnimationTimer?.Stop();
+        _glassDynamics.Reset();
         _messageHook?.Dispose();
         SyncGpuBackdropSubscription();
         LiquidGlassCanvas.Draw -= LiquidGlassCanvas_Draw;

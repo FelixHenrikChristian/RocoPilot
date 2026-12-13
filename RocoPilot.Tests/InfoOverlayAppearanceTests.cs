@@ -1,3 +1,4 @@
+using System.Numerics;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Effects;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -28,11 +29,15 @@ public sealed class InfoOverlayAppearanceTests
         Assert.IsTrue(effect.Properties.ContainsKey("bezelShine"));
         Assert.IsTrue(effect.Properties.ContainsKey("rimWidthPx"));
         Assert.IsTrue(effect.Properties.ContainsKey("causticStrength"));
+        Assert.IsTrue(effect.Properties.ContainsKey("glowAmount"));
+        Assert.IsTrue(effect.Properties.ContainsKey("glowRadiusPx"));
+        Assert.IsTrue(effect.Properties.ContainsKey("lightAxis"));
         Assert.IsTrue(effect.Properties.ContainsKey("tintRgb"));
+        Assert.IsTrue(effect.Properties.ContainsKey("glowTintRgb"));
     }
 
     [TestMethod]
-    public void LiquidGlassRendererDrawsAntialiasedRefractedCapsuleFromRoiSnapshotOffscreen()
+    public void LiquidGlassRendererDrawsAntialiasedRefractedCapsuleAndRespondsToGlowPulse()
     {
         using var device = new CanvasDevice();
         // 模拟局部 ROI 纹理（尺寸按 64px 分桶，实际有效像素为 360x136，起点在捕获画面 (20, 40)）。
@@ -51,30 +56,132 @@ public sealed class InfoOverlayAppearanceTests
             CopiedWidth: 360,
             CopiedHeight: 136);
 
-        using var output = new CanvasRenderTarget(device, 274, 40, 96f);
-        using var renderer = new LiquidGlassOverlayRenderer();
-        bool drawn;
-        using (var ds = output.CreateDrawingSession())
+        byte[] RenderWithDynamics(LiquidGlassDynamicFrame dynamicFrame)
         {
-            ds.Clear(Color.FromArgb(0, 0, 0, 0));
-            drawn = renderer.Draw(
-                ds,
-                snapshot,
-                sourceOriginX: 60,
-                sourceOriginY: 80,
-                targetWidthPx: 274,
-                targetHeightPx: 40,
-                cornerRadiusPx: 19,
-                rasterizationScale: 1f,
-                opacityPercent: 56);
+            using var output = new CanvasRenderTarget(device, 274, 40, 96f);
+            using var renderer = new LiquidGlassOverlayRenderer();
+            bool drawn;
+            using (var ds = output.CreateDrawingSession())
+            {
+                ds.Clear(Color.FromArgb(0, 0, 0, 0));
+                drawn = renderer.Draw(
+                    ds,
+                    snapshot,
+                    sourceOriginX: 60,
+                    sourceOriginY: 80,
+                    targetWidthPx: 274,
+                    targetHeightPx: 40,
+                    cornerRadiusPx: 19,
+                    rasterizationScale: 1f,
+                    opacityPercent: 56,
+                    dynamicFrame: dynamicFrame);
+            }
+
+            Assert.IsTrue(drawn, "GPU liquid glass renderer should succeed offscreen.");
+            return output.GetPixelBytes();
         }
 
-        Assert.IsTrue(drawn, "GPU liquid glass renderer should succeed offscreen.");
-        var pixels = output.GetPixelBytes();
-        Assert.AreEqual(0, pixels[3], "Top-left corner outside rounded pill must be transparent.");
+        var restingPixels = RenderWithDynamics(LiquidGlassDynamicFrame.Resting);
+        Assert.AreEqual(0, restingPixels[3], "Top-left corner outside rounded pill must be transparent.");
         var centerOffset = (20 * 274 + 137) * 4;
-        Assert.IsTrue(pixels[centerOffset + 3] >= 250, $"Center pixel alpha should be opaque, got {pixels[centerOffset + 3]}.");
-        Assert.IsTrue(pixels[centerOffset] + pixels[centerOffset + 1] + pixels[centerOffset + 2] > 40, "Center pixel should transmit backdrop color.");
+        Assert.IsTrue(restingPixels[centerOffset + 3] >= 250, $"Center pixel alpha should be opaque, got {restingPixels[centerOffset + 3]}.");
+        var restingLuma = restingPixels[centerOffset] + restingPixels[centerOffset + 1] + restingPixels[centerOffset + 2];
+        Assert.IsTrue(restingLuma > 40, "Center pixel should transmit backdrop color.");
+
+        var pulsedPixels = RenderWithDynamics(new LiquidGlassDynamicFrame(
+            LightAxis: Vector2.Normalize(new Vector2(0.2f, 1.0f)),
+            GlowAmount: 1.4f,
+            GlowRadiusPx: 220f,
+            GlowTintRgb: new Vector3(1.0f, 0.85f, 0.45f)));
+        var pulsedLuma = pulsedPixels[centerOffset] + pulsedPixels[centerOffset + 1] + pulsedPixels[centerOffset + 2];
+        Assert.IsTrue(pulsedLuma > restingLuma + 15, $"Internal glow pulse should brighten center pixel ({restingLuma} -> {pulsedLuma}).");
+    }
+
+    [TestMethod]
+    public void IslandPhysicsMotionExpandsReversesSmoothlyAndExecutesCollapseWaistRebound()
+    {
+        var motion = new InfoOverlayIslandMotionController();
+        _ = motion.SetTarget(isExpanded: true, hasPendingShinyBadge: false, contentChangedWhileExpanded: false, motionEnabled: true);
+        Assert.IsTrue(motion.IsAnimating);
+
+        double maxWidth = 0;
+        var expandedFrame = motion.CurrentFrame;
+        for (var i = 0; i < 120 && motion.IsAnimating; i++)
+        {
+            expandedFrame = motion.Step(1.0 / 60.0);
+            maxWidth = Math.Max(maxWidth, expandedFrame.Width);
+        }
+
+        Assert.IsFalse(motion.IsAnimating, "Expand spring should settle cleanly.");
+        Assert.IsTrue(maxWidth >= InfoOverlayAppearance.ExpandedIslandWidth, "Expand should reach or gently overshoot target width.");
+        Assert.AreEqual(InfoOverlayAppearance.ExpandedIslandWidth, expandedFrame.Width, 0.25);
+        Assert.AreEqual(InfoOverlayAppearance.ExpandedIslandHeight, expandedFrame.Height, 0.25);
+        Assert.AreEqual(1.0, expandedFrame.DetailOpacity, 0.02);
+
+        // 收起时应出现短暂束腰回弹（宽度一度低于紧凑宽度），最终稳稳收敛回紧凑尺寸。
+        _ = motion.SetTarget(isExpanded: false, hasPendingShinyBadge: false, contentChangedWhileExpanded: false, motionEnabled: true);
+        Assert.IsTrue(motion.IsAnimating);
+        var minCollapseWidth = double.MaxValue;
+        var collapsedFrame = motion.CurrentFrame;
+        for (var i = 0; i < 150 && motion.IsAnimating; i++)
+        {
+            collapsedFrame = motion.Step(1.0 / 60.0);
+            minCollapseWidth = Math.Min(minCollapseWidth, collapsedFrame.Width);
+        }
+
+        Assert.IsFalse(motion.IsAnimating, "Collapse spring should settle cleanly.");
+        Assert.IsTrue(
+            minCollapseWidth < InfoOverlayAppearance.CollapsedIslandWidth - 2.0,
+            $"Collapse should include waist pinch below compact width, min={minCollapseWidth:F2}.");
+        Assert.AreEqual(InfoOverlayAppearance.CollapsedIslandWidth, collapsedFrame.Width, 0.25);
+        Assert.AreEqual(InfoOverlayAppearance.CollapsedIslandHeight, collapsedFrame.Height, 0.25);
+        Assert.IsFalse(collapsedFrame.ShowDetails);
+
+        // 减弱动态效果模式下必须直接到位且不启动动画。
+        var snapped = motion.SetTarget(isExpanded: true, hasPendingShinyBadge: false, contentChangedWhileExpanded: false, motionEnabled: false);
+        Assert.IsFalse(motion.IsAnimating);
+        Assert.AreEqual(InfoOverlayAppearance.ExpandedIslandWidth, snapped.Width, 1e-6);
+        Assert.AreEqual(InfoOverlayAppearance.ExpandedIslandHeight, snapped.Height, 1e-6);
+    }
+
+    [TestMethod]
+    public void LiquidGlassDynamicsPulseDecaysToRestAndCursorLightGlidesSmoothly()
+    {
+        var dynamics = new LiquidGlassDynamicsController();
+        dynamics.TriggerPulse(LiquidGlassPulseKind.Alert, Color.FromArgb(255, 251, 191, 36), motionEnabled: true);
+        Assert.IsTrue(dynamics.IsAnimating);
+
+        float peakGlow = 0f;
+        for (var i = 0; i < 180 && dynamics.IsAnimating; i++)
+        {
+            dynamics.Step(1.0 / 60.0);
+            peakGlow = MathF.Max(peakGlow, dynamics.GetFrameState(358f, 120f).GlowAmount);
+        }
+
+        Assert.IsTrue(peakGlow > 0.8f, $"Alert pulse should produce noticeable peak glow, got {peakGlow}.");
+        Assert.IsFalse(dynamics.IsAnimating, "Glow pulse should settle cleanly with zero idle animation.");
+        Assert.AreEqual(0f, dynamics.GetFrameState(358f, 120f).GlowAmount, 1e-4f);
+
+        // 光标靠近正下方时，受光轴应向竖直方向柔和偏转且保持单位长度；光标远离后回正到默认 45°。
+        Assert.IsTrue(dynamics.UpdateCursorTarget(500f, 100f, 500f, 240f, motionEnabled: true));
+        for (var i = 0; i < 90 && dynamics.IsAnimating; i++)
+        {
+            dynamics.Step(1.0 / 60.0);
+        }
+
+        var tilted = dynamics.CurrentLightAxis;
+        Assert.AreEqual(1.0f, tilted.Length(), 1e-3f);
+        Assert.IsTrue(tilted.Y > LiquidGlassDynamicsController.RestLightAxis.Y + 0.05f, $"Expected light axis to lean vertically, got {tilted}.");
+
+        Assert.IsTrue(dynamics.UpdateCursorTarget(500f, 100f, 1800f, 900f, motionEnabled: true));
+        for (var i = 0; i < 90 && dynamics.IsAnimating; i++)
+        {
+            dynamics.Step(1.0 / 60.0);
+        }
+
+        Assert.IsTrue(
+            Vector2.Distance(dynamics.CurrentLightAxis, LiquidGlassDynamicsController.RestLightAxis) < 0.01f,
+            "Light axis should return smoothly to resting diagonal when cursor moves away.");
     }
 
     [TestMethod]

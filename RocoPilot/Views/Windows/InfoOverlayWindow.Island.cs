@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -5,6 +7,7 @@ using Microsoft.UI.Xaml.Media;
 
 using RocoPilot.Helpers;
 using RocoPilot.Models.Overlay;
+using RocoPilot.Rendering;
 
 using Windows.UI;
 
@@ -12,19 +15,16 @@ namespace RocoPilot.Views.Windows;
 
 public sealed partial class InfoOverlayWindow
 {
+    private readonly InfoOverlayIslandMotionController _islandMotion = new();
+
     private DispatcherQueueTimer? _islandAnimationTimer;
     private InfoOverlaySnapshot _islandSnapshot = InfoOverlaySnapshot.CreateInitial(DateTimeOffset.Now);
     private InfoOverlayNotice? _uidNotice;
     private InfoOverlayIslandPresentation? _islandPresentation;
-    private const double IslandExpandAnimationMs = 420;
-    private const double IslandCollapseAnimationMs = 300;
     private double _islandWidth = InfoOverlayAppearance.CollapsedIslandWidth;
     private double _islandHeight = InfoOverlayAppearance.CollapsedIslandHeight;
     private double _islandCornerRadius = InfoOverlayAppearance.CollapsedCornerRadius;
-    private double _animationFromWidth, _animationFromHeight, _animationFromCornerRadius = InfoOverlayAppearance.CollapsedCornerRadius;
-    private double _animationToWidth = InfoOverlayAppearance.CollapsedIslandWidth, _animationToHeight = InfoOverlayAppearance.CollapsedIslandHeight, _animationToCornerRadius = InfoOverlayAppearance.CollapsedCornerRadius;
-    private DateTimeOffset _islandAnimationStartedAt;
-    private bool _islandExpanding;
+    private long _lastIslandAnimationTimestamp;
     private bool _hasPendingShinyBadge;
     private bool _islandStatusBreathing = true;
     private InfoOverlayPendingShinyCapture? _pendingShinyReminder;
@@ -36,14 +36,19 @@ public sealed partial class InfoOverlayWindow
         _islandAnimationTimer.Interval = TimeSpan.FromMilliseconds(16);
         _islandAnimationTimer.Tick += (_, _) =>
         {
-            var duration = _islandExpanding ? IslandExpandAnimationMs : IslandCollapseAnimationMs;
-            var t = Math.Clamp((DateTimeOffset.UtcNow - _islandAnimationStartedAt).TotalMilliseconds / duration, 0, 1);
-            ApplyIslandAnimationFrame(t);
-            if (t >= 1)
+            var now = Stopwatch.GetTimestamp();
+            var dt = _lastIslandAnimationTimestamp == 0
+                ? 1.0 / 60.0
+                : Stopwatch.GetElapsedTime(_lastIslandAnimationTimestamp, now).TotalSeconds;
+            _lastIslandAnimationTimestamp = now;
+
+            var frame = _islandMotion.Step(dt);
+            ApplyIslandMotionFrame(frame);
+            if (!_islandMotion.IsAnimating)
             {
                 _islandAnimationTimer.Stop();
-                if (!_islandExpanding) IslandDetails.Visibility = Visibility.Collapsed;
             }
+
             if (!_isDragging) UpdateOverlayState(forceMove: true);
         };
     }
@@ -56,36 +61,17 @@ public sealed partial class InfoOverlayWindow
         InvalidateLiquidGlassCanvas();
     }
 
-    private void ApplyIslandAnimationFrame(double normalizedTime)
+    private void ApplyIslandMotionFrame(IslandMotionFrame frame)
     {
-        var (width, height, radius) = InfoOverlayAppearance.EvaluateIslandFrame(
-            _animationFromWidth, _animationToWidth,
-            _animationFromHeight, _animationToHeight,
-            _animationFromCornerRadius, _animationToCornerRadius,
-            normalizedTime, _islandExpanding);
-        _islandWidth = width;
-        _islandHeight = height;
-        ApplyIslandCornerRadius(radius);
+        _islandWidth = frame.Width;
+        _islandHeight = frame.Height;
+        ApplyIslandCornerRadius(frame.InnerCornerRadius);
 
-        if (_islandExpanding)
-        {
-            var detailT = Math.Clamp((normalizedTime - 0.20) / 0.55, 0, 1);
-            var detailEase = 1 - Math.Pow(1 - detailT, 3);
-            IslandDetails.Opacity = detailEase;
-            var scale = 0.96 + 0.04 * detailEase;
-            IslandDetailsScale.ScaleX = scale;
-            IslandDetailsScale.ScaleY = scale;
-            IslandDetailsTranslate.Y = 6 * (1 - detailEase);
-        }
-        else
-        {
-            var collapseT = Math.Clamp(normalizedTime / 0.42, 0, 1);
-            IslandDetails.Opacity = 1 - collapseT;
-            var scale = 1 - 0.04 * collapseT;
-            IslandDetailsScale.ScaleX = scale;
-            IslandDetailsScale.ScaleY = scale;
-            IslandDetailsTranslate.Y = -3 * collapseT;
-        }
+        IslandDetails.Visibility = frame.ShowDetails ? Visibility.Visible : Visibility.Collapsed;
+        IslandDetails.Opacity = frame.DetailOpacity;
+        IslandDetailsScale.ScaleX = frame.DetailScale;
+        IslandDetailsScale.ScaleY = frame.DetailScale;
+        IslandDetailsTranslate.Y = frame.DetailTranslateY;
     }
 
     private void UpdateIslandSnapshot(InfoOverlaySnapshot snapshot)
@@ -113,6 +99,8 @@ public sealed partial class InfoOverlayWindow
         var pending = _islandSnapshot.PendingShinyCapture;
         var hasPendingBadge = pending is not null && !_islandSnapshot.IsShinyProtectionActive;
         var badgeChanged = hasPendingBadge != _hasPendingShinyBadge;
+        var pendingCountIncreased = pending is not null
+            && (_pendingShinyReminder is null || pending.TotalCount > _pendingShinyReminder.TotalCount);
         _hasPendingShinyBadge = hasPendingBadge;
         if (badgeChanged) IslandPendingShinyBadge.Visibility = hasPendingBadge ? Visibility.Visible : Visibility.Collapsed;
         if (pending != _pendingShinyReminder)
@@ -122,9 +110,22 @@ public sealed partial class InfoOverlayWindow
             ToolTipService.SetToolTip(IslandPendingShinyBadge, pending is null ? null
                 : $"异色待确认：{Math.Max(1, pending.TotalCount)} 条\n最新发现：{pending.CreatureName}\n请前往统计页面确认，可继续其他战斗");
         }
+
         var presentation = InfoOverlayIslandPresentation.Resolve(_islandSnapshot, _uidNotice, DateTimeOffset.Now);
-        if (presentation == _islandPresentation && !badgeChanged) return;
+        var presentationChanged = presentation != _islandPresentation;
+        if (!presentationChanged && !badgeChanged)
+        {
+            if (pendingCountIncreased)
+            {
+                TriggerGlassPulse(LiquidGlassPulseKind.Alert, Color.FromArgb(255, 251, 191, 36));
+            }
+
+            return;
+        }
+
         var wasExpanded = _islandPresentation is not null;
+        var isExpanded = presentation is not null;
+        var contentChangedWhileExpanded = wasExpanded && isExpanded && presentationChanged;
         _islandPresentation = presentation;
         var warning = presentation?.IsWarning == true;
         var error = presentation?.IsError == true;
@@ -143,36 +144,44 @@ public sealed partial class InfoOverlayWindow
             ToolTipService.SetToolTip(IslandDetails, string.Join("\n", new[] { presentation.Category, presentation.Title, presentation.Description }
                 .Where(text => !string.IsNullOrWhiteSpace(text))));
             RefreshIslandAvatar();
-            IslandDetails.Visibility = Visibility.Visible;
         }
         else ToolTipService.SetToolTip(IslandDetails, null);
-        // 待确认标记只增加收起时的宽度，不撑高窗口或挤占操作详情。
-        if (wasExpanded == (presentation is not null) && (wasExpanded || !badgeChanged)) return;
-        _islandExpanding = presentation is not null;
-        _animationFromWidth = _islandWidth;
-        _animationFromHeight = _islandHeight;
-        _animationFromCornerRadius = _islandCornerRadius;
-        _animationToWidth = _islandExpanding
-            ? InfoOverlayAppearance.ExpandedIslandWidth
-            : InfoOverlayAppearance.CollapsedIslandWidth + (hasPendingBadge ? InfoOverlayAppearance.PendingShinyBadgeWidthDelta : 0);
-        _animationToHeight = _islandExpanding
-            ? InfoOverlayAppearance.ExpandedIslandHeight
-            : InfoOverlayAppearance.CollapsedIslandHeight;
-        _animationToCornerRadius = _islandExpanding
-            ? InfoOverlayAppearance.ExpandedCornerRadius
-            : InfoOverlayAppearance.CollapsedCornerRadius;
 
-        if (!UiMotionHelper.IsMotionEnabled())
+        // 触发事件内透微光：展开、内容切换、异色保护或新增待确认异色时，玻璃内部柔和亮起后散开。
+        if (isExpanded && (!wasExpanded || contentChangedWhileExpanded))
         {
-            _islandAnimationTimer?.Stop();
-            ApplyIslandAnimationFrame(1);
-            if (!_islandExpanding) IslandDetails.Visibility = Visibility.Collapsed;
-            if (!_isDragging) UpdateOverlayState(forceMove: true);
-            return;
+            var pulseKind = (warning || error)
+                ? LiquidGlassPulseKind.Alert
+                : (wasExpanded ? LiquidGlassPulseKind.Subtle : LiquidGlassPulseKind.Standard);
+            Color? pulseTint = (warning || error) ? tint : null;
+            TriggerGlassPulse(pulseKind, pulseTint);
+        }
+        else if (pendingCountIncreased)
+        {
+            TriggerGlassPulse(LiquidGlassPulseKind.Alert, Color.FromArgb(255, 251, 191, 36));
         }
 
-        _islandAnimationStartedAt = DateTimeOffset.UtcNow;
-        _islandAnimationTimer?.Start();
+        // 物理双轴弹簧更新目标：展开/收起、待确认徽章进出，或展开态内容切换时均保留当前速度平滑衔接。
+        var shouldAnimateShape = wasExpanded != isExpanded || (!isExpanded && badgeChanged) || contentChangedWhileExpanded;
+        if (!shouldAnimateShape) return;
+
+        var frame = _islandMotion.SetTarget(
+            isExpanded,
+            hasPendingBadge,
+            contentChangedWhileExpanded,
+            UiMotionHelper.IsMotionEnabled());
+        ApplyIslandMotionFrame(frame);
+
+        if (_islandMotion.IsAnimating)
+        {
+            _lastIslandAnimationTimestamp = Stopwatch.GetTimestamp();
+            _islandAnimationTimer?.Start();
+        }
+        else
+        {
+            _islandAnimationTimer?.Stop();
+            if (!_isDragging) UpdateOverlayState(forceMove: true);
+        }
     }
 
     private void UpdateIslandStatusDot(Color tint, bool isBreathing)

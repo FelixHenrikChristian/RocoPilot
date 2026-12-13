@@ -14,7 +14,7 @@ internal static class LiquidGlassShaderBytecode
 
     /// <summary>
     /// 基于圆角矩形 SDF 与 Glisse / nuxt-vue-liquid-glass 默认光学模型实现真实边缘弯曲折射、
-    /// 柔和 RGB 棱镜色散、纯黑玻璃着色、内壁光学阴影、暖色底部焦散与 iOS 亚像素对角受光细边。
+    /// 柔和 RGB 棱镜色散、纯黑玻璃着色、内壁光学阴影、事件内透光脉冲、暖色底部焦散与随光标流转的 iOS 亚像素细高光边缘。
     /// </summary>
     private const string HlslSource = """
         Texture2D InputTexture : register(t0);
@@ -32,7 +32,11 @@ internal static class LiquidGlassShaderBytecode
             float bezelShine;
             float rimWidthPx;
             float causticStrength;
+            float glowAmount;
+            float glowRadiusPx;
+            float2 lightAxis;
             float3 tintRgb;
+            float3 glowTintRgb;
         };
 
         float RoundedRectSdf(float2 p, float2 halfSize, float radius)
@@ -101,13 +105,26 @@ internal static class LiquidGlassShaderBytecode
             float down = clamp(dir.y, 0.0, 1.0);
             glass *= 1.0 - innerBand * (up * 0.11 + left * 0.07 + down * 0.04);
 
-            // 7. 底部暖色焦散折光
+            // 7. 事件触发的内透微光脉冲（参考 engine.ts GLOW：按亮度幂次 L^(1/(1+g)) 从玻璃内部柔和照亮）
+            if (glowAmount > 0.001)
+            {
+                float2 gd = local / max(glowRadiusPx, 1.0);
+                float glowHere = glowAmount * exp(-dot(gd, gd));
+                float glassL = max(dot(glass, float3(0.2126, 0.7152, 0.0722)), 1e-4);
+                float liftedL = pow(glassL, 1.0 / (1.0 + glowHere));
+                glass *= liftedL / glassL;
+                glass = lerp(glass, saturate(glass + glowTintRgb * 0.24), clamp(glowHere * 0.14, 0.0, 0.22));
+            }
+
+            // 8. 底部暖色焦散折光
             float edgeFactor = 1.0 - x;
             float bottomCaustic = smoothstep(0.55, 0.96, edgeFactor) * down * causticStrength;
             glass += float3(1.0, 0.92, 0.86) * bottomCaustic;
 
-            // 8. iOS / Glisse 亚像素对角受光边缘（左上与右下自然亮起，拐角淡出）
-            float toLight = abs(dir.x + dir.y);
+            // 9. iOS / Glisse 亚像素对角受光边缘（默认 45° 对角受光，光标靠近时沿 lightAxis 轻柔偏转）
+            float axisLen = length(lightAxis);
+            float2 normAxis = axisLen > 1e-4 ? (lightAxis / axisLen) : float2(0.70710678, 0.70710678);
+            float toLight = abs(dot(dir, normAxis)) * 1.41421356;
             float rimReach = max(0.8, rimWidthPx) * sqrt(max(1.0, toLight));
             float along = max(-dist, 0.0) / rimReach;
             if (along < 1.0)

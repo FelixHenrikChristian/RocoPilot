@@ -46,13 +46,29 @@ description: 按游戏账号和赛季自动累计奇遇次数、触发异色保�
 
 :::
 
+:::: tabs#overlay-material
+
+@tab 液态玻璃
+
 ::: flex center center gap="20" wrap
 
-![灵动岛异色保护提示：识别到异色后自动暂停本场操作](/screenshots/app/overlay-island-shiny-protection.png)
+![液态玻璃灵动岛异色保护提示：识别到异色后自动暂停本场操作](/screenshots/app/overlay-island-shiny-protection-glass.png)
 
-![灵动岛待确认异色徽章：核对入账前常驻显示异色数量提醒](/screenshots/app/overlay-island-shiny-badge.png)
+![液态玻璃灵动岛待确认异色徽章：核对入账前常驻显示异色数量提醒](/screenshots/app/overlay-island-shiny-badge-glass.png)
 
 :::
+
+@tab 经典黑曜石
+
+::: flex center center gap="20" wrap
+
+![经典黑曜石灵动岛异色保护提示：识别到异色后自动暂停本场操作](/screenshots/app/overlay-island-shiny-protection.png)
+
+![经典黑曜石灵动岛待确认异色徽章：核对入账前常驻显示异色数量提醒](/screenshots/app/overlay-island-shiny-badge.png)
+
+:::
+
+::::
 
 ## 精灵图鉴与同步
 

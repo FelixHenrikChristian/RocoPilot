@@ -20,19 +20,45 @@ description: 控制悬浮在游戏画面上的奇遇计数面板与灵动岛显�
   3. **第三行**：对象与结果（如「奇异血脉」「友爱星飞 · 成功 2/6」）。
 - **重要提醒**：需要核对 UID 时提示前往统计页确认账号；识别到异色时显示保护提示并暂停本场自动操作。
 
+:::: tabs#overlay-material
+
+@tab 液态玻璃
+
 ::: flex center center gap="20" wrap
 
-![灵动岛展开后显示异色保护提醒，自动操作已暂停，需到统计页确认](/screenshots/app/overlay-island-shiny-protection.png)
+![液态玻璃灵动岛展开后显示异色保护提醒，自动操作已暂停，需到统计页确认](/screenshots/app/overlay-island-shiny-protection-glass.png)
 
-![灵动岛收起后显示「状态待识别」、待确认徽章「异色 1」和魔力值 6/6](/screenshots/app/overlay-island-shiny-badge.png)
+![液态玻璃灵动岛收起后显示「大世界」、待确认徽章「异色 1」和魔力值 6/6](/screenshots/app/overlay-island-shiny-badge-glass.png)
 
 :::
+
+@tab 经典黑曜石
+
+::: flex center center gap="20" wrap
+
+![经典黑曜石灵动岛展开后显示异色保护提醒，自动操作已暂停，需到统计页确认](/screenshots/app/overlay-island-shiny-protection.png)
+
+![经典黑曜石灵动岛收起后显示「状态待识别」、待确认徽章「异色 1」和魔力值 6/6](/screenshots/app/overlay-island-shiny-badge.png)
+
+:::
+
+::::
 
 ### 奇遇计数面板
 
 默认悬浮在游戏画面**右侧居中**，用于直观展示最近奇遇与累计奇遇次数，无需来回切换到「统计」页查看。
 
-![奇遇计数面板：悬浮显示最近奇遇与累计次数](/screenshots/app/overlay-encounter-panel.png)
+::: tabs#overlay-material
+
+@tab 液态玻璃
+
+![液态玻璃奇遇计数面板：悬浮显示最近奇遇与累计次数](/screenshots/app/overlay-encounter-panel-glass.png)
+
+@tab 经典黑曜石
+
+![经典黑曜石奇遇计数面板：悬浮显示最近奇遇与累计次数](/screenshots/app/overlay-encounter-panel.png)
+
+:::
 
 ## 展开配置项
 

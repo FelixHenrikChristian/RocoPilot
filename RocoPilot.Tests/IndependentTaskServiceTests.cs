@@ -48,7 +48,9 @@ public sealed class IndependentTaskServiceTests
             "cancel" => ["花种挑战：已取消", "传说精灵挑战：未执行"],
             _ => ["花种挑战：成功：花种 1，2 次", "传说精灵挑战：成功：圣羽翼王，3 次"]
         };
-        var summary = log.Messages.Single(message => message.StartsWith("每日任务汇总：", StringComparison.Ordinal));
+        var summaryEntry = log.Entries.Single(entry => entry.Message.StartsWith("每日任务汇总：", StringComparison.Ordinal));
+        Assert.AreEqual(outcome == "failure" ? LogLevel.Warning : LogLevel.Information, summaryEntry.Level);
+        var summary = summaryEntry.Message;
         var expectedIcon = outcome switch
         {
             "failure" => "❌",
@@ -894,11 +896,11 @@ public sealed class IndependentTaskServiceTests
 
     private sealed class TestLogger : ILogger<IndependentTaskService>
     {
-        public ConcurrentQueue<string> Messages { get; } = new();
+        public ConcurrentQueue<(LogLevel Level, string Message)> Entries { get; } = new();
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
         public bool IsEnabled(LogLevel level) => true;
         public void Log<TState>(LogLevel level, EventId id, TState state, Exception? error,
-            Func<TState, Exception?, string> format) => Messages.Enqueue(format(state, error));
+            Func<TState, Exception?, string> format) => Entries.Enqueue((level, format(state, error)));
     }
 
     private sealed class Fixture

@@ -19,7 +19,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
     private const int MoveSettleMs = 450;
 
     public async Task<string> RunAsync(RuntimeTaskState state, IndependentTaskSettings settings,
-        Action<IndependentTaskProgress> progress, CancellationToken token)
+        Action<IndependentTaskProgress> progress, CancellationToken token, int previouslySown = 0)
     {
         var window = state.TargetWindow;
         var method = state.Options.AutoBattleSettings.KeyboardInputMethod;
@@ -32,6 +32,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
         var revisit = new HashSet<int>();
         var pendingSows = new HashSet<int>();
         var newlySown = 0;
+        var unconfirmed = 0;
         var seedIndex = IndependentTaskSettings.SaleFlowers.ToList().IndexOf(settings.GardenSeed);
         var stable = 0;
         var planted = false;
@@ -48,6 +49,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                 await walk.StopAsync();
             }
         };
+        int TotalSown() => Math.Min(15, previouslySown + newlySown);
         // 田里的输入由这里的状态自己核对结果，不交给引擎照原样补发。
         void Advance(Step next, string message)
         {
@@ -56,7 +58,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
         }
         void ReportPlot(int plot)
         {
-            var message = $"第 {Array.IndexOf(route, plot) + 1} 块地，已种 {newlySown}/15";
+            var message = $"第 {Array.IndexOf(route, plot) + 1} 块地，已种 {TotalSown()}/15";
             if (message != loop.Status) loop.Report(message);
         }
         void NextPlot(bool success)
@@ -71,6 +73,11 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                 }
             }
             else if (revisit.Add(plot)) plots.Enqueue(plot);
+            else
+            {
+                pendingSows.Remove(plot);
+                unconfirmed++;
+            }
             planted = atPlot = false;
             if (plots.Count > 0)
             {
@@ -82,7 +89,9 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
         Task<bool> Key(string key, int? duration = null, int settleMs = FieldSettleMs) =>
             loop.KeyAsync(key, duration, react: false, settleMs: settleMs);
 
-        while (true)
+        try
+        {
+            while (true)
         {
             using var frame = await loop.NextFrameAsync();
             if (frame is null) continue;
@@ -323,7 +332,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                         if (vision.HasCareBubble())
                             stable = 0;
                         else if (++stable >= 4)
-                            return $"种了 {newlySown}/15";
+                            return FormatOutcome(TotalSown(), unconfirmed);
                         break;
                 }
 
@@ -331,5 +340,28 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
             });
             if (result is not null) return result;
         }
+        }
+        catch (TaskStalledException ex) when (newlySown > 0)
+        {
+            throw new TaskStalledException(ex.Message, ex)
+            {
+                CommittedOutcome = ex.CommittedOutcome,
+                CompletedRuns = newlySown
+            };
+        }
+    }
+
+    internal static string FormatOutcome(int totalSown, int unconfirmed)
+    {
+        var sown = Math.Clamp(totalSown, 0, 15);
+        var failed = Math.Clamp(unconfirmed, 0, 15 - sown);
+        if (sown == 15) return "成功：种了 15/15";
+        var existing = 15 - sown - failed;
+        var details = new List<string>(2);
+        if (existing > 0) details.Add($"{existing} 块已有作物");
+        if (failed > 0) details.Add($"{failed} 块未确认种上");
+        return details.Count == 0
+            ? $"注意：种了 {sown}/15"
+            : $"注意：种了 {sown}/15，{string.Join("，", details)}";
     }
 }

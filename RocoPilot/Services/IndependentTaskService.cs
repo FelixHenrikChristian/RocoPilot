@@ -388,12 +388,22 @@ public sealed class IndependentTaskService : IIndependentTaskService
                 outcomes[index] = outcome;
                 activeIndex = -1;
                 // 挑战和扫描在上面各自记过结果，这里只补日常任务的结束。
-                if (!HasOwnLog(kind)) _logger.LogInformation("{Task}结束：{Outcome}", taskName, outcome);
+                if (!HasOwnLog(kind))
+                {
+                    if (DailyTaskOutcome.Classify(outcome) == DailyTaskOutcomeKind.Attention)
+                        _logger.LogWarning("{Task}结束：{Outcome}", taskName, outcome);
+                    else
+                        _logger.LogInformation("{Task}结束：{Outcome}", taskName, outcome);
+                }
             }
 
-            var failed = outcomes.Count(item => item?.StartsWith("失败") == true);
+            var failed = outcomes.Count(item => DailyTaskOutcome.Classify(item) == DailyTaskOutcomeKind.Failed);
+            var attention = outcomes.Count(item => DailyTaskOutcome.Classify(item) == DailyTaskOutcomeKind.Attention);
             StatusMessage = !isDaily ? $"{taskName}：{outcomes[0]}"
-                : failed == 0 ? $"每日清单结束，共 {tasks.Count} 项" : $"每日清单结束，{failed} 项失败";
+                : failed > 0 && attention > 0 ? $"每日清单结束，{failed} 项失败，{attention} 项需留意"
+                : failed > 0 ? $"每日清单结束，{failed} 项失败"
+                : attention > 0 ? $"每日清单结束，{attention} 项需留意"
+                : $"每日清单结束，共 {tasks.Count} 项";
             if (isDaily)
             {
                 // 每日清单只通知最终结果，各子任务的完成信息仍显示在灵动岛。
@@ -428,9 +438,12 @@ public sealed class IndependentTaskService : IIndependentTaskService
         {
             if (isDaily)
             {
-                var summary = string.Join(Environment.NewLine, Outcomes().Select(item =>
-                    $"{GetOutcomeIcon(item.Outcome)} {item.Name}：{item.Outcome ?? "未执行"}"));
-                _logger.LogInformation("每日任务汇总：{Summary}", Environment.NewLine + summary);
+                var items = Outcomes();
+                var summary = DailyTaskOutcome.FormatSummary(items);
+                if (DailyTaskOutcome.HasIssues(items))
+                    _logger.LogWarning("每日任务汇总：{Summary}", Environment.NewLine + summary);
+                else
+                    _logger.LogInformation("每日任务汇总：{Summary}", Environment.NewLine + summary);
             }
             _recognitionDiagnostics?.Flush();
             (_challengeRunner as IChallengeResultFrameSource)?.TakeResultFrame()?.Dispose();
@@ -473,13 +486,13 @@ public sealed class IndependentTaskService : IIndependentTaskService
                 switch (kind)
                 {
                 case IndependentTaskKind.BattlePassRewards:
-                    outcome = await _battlePass.RunAsync(state, UpdateProgress, taskCts.Token);
+                    outcome = await _battlePass.RunAsync(state, UpdateProgress, taskCts.Token, doneRuns);
                     break;
                 case IndependentTaskKind.Sell:
                     outcome = await _cropSale.RunAsync(state, settings.SaleFlower, settings.SaleQuantity, UpdateProgress, taskCts.Token);
                     break;
                 case IndependentTaskKind.Gardening:
-                    outcome = await _gardening.RunAsync(state, settings, UpdateProgress, taskCts.Token);
+                    outcome = await _gardening.RunAsync(state, settings, UpdateProgress, taskCts.Token, doneRuns);
                     break;
                 case IndependentTaskKind.Mail:
                     outcome = await _mail.RunAsync(state, UpdateProgress, taskCts.Token);
@@ -588,14 +601,6 @@ public sealed class IndependentTaskService : IIndependentTaskService
 
         string Summary() => string.Join("；", tasks.Select((task, i) =>
             $"{GetTaskDisplayName(task)}：{outcomes[i] ?? "未执行"}"));
-
-        static string GetOutcomeIcon(string? outcome) => outcome switch
-        {
-            null or "已取消" => "⚪",
-            _ when outcome.StartsWith("跳过", StringComparison.Ordinal) => "⚪",
-            _ when outcome.StartsWith("失败", StringComparison.Ordinal) => "❌",
-            _ => "✅"
-        };
 
         void UpdateProgress(IndependentTaskProgress progress)
         {

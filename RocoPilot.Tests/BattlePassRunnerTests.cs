@@ -40,7 +40,7 @@ public sealed class BattlePassRunnerTests
         Assert.AreEqual(1, game.GiftClicks);
         Assert.AreEqual(initialRewards ? 1 : 0, game.TaskClicks);
         Assert.AreEqual(rewardsEnabled ? 1 : 0, game.LevelClaims);
-        Assert.AreEqual($"通行证任务领取了{(enabled ? completed : 0)}/4", result);
+        Assert.AreEqual(BattlePassRunner.FormatOutcome(enabled ? completed : 0), result);
     }
 
     private sealed class Replay(int width, bool levelUp, bool enabled, int completed, bool initialRewards, bool rewardsEnabled) : IScreenCaptureService, IMouseInputService, IKeyboardInputService

@@ -31,14 +31,40 @@ public sealed class TaskNotificationTextTests
     [TestMethod]
     public void DailySummaryFitsTheNotificationBody()
     {
-        (string, string?)[] items =
+        (string, string?)[] allSucceeded =
         [
-            ("邮件领取", "成功：已领取邮件附件"), ("自动种菜", "种了 12/15"), ("通行证奖励", "通行证任务领取了3/4"),
+            ("邮件领取", "成功：已领取邮件附件"), ("自动种菜", "成功：种了 15/15")
+        ];
+        Assert.AreEqual(("每日清单完成", "共 2 项，全部完成。"), TaskNotificationText.DailyCompleted(allSucceeded));
+
+        (string, string?)[] withSkipped =
+        [
+            ("邮件领取", "成功：已领取邮件附件"), ("自动种菜", "成功：种了 15/15"),
             ("体力合成", "跳过：体力不足"), ("晚风小憩", "跳过：未找到前往按钮")
         ];
-        Assert.AreEqual(("每日清单完成", "完成 3 项，跳过 2 项。\n跳过：体力合成（体力不足）、晚风小憩（未找到前往按钮）"),
-            TaskNotificationText.DailyCompleted(items));
-        Assert.AreEqual(("每日清单完成", "共 2 项，全部完成。"), TaskNotificationText.DailyCompleted(items[..2]));
+        Assert.AreEqual(
+            ("每日清单完成", "完成 2 项，跳过 2 项。\n跳过：体力合成（体力不足）、晚风小憩（未找到前往按钮）"),
+            TaskNotificationText.DailyCompleted(withSkipped));
+
+        (string, string?)[] mixedWithAttention =
+        [
+            ("邮件领取", "成功：已领取邮件附件"),
+            ("自动种菜", "注意：种了 12/15，3 块已有作物"),
+            ("通行证奖励", "注意：通行证任务领取了 3/4"),
+            ("体力合成", "跳过：体力不足"),
+            ("晚风小憩", "跳过：未找到前往按钮")
+        ];
+        Assert.AreEqual(
+            ("每日清单需留意", "完成 1 项，需留意 2 项，跳过 2 项。\n需留意：自动种菜（种了 12/15，3 块已有作物）、通行证奖励（通行证任务领取了 3/4）\n跳过：体力合成（体力不足）、晚风小憩（未找到前往按钮）"),
+            TaskNotificationText.DailyCompleted(mixedWithAttention));
+
+        (string, string?)[] attentionOnly =
+        [
+            ("自动种菜", "注意：种了 0/15，15 块已有作物")
+        ];
+        Assert.AreEqual(
+            ("每日清单需留意", "需留意 1 项。\n需留意：自动种菜（种了 0/15，15 块已有作物）"),
+            TaskNotificationText.DailyCompleted(attentionOnly));
     }
 
     [TestMethod]
@@ -46,10 +72,13 @@ public sealed class TaskNotificationTextTests
     {
         (string, string?)[] items =
         [
-            ("邮件领取", "成功：已领取邮件附件"), ("体力合成", "跳过：体力不足"),
-            ("自动种菜", "失败：游戏窗口已关闭。"), ("通行证奖励", null)
+            ("邮件领取", "成功：已领取邮件附件"),
+            ("通行证奖励", "注意：通行证任务领取了 3/4"),
+            ("体力合成", "跳过：体力不足"),
+            ("自动种菜", "失败：游戏窗口已关闭。"),
+            ("晚风小憩", null)
         ];
-        Assert.AreEqual(("每日清单未完成", "自动种菜：游戏窗口已关闭。\n已完成 1 项，跳过 1 项，未执行 1 项。"),
+        Assert.AreEqual(("每日清单未完成", "自动种菜：游戏窗口已关闭。\n已完成 1 项，需留意 1 项，跳过 1 项，未执行 1 项。"),
             TaskNotificationText.DailyFailed("自动种菜", "游戏窗口已关闭。", items));
         Assert.AreEqual(("每日清单未完成", "邮件领取：运行会话已结束。"),
             TaskNotificationText.DailyFailed("邮件领取", "运行会话已结束。", [("邮件领取", "失败：运行会话已结束。")]));

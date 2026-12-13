@@ -594,6 +594,7 @@
                                                 <TextBlock
                                                     VerticalAlignment="Center"
                                                     FontSize="13"
+                                                    IsColorFontEnabled="True"
                                                     Text="{x:Bind Headline}"
                                                     TextTrimming="CharacterEllipsis"
                                                     TextWrapping="NoWrap" />

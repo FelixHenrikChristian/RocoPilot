@@ -36,12 +36,14 @@ public sealed class BattlePassRunner(IScreenCaptureService capture, IImageMatchi
         return buttons;
     }
 
-    public async Task<string> RunAsync(RuntimeTaskState state, Action<IndependentTaskProgress> progress, CancellationToken token)
+    public async Task<string> RunAsync(RuntimeTaskState state, Action<IndependentTaskProgress> progress,
+        CancellationToken token, int previouslyClaimed = 0)
     {
         var window = state.TargetWindow;
         var claimed = 0;
         var pendingButtons = 0;
         var stable = 0;
+        int TotalClaimed() => Math.Min(4, previouslyClaimed + claimed);
         string Describe(Step step) => step switch
         {
             Step.World or Step.Menu => "打开通行证",
@@ -49,7 +51,7 @@ public sealed class BattlePassRunner(IScreenCaptureService capture, IImageMatchi
             Step.ClaimTasks or Step.ClaimRewards => "确认领取界面切换",
             Step.DismissTasks or Step.DismissRewards => "关闭弹窗并核对领取结果",
             Step.OpenRewards or Step.Rewards => "领取通行证等级奖励",
-            _ => $"通行证任务领取了{claimed}/4，返回大世界"
+            _ => $"通行证任务领取了 {TotalClaimed()}/4，返回大世界"
         };
         // 多处靠“连续两次读数一致”确认，识别间隔比引擎默认值放慢一些，让两次读数隔开。
         var loop = new TaskLoop<Step>("通行证奖励", state, capture, keyboard, mouse, progress, Describe, Step.World, token, logger)
@@ -61,7 +63,9 @@ public sealed class BattlePassRunner(IScreenCaptureService capture, IImageMatchi
             stable = 0;
             loop.Advance(next);
         }
-        while (true)
+        try
+        {
+            while (true)
         {
             using var frame = await loop.NextFrameAsync();
             if (frame is null) continue;
@@ -160,7 +164,7 @@ public sealed class BattlePassRunner(IScreenCaptureService capture, IImageMatchi
                         if (await Menu() is not null && await loop.KeyAsync("Esc")) Go(Step.ExitWorld);
                         break;
                     case Step.ExitWorld:
-                        if (await screen.World(token) is not null) return $"通行证任务领取了{claimed}/4";
+                        if (await screen.World(token) is not null) return FormatOutcome(TotalClaimed());
                         // 菜单还在时由循环回到上一步重新按 Esc；这里只管认不出的画面（升级弹窗晚出现）。
                         if (await Menu() is null) await loop.EscapeUnknownAsync();
                         break;
@@ -170,5 +174,22 @@ public sealed class BattlePassRunner(IScreenCaptureService capture, IImageMatchi
             });
             if (result is not null) return result;
         }
+        }
+        catch (TaskStalledException ex) when (claimed > 0)
+        {
+            throw new TaskStalledException(ex.Message, ex)
+            {
+                CommittedOutcome = ex.CommittedOutcome,
+                CompletedRuns = claimed
+            };
+        }
+    }
+
+    internal static string FormatOutcome(int totalClaimed)
+    {
+        var count = Math.Clamp(totalClaimed, 0, 4);
+        return count == 4
+            ? "成功：通行证任务领取了 4/4"
+            : $"注意：通行证任务领取了 {count}/4";
     }
 }

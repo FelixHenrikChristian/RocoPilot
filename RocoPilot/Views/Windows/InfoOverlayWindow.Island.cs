@@ -53,6 +53,7 @@ public sealed partial class InfoOverlayWindow
         _islandCornerRadius = innerRadius;
         IslandPanel.CornerRadius = new CornerRadius(innerRadius);
         IslandOuterRim.CornerRadius = new CornerRadius(innerRadius + InfoOverlayAppearance.OuterRimThickness);
+        InvalidateLiquidGlassCanvas();
     }
 
     private void ApplyIslandAnimationFrame(double normalizedTime)

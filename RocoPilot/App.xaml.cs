@@ -26,6 +26,7 @@ using RocoPilot.Services.ImageMatching;
 using RocoPilot.Services.IndependentTasks;
 using RocoPilot.Services.IndependentTasks.Engine;
 using RocoPilot.Services.Logging;
+using RocoPilot.Services.Overlay;
 using RocoPilot.Services.Recognition;
 using RocoPilot.Services.RedeemCodes;
 using RocoPilot.Services.RuntimeTasks;
@@ -151,6 +152,7 @@ public partial class App : Application
             services.AddSingleton<IIndependentTaskService, IndependentTaskService>();
             services.AddSingleton<IHotkeyService, HotkeyService>();
             services.AddSingleton<IRecognitionOverlayService, RecognitionOverlayService>();
+            services.AddSingleton<OverlayBackdropGpuStore>();
             services.AddSingleton<InfoOverlayService>();
             services.AddSingleton<IInfoOverlayService>(provider => provider.GetRequiredService<InfoOverlayService>());
             services.AddSingleton<IInfoOverlayNotificationService>(provider => provider.GetRequiredService<InfoOverlayService>());

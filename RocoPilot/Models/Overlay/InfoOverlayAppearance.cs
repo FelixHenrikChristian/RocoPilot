@@ -8,8 +8,9 @@ namespace RocoPilot.Models.Overlay;
 public static class InfoOverlayAppearance
 {
     public const int DefaultOpacityPercent = 88;
-    public const int MinOpacityPercent = 50;
+    public const int MinOpacityPercent = 20;
     public const int MaxOpacityPercent = 98;
+    public const bool DefaultLiquidGlassEnabled = true;
 
     public const double OuterRimThickness = 1;
     public const double CollapsedIslandWidth = 274;

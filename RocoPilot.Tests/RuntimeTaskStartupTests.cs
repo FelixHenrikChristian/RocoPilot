@@ -1053,6 +1053,8 @@ public sealed class RuntimeTaskStartupTests
         public void SetEncounterPanelVisible(bool isVisible) => EncounterPanelVisible = isVisible;
         public int? OverlayOpacityPercent { get; private set; }
         public void SetOpacity(int opacityPercent) => OverlayOpacityPercent = opacityPercent;
+        public bool? OverlayLiquidGlassEnabled { get; private set; }
+        public void SetLiquidGlassEnabled(bool isEnabled) => OverlayLiquidGlassEnabled = isEnabled;
         public void UpdateTaskIndicators(bool isEncounterStatisticsEnabled, bool isAutoBattleEnabled) { }
         public void UpdateSnapshot(InfoOverlaySnapshot snapshot) => Snapshot = snapshot;
         public void ShowOcrResult(string regionId, string text) { }

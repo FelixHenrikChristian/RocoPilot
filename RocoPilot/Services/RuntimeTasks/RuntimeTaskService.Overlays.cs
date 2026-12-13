@@ -152,6 +152,39 @@ public sealed partial class RuntimeTaskService
         }
     }
 
+    public bool InfoOverlayLiquidGlassEnabled => _infoOverlayLiquidGlassEnabled;
+
+    public void SetInfoOverlayLiquidGlassEnabled(bool isEnabled)
+    {
+        if (_infoOverlayLiquidGlassEnabled == isEnabled)
+        {
+            return;
+        }
+
+        _infoOverlayLiquidGlassEnabled = isEnabled;
+        if (CurrentState is { } state)
+        {
+            state.Options.InfoOverlayLiquidGlassEnabled = isEnabled;
+        }
+
+        _infoOverlayService.SetLiquidGlassEnabled(isEnabled);
+        _logger.LogInformation("遮罩液态玻璃折射{State}", isEnabled ? "已开启" : "已关闭");
+        _ = SaveInfoOverlayLiquidGlassEnabledAsync(isEnabled);
+        NotifySettingsChanged();
+    }
+
+    private async Task SaveInfoOverlayLiquidGlassEnabledAsync(bool isEnabled)
+    {
+        try
+        {
+            await _localSettingsService.SaveSettingAsync(SettingsKeys.InfoOverlayLiquidGlassEnabled, isEnabled);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "保存遮罩液态玻璃设置失败，下次启动会恢复为之前的状态");
+        }
+    }
+
     private void UpdateInfoOverlayTaskIndicators()
     {
         _infoOverlayService.UpdateTaskIndicators(EncounterStatisticsEnabled, _autoBattleSettings.IsEnabled);

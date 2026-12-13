@@ -38,6 +38,7 @@ internal static class TransparentOverlayWindowHelper
     private const int WmDwmCompositionChanged = 0x031E;
     private const int HtTransparent = -1;
 
+    private const int DwmwaExtendedFrameBounds = 9;
     private const int DwmwaWindowCornerPreference = 33;
     private const int DwmwaBorderColor = 34;
     private const uint DwmwcpDoNotRound = 1;
@@ -96,6 +97,46 @@ internal static class TransparentOverlayWindowHelper
             clientRect.Width,
             clientRect.Height);
         return true;
+    }
+
+    /// <summary>
+    /// 获取 WGC 窗口捕获纹理左上角在屏幕坐标系下的原点（优先采用 DWM 扩展窗口框，确保窗口化标题栏偏移精确对齐）。
+    /// </summary>
+    public static bool TryGetCaptureOrigin(IntPtr hwnd, out int originX, out int originY)
+    {
+        originX = 0;
+        originY = 0;
+        if (hwnd == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (DwmGetWindowAttributeRect(hwnd, DwmwaExtendedFrameBounds, out var extendedRect, Marshal.SizeOf<WindowRect>()) == 0
+                && extendedRect.Width > 0
+                && extendedRect.Height > 0)
+            {
+                originX = extendedRect.Left;
+                originY = extendedRect.Top;
+                return true;
+            }
+        }
+        catch (DllNotFoundException)
+        {
+        }
+        catch (EntryPointNotFoundException)
+        {
+        }
+
+        if (GetWindowRect(hwnd, out var windowRect) && windowRect.Width > 0 && windowRect.Height > 0)
+        {
+            originX = windowRect.Left;
+            originY = windowRect.Top;
+            return true;
+        }
+
+        return false;
     }
 
     public static bool ShouldShowOverlay(IntPtr gameWindow, int gameProcessId, bool isVisible)
@@ -372,8 +413,15 @@ internal static class TransparentOverlayWindowHelper
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool ClientToScreen(IntPtr hwnd, ref WindowPoint point);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr hwnd, out WindowRect rect);
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref uint value, int size);
+
+    [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")]
+    private static extern int DwmGetWindowAttributeRect(IntPtr hwnd, int attribute, out WindowRect value, int size);
 
     [DllImport("comctl32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

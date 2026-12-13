@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 
+using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
@@ -13,7 +14,9 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using RocoPilot.Helpers;
 using RocoPilot.Models.Capture;
 using RocoPilot.Models.Overlay;
+using RocoPilot.Rendering;
 using RocoPilot.Services;
+using RocoPilot.Services.Overlay;
 
 using Windows.Graphics;
 using Windows.Foundation;
@@ -37,13 +40,19 @@ public sealed partial class InfoOverlayWindow : WindowEx
     private Color _accentPrimaryColor = AppAccentPaletteManager.AmberPalette.DarkTextPrimary;
     private Color _accentFillColor = AppAccentPaletteManager.AmberPalette.DarkFillDefault;
     private int _opacityPercent = InfoOverlayAppearance.DefaultOpacityPercent;
+    private bool _isLiquidGlassEnabled = InfoOverlayAppearance.DefaultLiquidGlassEnabled;
 
     private readonly CaptureTargetWindow _targetWindow;
     private readonly DispatcherQueueTimer _followTimer;
     private readonly IntPtr _hwnd;
     private readonly bool _isIsland;
+    private readonly OverlayBackdropGpuStore? _gpuBackdropStore;
+    private readonly LiquidGlassOverlayRenderer _liquidGlassRenderer = new();
 
     private IDisposable? _messageHook;
+    private IDisposable? _gpuBackdropConsumer;
+    private int _gpuInvalidationPending;
+    private bool _isGpuBackdropActive;
     private RectInt32 _currentClientBounds;
     private RectInt32 _currentOverlayBounds;
     private WindowPoint _dragStartCursorPosition;
@@ -68,13 +77,16 @@ public sealed partial class InfoOverlayWindow : WindowEx
         bool isLocked,
         bool isEncounterStatisticsEnabled,
         bool isAutoBattleEnabled,
-        bool isIsland = false)
+        bool isIsland = false,
+        OverlayBackdropGpuStore? gpuBackdropStore = null)
     {
         _targetWindow = targetWindow;
         _isLocked = isLocked;
         _isIsland = isIsland;
+        _gpuBackdropStore = gpuBackdropStore;
 
         InitializeComponent();
+        ConfigureLiquidGlassCanvas();
         InfoOuterRim.Visibility = isIsland ? Visibility.Collapsed : Visibility.Visible;
         IslandOuterRim.Visibility = isIsland ? Visibility.Visible : Visibility.Collapsed;
         ApplyPaletteColors(AppAccentPaletteManager.CurrentPaletteColors);
@@ -151,6 +163,16 @@ public sealed partial class InfoOverlayWindow : WindowEx
         if (_opacityPercent == clamped) return;
         _opacityPercent = clamped;
         ApplyGlassAppearance();
+        InvalidateLiquidGlassCanvas();
+    }
+
+    public void SetLiquidGlassEnabled(bool isEnabled)
+    {
+        if (_isClosed || _isLiquidGlassEnabled == isEnabled) return;
+        _isLiquidGlassEnabled = isEnabled;
+        SyncGpuBackdropSubscription();
+        ApplyGlassAppearance();
+        InvalidateLiquidGlassCanvas();
     }
 
     public void UpdateSnapshot(InfoOverlaySnapshot snapshot)
@@ -279,9 +301,20 @@ public sealed partial class InfoOverlayWindow : WindowEx
         _currentOverlayBounds = nextBounds;
         var wasVisible = _isOverlayVisible;
         _isOverlayVisible = true;
+        if (!wasVisible)
+        {
+            SyncGpuBackdropSubscription();
+            ApplyGlassAppearance();
+        }
+
         if (_isIsland && !wasVisible)
         {
             UiMotionHelper.SetBreathing(IslandStatusDotHalo, isActive: _islandStatusBreathing);
+        }
+
+        if (_isGpuBackdropActive)
+        {
+            InvalidateLiquidGlassCanvas();
         }
 
         return true;
@@ -340,6 +373,7 @@ public sealed partial class InfoOverlayWindow : WindowEx
 
         TransparentOverlayWindowHelper.HideWindow(_hwnd);
         _isOverlayVisible = false;
+        SyncGpuBackdropSubscription();
     }
 
     private void OnPaletteChanged(object? sender, BrandPaletteColors colors)
@@ -373,19 +407,183 @@ public sealed partial class InfoOverlayWindow : WindowEx
         ApplyGlassAppearance();
     }
 
+    private void ConfigureLiquidGlassCanvas()
+    {
+        if (_gpuBackdropStore?.TryGetSharedCanvasDevice() is { } sharedDevice)
+        {
+            LiquidGlassCanvas.UseSharedDevice = false;
+            LiquidGlassCanvas.CustomDevice = sharedDevice;
+        }
+    }
+
+    private void SyncGpuBackdropSubscription()
+    {
+        var shouldSubscribe = !_isClosed
+            && _isOverlayVisible
+            && _isLiquidGlassEnabled
+            && _gpuBackdropStore is not null
+            && LiquidGlassCanvas.CustomDevice is not null;
+
+        if (shouldSubscribe)
+        {
+            if (_gpuBackdropConsumer is null)
+            {
+                _gpuBackdropConsumer = _gpuBackdropStore!.AcquireConsumer(_targetWindow.Hwnd);
+                _gpuBackdropStore.FrameUpdated += OnGpuBackdropFrameUpdated;
+            }
+        }
+        else if (_gpuBackdropConsumer is not null)
+        {
+            _gpuBackdropStore!.FrameUpdated -= OnGpuBackdropFrameUpdated;
+            _gpuBackdropConsumer.Dispose();
+            _gpuBackdropConsumer = null;
+        }
+    }
+
+    private void OnGpuBackdropFrameUpdated(IntPtr hwnd)
+    {
+        if (_isClosed || hwnd != _targetWindow.Hwnd || !_isLiquidGlassEnabled || !_isOverlayVisible)
+        {
+            return;
+        }
+
+        if (Interlocked.Exchange(ref _gpuInvalidationPending, 1) != 0)
+        {
+            return;
+        }
+
+        _ = DispatcherQueue.TryEnqueue(DispatcherQueuePriority.High, () =>
+        {
+            Volatile.Write(ref _gpuInvalidationPending, 0);
+            if (_isClosed || !_isLiquidGlassEnabled || !_isOverlayVisible)
+            {
+                return;
+            }
+
+            if (!_isGpuBackdropActive && _gpuBackdropStore?.HasFrame(_targetWindow.Hwnd) == true)
+            {
+                ApplyGlassAppearance();
+            }
+
+            LiquidGlassCanvas.Invalidate();
+        });
+    }
+
+    private void InvalidateLiquidGlassCanvas()
+    {
+        if (!_isClosed && _isGpuBackdropActive && LiquidGlassCanvas.Visibility == Visibility.Visible)
+        {
+            LiquidGlassCanvas.Invalidate();
+        }
+    }
+
+    private void LiquidGlassCanvas_Draw(CanvasControl sender, CanvasDrawEventArgs args)
+    {
+        if (_isClosed || !_isGpuBackdropActive || _gpuBackdropStore is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var scale = (float)(OverlayRoot.XamlRoot?.RasterizationScale ?? 1d);
+            if (scale <= 0f)
+            {
+                scale = 1f;
+            }
+
+            var insetPx = (int)Math.Round(scale);
+            var widthPx = sender.Size.Width > 0
+                ? (float)sender.ConvertDipsToPixels((float)sender.Size.Width, Microsoft.Graphics.Canvas.CanvasDpiRounding.Round)
+                : Math.Max(0f, _currentOverlayBounds.Width - insetPx * 2f);
+            var heightPx = sender.Size.Height > 0
+                ? (float)sender.ConvertDipsToPixels((float)sender.Size.Height, Microsoft.Graphics.Canvas.CanvasDpiRounding.Round)
+                : Math.Max(0f, _currentOverlayBounds.Height - insetPx * 2f);
+            if (widthPx < 2f || heightPx < 2f)
+            {
+                return;
+            }
+
+            if (!TransparentOverlayWindowHelper.TryGetCaptureOrigin(_targetWindow.Hwnd, out var captureOriginX, out var captureOriginY))
+            {
+                captureOriginX = _currentClientBounds.X;
+                captureOriginY = _currentClientBounds.Y;
+            }
+
+            var sourceOriginX = _currentOverlayBounds.X + insetPx - captureOriginX;
+            var sourceOriginY = _currentOverlayBounds.Y + insetPx - captureOriginY;
+            var cornerRadiusPx = (float)((_isIsland ? _islandCornerRadius : 20d) * scale);
+
+            _ = _gpuBackdropStore.TryRenderWithLatestFrame(_targetWindow.Hwnd, backdropTexture =>
+            {
+                _liquidGlassRenderer.Draw(
+                    args.DrawingSession,
+                    backdropTexture,
+                    sourceOriginX,
+                    sourceOriginY,
+                    widthPx,
+                    heightPx,
+                    cornerRadiusPx,
+                    scale,
+                    _opacityPercent,
+                    _paletteColors.AccentLight3,
+                    _isIsland);
+            });
+        }
+        catch
+        {
+            // GPU 设备丢失或窗口尺寸切换竞态时静默跳过当前帧，避免影响主进程。
+        }
+    }
+
     private void ApplyGlassAppearance()
     {
-        var (infoTop, infoBottom) = InfoOverlayAppearance.ResolveGlassBackgroundColors(_opacityPercent, isIsland: false);
-        var (islandTop, islandBottom) = InfoOverlayAppearance.ResolveGlassBackgroundColors(_opacityPercent, isIsland: true);
+        var useGpuLiquidGlass = _isLiquidGlassEnabled
+            && _gpuBackdropStore is not null
+            && LiquidGlassCanvas.CustomDevice is not null
+            && _gpuBackdropStore.HasFrame(_targetWindow.Hwnd);
 
-        UpdateDualStopBrush(InfoPanelBgBrush, infoTop, infoBottom);
-        UpdateDualStopBrush(IslandPanelBgBrush, islandTop, islandBottom);
+        _isGpuBackdropActive = useGpuLiquidGlass;
+        LiquidGlassCanvas.Visibility = useGpuLiquidGlass ? Visibility.Visible : Visibility.Collapsed;
 
-        ApplyFresnelBorderStops(InfoPanelBorderBrush, 0x6E, 0x34);
-        ApplyFresnelBorderStops(IslandPanelBorderBrush, 0x74, 0x3C);
+        if (useGpuLiquidGlass)
+        {
+            // GPU Shader 已渲染完整折射基底、色散与 iOS 亚像素高光边缘，XAML 仅保留极轻防白底融合轮廓。
+            var transparent = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
+            var subtleRim = new SolidColorBrush(Color.FromArgb(0x2A, 0x00, 0x00, 0x00));
+            InfoOuterRim.BorderBrush = subtleRim;
+            IslandOuterRim.BorderBrush = subtleRim;
+            InfoPanel.Background = transparent;
+            IslandPanel.Background = transparent;
+            InfoPanel.BorderBrush = transparent;
+            IslandPanel.BorderBrush = transparent;
+            InfoTopSheen.Visibility = Visibility.Collapsed;
+            IslandTopSheen.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            var classicRim = new SolidColorBrush(InfoOverlayAppearance.ContrastOuterRimColor);
+            InfoOuterRim.BorderBrush = classicRim;
+            IslandOuterRim.BorderBrush = classicRim;
+            InfoPanel.Background = InfoPanelBgBrush;
+            IslandPanel.Background = IslandPanelBgBrush;
+            InfoPanel.BorderBrush = InfoPanelBorderBrush;
+            IslandPanel.BorderBrush = IslandPanelBorderBrush;
+            InfoTopSheen.Visibility = Visibility.Visible;
+            IslandTopSheen.Visibility = Visibility.Visible;
 
-        UpdateTopSheenBrush(InfoTopSheenBrush);
-        UpdateTopSheenBrush(IslandTopSheenBrush);
+            var (infoTop, infoBottom) = InfoOverlayAppearance.ResolveGlassBackgroundColors(_opacityPercent, isIsland: false);
+            var (islandTop, islandBottom) = InfoOverlayAppearance.ResolveGlassBackgroundColors(_opacityPercent, isIsland: true);
+
+            UpdateDualStopBrush(InfoPanelBgBrush, infoTop, infoBottom);
+            UpdateDualStopBrush(IslandPanelBgBrush, islandTop, islandBottom);
+
+            ApplyFresnelBorderStops(InfoPanelBorderBrush, 0x6E, 0x34);
+            ApplyFresnelBorderStops(IslandPanelBorderBrush, 0x74, 0x3C);
+
+            UpdateTopSheenBrush(InfoTopSheenBrush);
+            UpdateTopSheenBrush(IslandTopSheenBrush);
+        }
 
         var accentBrush = new SolidColorBrush(_accentPrimaryColor);
         IslandMagicHeartPath.Fill = accentBrush;
@@ -400,6 +598,11 @@ public sealed partial class InfoOverlayWindow : WindowEx
         else if (_renderedCounters is not null)
         {
             RenderCounters(_renderedCounters, force: true);
+        }
+
+        if (useGpuLiquidGlass)
+        {
+            InvalidateLiquidGlassCanvas();
         }
     }
 
@@ -602,6 +805,7 @@ public sealed partial class InfoOverlayWindow : WindowEx
 
         AppWindow.MoveAndResize(nextBounds);
         TransparentOverlayWindowHelper.MoveTopMostNoActivate(_hwnd, nextBounds);
+        InvalidateLiquidGlassCanvas();
         e.Handled = true;
     }
 
@@ -629,6 +833,10 @@ public sealed partial class InfoOverlayWindow : WindowEx
         _followTimer.Stop();
         _islandAnimationTimer?.Stop();
         _messageHook?.Dispose();
+        SyncGpuBackdropSubscription();
+        LiquidGlassCanvas.Draw -= LiquidGlassCanvas_Draw;
+        LiquidGlassCanvas.RemoveFromVisualTree();
+        _liquidGlassRenderer.Dispose();
     }
 
     private static bool SameBounds(RectInt32 left, RectInt32 right)

@@ -17,6 +17,8 @@ public interface IInfoOverlayService
 
     void SetOpacity(int opacityPercent);
 
+    void SetLiquidGlassEnabled(bool isEnabled);
+
     void UpdateTaskIndicators(bool isEncounterStatisticsEnabled, bool isAutoBattleEnabled);
 
     void UpdateSnapshot(InfoOverlaySnapshot snapshot);

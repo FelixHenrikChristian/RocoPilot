@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using RocoPilot.Models.Capture;
 using RocoPilot.Services.Logging;
+using RocoPilot.Services.Overlay;
 
 using Windows.Graphics.Capture;
 using Windows.Graphics.DirectX;
@@ -17,17 +18,20 @@ using Windows.Security.Authorization.AppCapabilityAccess;
 
 namespace RocoPilot.Services.Capture.Backends;
 
-public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCaptureBackend>? logger = null)
+public sealed class WindowsGraphicsCaptureBackend(
+    ILogger<WindowsGraphicsCaptureBackend>? logger = null,
+    OverlayBackdropGpuStore? gpuBackdropStore = null)
     : ICaptureBackend, IDisposable
 {
     private readonly ILogger _logger = logger ?? NullLogger<WindowsGraphicsCaptureBackend>.Instance;
+    private readonly OverlayBackdropGpuStore? _gpuBackdropStore = gpuBackdropStore;
 
     // 截图每秒约 10 次，同一种故障不逐次记录。
     private readonly RepeatedFailureGate _captureFailures = new(TimeSpan.FromSeconds(30));
     private readonly ConcurrentDictionary<IntPtr, CaptureSessionState> _sessions = new();
     private readonly object _deviceLock = new();
 
-    private IDirect3DDevice? _device;
+    private IDirect3DDevice? _ownedDevice;
     private bool _disposed;
 
     public CaptureMethod Method => CaptureMethod.WindowsGraphicsCapture;
@@ -43,7 +47,7 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
         {
             var session = _sessions.GetOrAdd(
                 targetWindow.Hwnd,
-                hwnd => new CaptureSessionState(hwnd, GetOrCreateDevice(), RemoveSession));
+                hwnd => new CaptureSessionState(hwnd, GetOrCreateDevice(), _gpuBackdropStore, RemoveSession));
 
             var frame = session.GetLatestFrame();
             if (frame is not null)
@@ -67,9 +71,14 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
 
     public void Release(CaptureTargetWindow targetWindow)
     {
-        if (targetWindow.Hwnd != IntPtr.Zero && _sessions.TryRemove(targetWindow.Hwnd, out var session))
+        if (targetWindow.Hwnd != IntPtr.Zero)
         {
-            session.Dispose();
+            if (_sessions.TryRemove(targetWindow.Hwnd, out var session))
+            {
+                session.Dispose();
+            }
+
+            _gpuBackdropStore?.ClearWindow(targetWindow.Hwnd);
         }
     }
 
@@ -83,8 +92,8 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
         }
 
         _sessions.Clear();
-        _device?.Dispose();
-        _device = null;
+        _ownedDevice?.Dispose();
+        _ownedDevice = null;
     }
 
     private IDirect3DDevice GetOrCreateDevice()
@@ -92,7 +101,12 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
         lock (_deviceLock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            return _device ??= Direct3D11DeviceFactory.CreateDevice();
+            if (_gpuBackdropStore?.TryGetSharedDirect3DDevice() is { } sharedDevice)
+            {
+                return sharedDevice;
+            }
+
+            return _ownedDevice ??= Direct3D11DeviceFactory.CreateDevice();
         }
     }
 
@@ -115,6 +129,7 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
         private static AppCapabilityAccessStatus? _borderlessAccessStatus;
 
         private readonly IntPtr _hwnd;
+        private readonly OverlayBackdropGpuStore? _gpuBackdropStore;
         private readonly Action<IntPtr, CaptureSessionState> _removeSession;
         private readonly Direct3D11CaptureFramePool _framePool;
         private readonly GraphicsCaptureItem _item;
@@ -126,22 +141,25 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
         private CapturedFrame? _latestFrame;
         private int _conversionPending;
         private int _frameArrivedWhileConverting;
+        private int _deferredCpuSyncScheduled;
         private long _lastFrameConversionTimestamp;
         private bool _disposed;
 
         public CaptureSessionState(
             IntPtr hwnd,
             IDirect3DDevice device,
+            OverlayBackdropGpuStore? gpuBackdropStore,
             Action<IntPtr, CaptureSessionState> removeSession)
         {
             _hwnd = hwnd;
+            _gpuBackdropStore = gpuBackdropStore;
             _removeSession = removeSession;
             _item = GraphicsCaptureItemInterop.CreateForWindow(hwnd);
 
             _framePool = Direct3D11CaptureFramePool.CreateFreeThreaded(
                 device,
                 DirectXPixelFormat.B8G8R8A8UIntNormalized,
-                2,
+                3,
                 _item.Size);
 
             _framePool.FrameArrived += FramePool_FrameArrived;
@@ -223,7 +241,49 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
                 return;
             }
 
-            // 转换进行中时仅记录标记、不取走新帧，防止静态窗口（如 WebView 弹窗）的最后一帧被节流丢弃。
+            // 液态玻璃开启时，GPU 折射帧流必须与 CPU 识别回读彻底解耦：
+            // 无论当前是否正在做 15~40ms 的 CPU 识别帧转换，都第一时间取出最新帧做纯 GPU 显存拷贝并立即归还帧池。
+            if (_gpuBackdropStore?.HasActiveConsumers(_hwnd) == true)
+            {
+                Direct3D11CaptureFrame? latestGpuFrame = null;
+                try
+                {
+                    while (sender.TryGetNextFrame() is { } next)
+                    {
+                        latestGpuFrame?.Dispose();
+                        latestGpuFrame = next;
+                    }
+
+                    if (latestGpuFrame is null || _disposed)
+                    {
+                        return;
+                    }
+
+                    _gpuBackdropStore.PublishSurface(
+                        _hwnd,
+                        latestGpuFrame.Surface,
+                        latestGpuFrame.ContentSize.Width,
+                        latestGpuFrame.ContentSize.Height);
+                }
+                catch
+                {
+                    if (!_disposed)
+                    {
+                        _removeSession(_hwnd, this);
+                    }
+
+                    return;
+                }
+                finally
+                {
+                    latestGpuFrame?.Dispose();
+                }
+
+                TriggerBackgroundCpuConversionFromGpuStore();
+                return;
+            }
+
+            // 未开启液态玻璃时，走原始 100ms 识别节流路径，零额外 GPU 拷贝。
             if (Interlocked.Exchange(ref _conversionPending, 1) != 0)
             {
                 Volatile.Write(ref _frameArrivedWhileConverting, 1);
@@ -269,36 +329,7 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
                         frame.Dispose();
                         frame = null;
 
-                        CapturedFrame? previousFrame = null;
-                        var disposeCapturedFrame = false;
-
-                        lock (_frameLock)
-                        {
-                            if (_disposed)
-                            {
-                                disposeCapturedFrame = true;
-                            }
-                            else
-                            {
-                                previousFrame = _latestFrame;
-                                _latestFrame = capturedFrame;
-                            }
-                        }
-
-                        previousFrame?.Dispose();
-                        if (disposeCapturedFrame)
-                        {
-                            capturedFrame.Dispose();
-                            break;
-                        }
-
-                        try
-                        {
-                            _firstFrameReady.Set();
-                        }
-                        catch (ObjectDisposedException)
-                        {
-                        }
+                        PublishCapturedFrame(capturedFrame);
                     }
 
                     if (Volatile.Read(ref _frameArrivedWhileConverting) != 0)
@@ -339,6 +370,88 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
             }
         }
 
+        private void TriggerBackgroundCpuConversionFromGpuStore()
+        {
+            var remaining = GetRemainingConversionDelay();
+            if (remaining > TimeSpan.Zero)
+            {
+                ScheduleDeferredCpuConversion(remaining);
+                return;
+            }
+
+            if (Interlocked.Exchange(ref _conversionPending, 1) != 0)
+            {
+                ScheduleDeferredCpuConversion(MinimumFrameConversionInterval);
+                return;
+            }
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await ConvertLatestGpuBackdropFrameAsync().ConfigureAwait(false);
+                }
+                finally
+                {
+                    Volatile.Write(ref _conversionPending, 0);
+                }
+            }, CancellationToken.None);
+        }
+
+        private async Task ConvertLatestGpuBackdropFrameAsync()
+        {
+            if (_disposed || _gpuBackdropStore is null)
+            {
+                return;
+            }
+
+            using var sourceBitmap = await _gpuBackdropStore
+                .TryCopyLatestFrameToSoftwareBitmapAsync(_hwnd)
+                .ConfigureAwait(false);
+            if (_disposed || sourceBitmap is null)
+            {
+                return;
+            }
+
+            Volatile.Write(ref _lastFrameConversionTimestamp, Stopwatch.GetTimestamp());
+            var capturedFrame = ConvertSoftwareBitmapToCapturedFrame(sourceBitmap);
+            PublishCapturedFrame(capturedFrame);
+        }
+
+        private void PublishCapturedFrame(CapturedFrame capturedFrame)
+        {
+            CapturedFrame? previousFrame = null;
+            var disposeCapturedFrame = false;
+
+            lock (_frameLock)
+            {
+                if (_disposed)
+                {
+                    disposeCapturedFrame = true;
+                }
+                else
+                {
+                    previousFrame = _latestFrame;
+                    _latestFrame = capturedFrame;
+                }
+            }
+
+            previousFrame?.Dispose();
+            if (disposeCapturedFrame)
+            {
+                capturedFrame.Dispose();
+                return;
+            }
+
+            try
+            {
+                _firstFrameReady.Set();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+
         private TimeSpan GetRemainingConversionDelay()
         {
             lock (_frameLock)
@@ -361,6 +474,52 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
                 : TimeSpan.Zero;
         }
 
+        private void ScheduleDeferredCpuConversion(TimeSpan delay)
+        {
+            if (_disposed || _gpuBackdropStore is null || Interlocked.Exchange(ref _deferredCpuSyncScheduled, 1) != 0)
+            {
+                return;
+            }
+
+            var capturedTimestamp = Volatile.Read(ref _lastFrameConversionTimestamp);
+            var token = _disposeCts.Token;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(delay, token).ConfigureAwait(false);
+                    if (_disposed || Volatile.Read(ref _lastFrameConversionTimestamp) != capturedTimestamp)
+                    {
+                        return;
+                    }
+
+                    if (Interlocked.Exchange(ref _conversionPending, 1) != 0)
+                    {
+                        return;
+                    }
+
+                    try
+                    {
+                        await ConvertLatestGpuBackdropFrameAsync().ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Volatile.Write(ref _conversionPending, 0);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    Volatile.Write(ref _deferredCpuSyncScheduled, 0);
+                }
+            }, CancellationToken.None);
+        }
+
         private static async Task<CapturedFrame> CreateCapturedFrameAsync(Direct3D11CaptureFrame frame)
         {
             using var sourceBitmap = await SoftwareBitmap
@@ -368,6 +527,11 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
                 .AsTask()
                 .ConfigureAwait(false);
 
+            return ConvertSoftwareBitmapToCapturedFrame(sourceBitmap);
+        }
+
+        private static CapturedFrame ConvertSoftwareBitmapToCapturedFrame(SoftwareBitmap sourceBitmap)
+        {
             SoftwareBitmap? convertedBitmap = null;
             try
             {

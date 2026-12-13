@@ -19,6 +19,8 @@ internal static class SettingsKeys
 
     public const string InfoOverlayOpacityPercent = "InfoOverlayOpacityPercent";
 
+    public const string InfoOverlayLiquidGlassEnabled = "InfoOverlayLiquidGlassEnabled";
+
     public const string DismissedEncounterSeasonReminder = "DismissedEncounterSeasonReminder";
 
     public const string SpiritCatalogSourceId = "SpiritCatalogSourceId";

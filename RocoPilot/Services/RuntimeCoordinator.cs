@@ -30,6 +30,7 @@ public sealed class RuntimeCoordinator(
     public bool EncounterStatisticsEnabled => runtime.EncounterStatisticsEnabled;
     public bool InfoOverlayEncounterPanelEnabled => runtime.InfoOverlayEncounterPanelEnabled;
     public int InfoOverlayOpacityPercent => runtime.InfoOverlayOpacityPercent;
+    public bool InfoOverlayLiquidGlassEnabled => runtime.InfoOverlayLiquidGlassEnabled;
     public AutoBattleSettings AutoBattleSettings => runtime.AutoBattleSettings;
 
     public async Task<RuntimeTaskStartResult> StartAsync(RuntimeTaskStartOptions options, CancellationToken cancellationToken = default)
@@ -107,6 +108,7 @@ public sealed class RuntimeCoordinator(
     public void SetInfoOverlayLocked(bool isLocked) => runtime.SetInfoOverlayLocked(isLocked);
     public void SetInfoOverlayEncounterPanelEnabled(bool isEnabled) => runtime.SetInfoOverlayEncounterPanelEnabled(isEnabled);
     public void SetInfoOverlayOpacityPercent(int opacityPercent) => runtime.SetInfoOverlayOpacityPercent(opacityPercent);
+    public void SetInfoOverlayLiquidGlassEnabled(bool isEnabled) => runtime.SetInfoOverlayLiquidGlassEnabled(isEnabled);
     public void SetAutoBattleSettings(AutoBattleSettings settings) => runtime.SetAutoBattleSettings(settings);
 
     private CancellationTokenSource? CreateGameExitWatch()

@@ -8,6 +8,7 @@ using RocoPilot.Helpers;
 using RocoPilot.Models.Overlay;
 using RocoPilot.Models.Runtime;
 using RocoPilot.Services.Logging;
+using RocoPilot.Services.Overlay;
 using RocoPilot.Views.Windows;
 
 namespace RocoPilot.Services;
@@ -21,6 +22,7 @@ public sealed class InfoOverlayService : IInfoOverlayService, IInfoOverlayNotifi
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly IStatisticsService _statisticsService;
     private readonly ISpiritCatalogService _spiritCatalogService;
+    private readonly OverlayBackdropGpuStore? _gpuBackdropStore;
 
     private InfoOverlayWindow? _overlayWindow;
     private InfoOverlayWindow? _islandWindow;
@@ -32,11 +34,13 @@ public sealed class InfoOverlayService : IInfoOverlayService, IInfoOverlayNotifi
     public InfoOverlayService(
         IStatisticsService statisticsService,
         ISpiritCatalogService spiritCatalogService,
-        ILogger<InfoOverlayService> logger)
+        ILogger<InfoOverlayService> logger,
+        OverlayBackdropGpuStore? gpuBackdropStore = null)
     {
         _statisticsService = statisticsService;
         _spiritCatalogService = spiritCatalogService;
         _logger = logger;
+        _gpuBackdropStore = gpuBackdropStore;
         _dispatcherQueue = App.MainWindow.DispatcherQueue;
     }
 
@@ -89,6 +93,15 @@ public sealed class InfoOverlayService : IInfoOverlayService, IInfoOverlayNotifi
         {
             _overlayWindow?.SetOpacity(clamped);
             _islandWindow?.SetOpacity(clamped);
+        });
+    }
+
+    public void SetLiquidGlassEnabled(bool isEnabled)
+    {
+        RunOnDispatcher(() =>
+        {
+            _overlayWindow?.SetLiquidGlassEnabled(isEnabled);
+            _islandWindow?.SetLiquidGlassEnabled(isEnabled);
         });
     }
 
@@ -145,16 +158,25 @@ public sealed class InfoOverlayService : IInfoOverlayService, IInfoOverlayNotifi
                 state.TargetWindow,
                 state.Options.InfoOverlayLocked,
                 state.Options.EncounterStatisticsEnabled,
-                state.Options.AutoBattleSettings.IsEnabled);
+                state.Options.AutoBattleSettings.IsEnabled,
+                isIsland: false,
+                gpuBackdropStore: _gpuBackdropStore);
             var records = _overlayWindow;
             records.Closed += (_, _) => { if (ReferenceEquals(_overlayWindow, records)) _overlayWindow = null; };
             records.SetOpacity(state.Options.InfoOverlayOpacityPercent);
+            records.SetLiquidGlassEnabled(state.Options.InfoOverlayLiquidGlassEnabled);
             records.SetEncounterPanelVisible(state.Options.InfoOverlayEncounterPanelEnabled);
-            _islandWindow = new InfoOverlayWindow(state.TargetWindow, state.Options.InfoOverlayLocked,
-                state.Options.EncounterStatisticsEnabled, state.Options.AutoBattleSettings.IsEnabled, isIsland: true);
+            _islandWindow = new InfoOverlayWindow(
+                state.TargetWindow,
+                state.Options.InfoOverlayLocked,
+                state.Options.EncounterStatisticsEnabled,
+                state.Options.AutoBattleSettings.IsEnabled,
+                isIsland: true,
+                gpuBackdropStore: _gpuBackdropStore);
             var island = _islandWindow;
             island.Closed += (_, _) => { if (ReferenceEquals(_islandWindow, island)) _islandWindow = null; };
             island.SetOpacity(state.Options.InfoOverlayOpacityPercent);
+            island.SetLiquidGlassEnabled(state.Options.InfoOverlayLiquidGlassEnabled);
             _overlayWindow.UpdateSnapshot(_lastSnapshot!);
             _islandWindow.UpdateUidNotice(_uidNotice);
             _islandWindow.UpdateSnapshot(_lastSnapshot!);

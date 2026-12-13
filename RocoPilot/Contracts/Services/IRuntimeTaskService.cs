@@ -33,6 +33,11 @@ public interface IRuntimeTaskService
         get;
     }
 
+    bool InfoOverlayLiquidGlassEnabled
+    {
+        get;
+    }
+
     AutoBattleSettings AutoBattleSettings
     {
         get;
@@ -55,6 +60,8 @@ public interface IRuntimeTaskService
     void SetInfoOverlayEncounterPanelEnabled(bool isEnabled);
 
     void SetInfoOverlayOpacityPercent(int opacityPercent);
+
+    void SetInfoOverlayLiquidGlassEnabled(bool isEnabled);
 
     void SetAutoBattleSettings(AutoBattleSettings settings);
 

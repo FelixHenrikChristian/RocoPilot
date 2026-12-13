@@ -16,6 +16,7 @@ using RocoPilot.Models.TextRecognition;
 using RocoPilot.Services.IndependentTasks.Engine;
 using RocoPilot.Services.Recognition;
 using RocoPilot.Services.RedeemCodes;
+using RocoPilot.Services.TextRecognition;
 
 namespace RocoPilot.Services.IndependentTasks;
 
@@ -25,6 +26,7 @@ public sealed class RedeemCodeRunner(
     IKeyboardInputService keyboard,
     IMouseInputService mouse,
     ITextRecognitionService ocr,
+    OnnxTextLocator textLocator,
     IClipboardTextService clipboard,
     IRedeemWindowFinder windowFinder,
     IGameWindowService? gameWindowService = null,
@@ -33,8 +35,6 @@ public sealed class RedeemCodeRunner(
     private enum Step { World, Menu, Settings, UserTab, RedeemPage, Exit }
 
     private const double TemplateThreshold = 0.88;
-    private const double CdKeyTemplateThreshold = 0.86;
-    private const double CdKeyTitleReferenceWidth = 308d;
     private static readonly TimeSpan ToastWaitTimeout = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan ToastClearTimeout = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan RedeemPageLoadTimeout = TimeSpan.FromSeconds(25);
@@ -44,6 +44,17 @@ public sealed class RedeemCodeRunner(
     internal int ToastPollDelayMs { get; init; } = 320;
     internal int BetweenCodesDelayMs { get; init; } = 500;
     internal int RateLimitRetryDelayMs { get; init; } = 2200;
+
+    internal sealed record CdKeyPageLayout(
+        RecognitionRegion TitleBounds,
+        RecognitionRegion ClaimBounds,
+        RecognitionRegion? InputBounds,
+        RecognitionRegion ClientBounds,
+        int InputClientX,
+        int InputClientY,
+        int ClaimClientX,
+        int ClaimClientY,
+        double EstimatedScale);
 
     public async Task<string> RunAsync(
         RuntimeTaskState state,
@@ -78,6 +89,7 @@ public sealed class RedeemCodeRunner(
             var succeededCount = 0;
             var alreadyRedeemedCount = 0;
             var failedCount = 0;
+            var unrecognizedCount = 0;
             var processedAllCodes = false;
 
             while (true)
@@ -97,8 +109,9 @@ public sealed class RedeemCodeRunner(
                     succeededCount = pageResult.Succeeded;
                     alreadyRedeemedCount = pageResult.AlreadyRedeemed;
                     failedCount = pageResult.Failed;
+                    unrecognizedCount = pageResult.Unrecognized;
                     processedAllCodes = true;
-                    loop.CommittedOutcome = FormatOutcome(succeededCount, alreadyRedeemedCount, failedCount);
+                    loop.CommittedOutcome = FormatOutcome(succeededCount, alreadyRedeemedCount, failedCount, unrecognizedCount);
 
                     if (trackedCdKeyWindow is not null)
                     {
@@ -196,17 +209,17 @@ public sealed class RedeemCodeRunner(
                         case Step.Exit:
                             if (await screen.World(token) is not null)
                             {
-                                return FormatOutcome(succeededCount, alreadyRedeemedCount, failedCount);
+                                return FormatOutcome(succeededCount, alreadyRedeemedCount, failedCount, unrecognizedCount);
                             }
 
                             if (windowFinder.FindRedeemWindow() is { } strayWindow)
                             {
-                                await TryCloseRedeemPageAsync(state, strayWindow, token);
+                                await CloseRedeemPageAsync(state, strayWindow, token);
                                 loop.RequireFreshFrame();
                                 break;
                             }
 
-                            if (await SettingsHeader() is not null || await MenuSettings() is not null)
+                            if (await RedeemLabel() is not null || await SettingsHeader() is not null || await MenuSettings() is not null)
                             {
                                 await loop.RepeatKeyAsync("Esc");
                             }
@@ -274,7 +287,7 @@ public sealed class RedeemCodeRunner(
         return await screen.Find("redeem-code/go-button", rowRegion, token, TemplateThreshold);
     }
 
-    private async Task<(int Succeeded, int AlreadyRedeemed, int Failed)> ProcessRedeemPageAsync(
+    private async Task<(int Succeeded, int AlreadyRedeemed, int Failed, int Unrecognized)> ProcessRedeemPageAsync(
         RuntimeTaskState state,
         IReadOnlyList<RedeemCodeEntry> codes,
         Action<IndependentTaskProgress> progress,
@@ -284,7 +297,7 @@ public sealed class RedeemCodeRunner(
     {
         progress(new("兑换码领取", "等待 CDKey 兑换页加载"));
 
-        var (activeWindow, titleMatch, claimMatch, backMatch) = await WaitForRedeemPageLayoutAsync(
+        var (activeWindow, layout) = await WaitForRedeemPageLayoutAsync(
             state,
             trackWindow,
             progress,
@@ -293,7 +306,13 @@ public sealed class RedeemCodeRunner(
         var succeeded = 0;
         var alreadyRedeemed = 0;
         var failed = 0;
-        var method = state.Options.AutoBattleSettings.KeyboardInputMethod;
+        var unrecognized = 0;
+
+        // 独立 CDKey 兑换页是浏览器弹窗，PostMessage 无法把 Ctrl+V 送进内嵌 WebView 输入框，自动切为 SendInput。
+        var configuredMethod = state.Options.AutoBattleSettings.KeyboardInputMethod;
+        var method = activeWindow.Hwnd != state.TargetWindow.Hwnd && configuredMethod == KeyboardInputMethod.PostMessage
+            ? KeyboardInputMethod.SendInput
+            : configuredMethod;
         var keyOptions = new KeyboardInputOptions
         {
             Method = method,
@@ -308,7 +327,7 @@ public sealed class RedeemCodeRunner(
 
             if (i > 0)
             {
-                await WaitForToastClearAsync(state, activeWindow, titleMatch, token);
+                await WaitForToastClearAsync(state, activeWindow, layout, token);
                 if (BetweenCodesDelayMs > 0)
                 {
                     await Task.Delay(BetweenCodesDelayMs, token);
@@ -318,8 +337,7 @@ public sealed class RedeemCodeRunner(
             var (outcome, toastText) = await RedeemSingleCodeAsync(
                 state,
                 activeWindow,
-                titleMatch,
-                claimMatch,
+                layout,
                 entry,
                 method,
                 keyOptions,
@@ -329,12 +347,11 @@ public sealed class RedeemCodeRunner(
             {
                 logger?.LogWarning("兑换码 {Code} 触发频率限制（{Text}），稍后重试一次", entry.Code, toastText);
                 await Task.Delay(RateLimitRetryDelayMs, token);
-                await WaitForToastClearAsync(state, activeWindow, titleMatch, token);
+                await WaitForToastClearAsync(state, activeWindow, layout, token);
                 (outcome, toastText) = await RedeemSingleCodeAsync(
                     state,
                     activeWindow,
-                    titleMatch,
-                    claimMatch,
+                    layout,
                     entry,
                     method,
                     keyOptions,
@@ -353,6 +370,11 @@ public sealed class RedeemCodeRunner(
                     logger?.LogInformation("兑换码 {Code} 已领取或达到限量（{Text}）", entry.Code, toastText);
                     break;
 
+                case RedeemCodeToastOutcome.None:
+                    unrecognized++;
+                    logger?.LogWarning("兑换码 {Code} 已提交，但未识别到结果提示", entry.Code);
+                    break;
+
                 default:
                     failed++;
                     logger?.LogWarning("兑换码 {Code} 未能领取（状态 {Outcome}，提示：{Text}）",
@@ -367,11 +389,11 @@ public sealed class RedeemCodeRunner(
         }
 
         progress(new("兑换码领取", "关闭 CDKey 兑换页返回游戏"));
-        await CloseRedeemPageViaBackArrowAsync(state, activeWindow, backMatch, token);
-        return (succeeded, alreadyRedeemed, failed);
+        await CloseRedeemPageAsync(state, activeWindow, token);
+        return (succeeded, alreadyRedeemed, failed, unrecognized);
     }
 
-    private async Task<(CaptureTargetWindow Window, ImageMatchResult Title, ImageMatchResult Claim, ImageMatchResult? Back)> WaitForRedeemPageLayoutAsync(
+    private async Task<(CaptureTargetWindow Window, CdKeyPageLayout Layout)> WaitForRedeemPageLayoutAsync(
         RuntimeTaskState state,
         Action<CaptureTargetWindow?> trackWindow,
         Action<IndependentTaskProgress> progress,
@@ -410,10 +432,22 @@ public sealed class RedeemCodeRunner(
             using var frame = await Task.Run(() => capture.Capture(candidateWindow, state.Options.CaptureMethod), token);
             if (frame is not null)
             {
-                var (title, claim, back) = await DetectCdKeyLayoutAsync(frame, candidateWindow, token);
-                if (title is not null && claim is not null)
+                var layout = await DetectCdKeyLayoutAsync(textLocator, images, frame, candidateWindow, token);
+                if (layout is not null)
                 {
-                    return (candidateWindow, title, claim, back);
+                    logger?.LogDebug(
+                        "已定位 CDKey 兑换页（窗口 {Title} {ClientW}x{ClientH}，帧 {FrameW}x{FrameH}）：输入框 ({InputX},{InputY})，领取 ({ClaimX},{ClaimY})，缩放 {Scale:F2}",
+                        candidateWindow.Title,
+                        candidateWindow.ClientWidth,
+                        candidateWindow.ClientHeight,
+                        frame.Width,
+                        frame.Height,
+                        layout.InputClientX,
+                        layout.InputClientY,
+                        layout.ClaimClientX,
+                        layout.ClaimClientY,
+                        layout.EstimatedScale);
+                    return (candidateWindow, layout);
                 }
             }
 
@@ -423,7 +457,13 @@ public sealed class RedeemCodeRunner(
         throw new TaskStalledException("兑换码领取等待超时：未检测到 CDKey 兑换页。");
     }
 
-    private async Task<(ImageMatchResult? Title, ImageMatchResult? Claim, ImageMatchResult? Back)> DetectCdKeyLayoutAsync(
+    /// <summary>
+    /// 统一使用 ONNX 文字检测定位 CDKey 兑换页中的「兑换码」「请输入兑换码」「领取」三处文本，
+    /// 天然适应任意分辨率、屏幕比例、黑边、Windows DPI 与网页缩放，不依赖模板尺度。
+    /// </summary>
+    internal static async Task<CdKeyPageLayout?> DetectCdKeyLayoutAsync(
+        OnnxTextLocator textLocator,
+        IImageMatchingService images,
         CapturedFrame frame,
         CaptureTargetWindow window,
         CancellationToken token)
@@ -431,114 +471,145 @@ public sealed class RedeemCodeRunner(
         RecognitionRegionImageHelper.TryGetClientAreaInCapturedFrame(frame, window, out var cx, out var cy, out var cw, out var ch);
         if (cw <= 0 || ch <= 0)
         {
-            return (null, null, null);
+            return null;
         }
 
-        // CDKey 兑换页窗口可能包含浏览器导航栏，按客户区宽度推算缩放更稳定，并用容差覆盖纵横比差异。
-        var scale = Math.Min(cw / 2048d, ch / 1152d);
-        var options = new ImageMatchOptions
+        var boxes = await textLocator.DetectTextBoxesAsync(frame, window, token);
+        if (boxes.Count == 0)
         {
-            MinimumScore = CdKeyTemplateThreshold,
-            TemplateScaleX = scale,
-            TemplateScaleY = scale,
-            ScaleTolerance = 0.08
-        };
-
-        var titleRegion = new RecognitionRegion
-        {
-            X = cx + (int)Math.Round(cw * 0.25),
-            Y = cy + (int)Math.Round(ch * 0.18),
-            Width = (int)Math.Round(cw * 0.50),
-            Height = (int)Math.Round(ch * 0.42),
-            Enabled = true
-        };
-        var titleResult = await images.MatchAsync(frame, titleRegion, "2048x1152/redeem-code/cdkey-title.png", options, token);
-        if (!titleResult.IsMatch)
-        {
-            return (null, null, null);
+            return null;
         }
 
-        var claimRegion = new RecognitionRegion
+        var claimCandidates = boxes
+            .Where(item => item.Text == "领取" || (item.Text.Contains("领取", StringComparison.Ordinal) && item.Text.Length <= 4))
+            .OrderByDescending(item => item.Region.Y)
+            .ToList();
+
+        var titleCandidates = boxes
+            .Where(item => item.Text.Contains("兑换码", StringComparison.Ordinal)
+                && !item.Text.Contains("请输入", StringComparison.Ordinal)
+                && !item.Text.Contains("CDKey", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (claimCandidates.Count == 0 || titleCandidates.Count == 0)
         {
-            X = cx + (int)Math.Round(cw * 0.30),
-            Y = cy + (int)Math.Round(ch * 0.72),
-            Width = (int)Math.Round(cw * 0.40),
-            Height = (int)Math.Round(ch * 0.28),
-            Enabled = true
-        };
-        var claimResult = await images.MatchAsync(frame, claimRegion, "2048x1152/redeem-code/cdkey-claim.png", options, token);
-        if (!claimResult.IsMatch)
-        {
-            return (titleResult, null, null);
+            return null;
         }
 
-        var backRegion = new RecognitionRegion
-        {
-            X = cx + (int)Math.Round(cw * 0.80),
-            Y = cy,
-            Width = (int)Math.Round(cw * 0.20),
-            Height = (int)Math.Round(ch * 0.28),
-            Enabled = true
-        };
-        var backResult = await images.MatchAsync(frame, backRegion, "2048x1152/redeem-code/cdkey-back.png", options, token);
+        // 配对上下对齐的「兑换码」标题与「领取」按钮，杜绝页面其他文字误配。
+        RecognitionRegion? matchedTitle = null;
+        RecognitionRegion? matchedClaim = null;
+        var bestHorizontalOffset = double.MaxValue;
 
-        return (titleResult, claimResult, backResult.IsMatch ? backResult : null);
+        foreach (var claim in claimCandidates)
+        {
+            var claimCenterX = claim.Region.X + claim.Region.Width / 2d;
+            var claimCenterY = claim.Region.Y + claim.Region.Height / 2d;
+
+            foreach (var title in titleCandidates)
+            {
+                var titleCenterX = title.Region.X + title.Region.Width / 2d;
+                var titleCenterY = title.Region.Y + title.Region.Height / 2d;
+                var verticalSpan = claimCenterY - titleCenterY;
+                if (verticalSpan < 60)
+                {
+                    continue;
+                }
+
+                var horizontalOffset = Math.Abs(claimCenterX - titleCenterX);
+                if (horizontalOffset > Math.Max(120, verticalSpan * 0.45))
+                {
+                    continue;
+                }
+
+                if (horizontalOffset < bestHorizontalOffset)
+                {
+                    bestHorizontalOffset = horizontalOffset;
+                    matchedTitle = title.Region;
+                    matchedClaim = claim.Region;
+                }
+            }
+        }
+
+        if (matchedTitle is null || matchedClaim is null)
+        {
+            return null;
+        }
+
+        var titleYCenter = matchedTitle.Y + matchedTitle.Height / 2d;
+        var claimYCenter = matchedClaim.Y + matchedClaim.Height / 2d;
+        var span = claimYCenter - titleYCenter;
+        var estimatedScale = span / 600d;
+
+        var inputBox = boxes
+            .Where(item => item.Text.Contains("请输入", StringComparison.Ordinal)
+                && item.Region.Y > matchedTitle.Y
+                && item.Region.Y < matchedClaim.Y)
+            .OrderBy(item => Math.Abs((item.Region.Y + item.Region.Height / 2d) - (titleYCenter + span * 0.36)))
+            .Select(item => item.Region)
+            .FirstOrDefault();
+
+        var centerX = ((matchedTitle.X + matchedTitle.Width / 2d) + (matchedClaim.X + matchedClaim.Width / 2d)) / 2d;
+        var inputFrameX = inputBox is not null
+            ? inputBox.X + inputBox.Width / 2d
+            : centerX;
+        var inputFrameY = inputBox is not null
+            ? inputBox.Y + inputBox.Height / 2d
+            : titleYCenter + span * 0.36;
+        var claimFrameX = matchedClaim.X + matchedClaim.Width / 2d;
+        var claimFrameY = claimYCenter;
+
+        // 用同一帧直接换算客户区坐标，保证检测帧与点击坐标完全一致。
+        var screen = new DailyTaskScreen(frame, window, images);
+        var clientBounds = new RecognitionRegion { X = cx, Y = cy, Width = cw, Height = ch, Enabled = true };
+
+        return new CdKeyPageLayout(
+            matchedTitle,
+            matchedClaim,
+            inputBox,
+            clientBounds,
+            screen.ClientX(inputFrameX),
+            screen.ClientY(inputFrameY),
+            screen.ClientX(claimFrameX),
+            screen.ClientY(claimFrameY),
+            estimatedScale);
     }
 
     private async Task<(RedeemCodeToastOutcome Outcome, string? RawText)> RedeemSingleCodeAsync(
         RuntimeTaskState state,
         CaptureTargetWindow activeWindow,
-        ImageMatchResult titleMatch,
-        ImageMatchResult claimMatch,
+        CdKeyPageLayout layout,
         RedeemCodeEntry entry,
         KeyboardInputMethod method,
         KeyboardInputOptions keyOptions,
         CancellationToken token)
     {
-        using (var layoutFrame = await Task.Run(() => capture.Capture(activeWindow, state.Options.CaptureMethod), token))
+        await EnsureWindowForegroundAsync(activeWindow, token);
+        await mouse.ClickAsync(activeWindow.Hwnd, layout.InputClientX, layout.InputClientY, method, token);
+        await DelayAsync(InputActionDelayMs, token);
+
+        await keyboard.SendSequenceAsync(activeWindow.Hwnd, "Ctrl+A", keyOptions, token);
+        await DelayAsync(Math.Max(40, InputActionDelayMs / 2), token);
+        await keyboard.SendSequenceAsync(activeWindow.Hwnd, "Backspace", keyOptions, token);
+        await DelayAsync(Math.Max(40, InputActionDelayMs / 2), token);
+
+        if (!clipboard.TrySetText(entry.Code))
         {
-            var screen = layoutFrame is not null
-                ? new DailyTaskScreen(layoutFrame, activeWindow, images)
-                : null;
-
-            var titleCenterX = titleMatch.X + titleMatch.Width / 2d;
-            var titleBottom = titleMatch.Y + titleMatch.Height;
-            var inputFrameY = titleBottom + (claimMatch.Y - titleBottom) * 0.26;
-            var claimFrameX = claimMatch.X + claimMatch.Width / 2d;
-            var claimFrameY = claimMatch.Y + claimMatch.Height / 2d;
-
-            var inputClientX = screen?.ClientX(titleCenterX) ?? (int)Math.Round(titleCenterX);
-            var inputClientY = screen?.ClientY(inputFrameY) ?? (int)Math.Round(inputFrameY);
-            var claimClientX = screen?.ClientX(claimFrameX) ?? (int)Math.Round(claimFrameX);
-            var claimClientY = screen?.ClientY(claimFrameY) ?? (int)Math.Round(claimFrameY);
-
-            await EnsureWindowForegroundAsync(activeWindow, token);
-            await mouse.ClickAsync(activeWindow.Hwnd, inputClientX, inputClientY, method, token);
-            await DelayAsync(InputActionDelayMs, token);
-
-            await keyboard.SendSequenceAsync(activeWindow.Hwnd, "Ctrl+A", keyOptions, token);
-            await DelayAsync(Math.Max(40, InputActionDelayMs / 2), token);
-            await keyboard.SendSequenceAsync(activeWindow.Hwnd, "Backspace", keyOptions, token);
-            await DelayAsync(Math.Max(40, InputActionDelayMs / 2), token);
-
-            if (!clipboard.TrySetText(entry.Code))
-            {
-                throw new InvalidOperationException("写入剪贴板失败，无法粘贴兑换码。");
-            }
-
-            await keyboard.SendSequenceAsync(activeWindow.Hwnd, "Ctrl+V", keyOptions, token);
-            await DelayAsync(InputActionDelayMs, token);
-
-            await mouse.ClickAsync(activeWindow.Hwnd, claimClientX, claimClientY, method, token);
+            throw new InvalidOperationException("写入剪贴板失败，无法粘贴兑换码。");
         }
 
-        return await WaitForToastResultAsync(state, activeWindow, titleMatch, token);
+        await keyboard.SendSequenceAsync(activeWindow.Hwnd, "Ctrl+V", keyOptions, token);
+        await DelayAsync(InputActionDelayMs, token);
+
+        await mouse.ClickAsync(activeWindow.Hwnd, layout.ClaimClientX, layout.ClaimClientY, method, token);
+
+        return await WaitForToastResultAsync(state, activeWindow, layout, token);
     }
 
     private async Task<(RedeemCodeToastOutcome Outcome, string? RawText)> WaitForToastResultAsync(
         RuntimeTaskState state,
         CaptureTargetWindow activeWindow,
-        ImageMatchResult titleMatch,
+        CdKeyPageLayout layout,
         CancellationToken token)
     {
         var timer = Stopwatch.StartNew();
@@ -551,7 +622,7 @@ public sealed class RedeemCodeRunner(
                 continue;
             }
 
-            var toastRegion = BuildToastRegion(frame, titleMatch);
+            var toastRegion = BuildToastRegion(frame, layout);
             var recognition = await ocr.RecognizeAsync(frame, toastRegion, TextRecognitionMethod.OnnxOcr, token);
             var outcome = RedeemCodeToastClassifier.Classify(recognition.Text);
             if (outcome != RedeemCodeToastOutcome.None)
@@ -566,7 +637,7 @@ public sealed class RedeemCodeRunner(
     private async Task WaitForToastClearAsync(
         RuntimeTaskState state,
         CaptureTargetWindow activeWindow,
-        ImageMatchResult titleMatch,
+        CdKeyPageLayout layout,
         CancellationToken token)
     {
         var timer = Stopwatch.StartNew();
@@ -578,7 +649,7 @@ public sealed class RedeemCodeRunner(
                 return;
             }
 
-            var toastRegion = BuildToastRegion(frame, titleMatch);
+            var toastRegion = BuildToastRegion(frame, layout);
             var recognition = await ocr.RecognizeAsync(frame, toastRegion, TextRecognitionMethod.OnnxOcr, token);
             if (RedeemCodeToastClassifier.Classify(recognition.Text) == RedeemCodeToastOutcome.None)
             {
@@ -589,10 +660,9 @@ public sealed class RedeemCodeRunner(
         }
     }
 
-    private async Task CloseRedeemPageViaBackArrowAsync(
+    private async Task CloseRedeemPageAsync(
         RuntimeTaskState state,
         CaptureTargetWindow activeWindow,
-        ImageMatchResult? backMatch,
         CancellationToken token)
     {
         var method = state.Options.AutoBattleSettings.KeyboardInputMethod;
@@ -606,32 +676,10 @@ public sealed class RedeemCodeRunner(
                 return;
             }
 
-            using var frame = await Task.Run(() => capture.Capture(activeWindow, state.Options.CaptureMethod), token);
-            if (frame is null)
+            if (isSeparateWindow)
             {
-                if (isSeparateWindow && windowFinder.FindRedeemWindow() is null)
-                {
-                    return;
-                }
-
-                await DelayAsync(ToastPollDelayMs, token);
-                continue;
-            }
-
-            var (title, _, freshBack) = await DetectCdKeyLayoutAsync(frame, activeWindow, token);
-            if (!isSeparateWindow && title is null)
-            {
-                return;
-            }
-
-            var arrow = freshBack ?? backMatch;
-            if (arrow is not null)
-            {
-                var screen = new DailyTaskScreen(frame, activeWindow, images);
-                var clickX = screen.ClientX(arrow.X + arrow.Width / 2d);
-                var clickY = screen.ClientY(arrow.Y + arrow.Height / 2d);
                 await EnsureWindowForegroundAsync(activeWindow, token);
-                await mouse.ClickAsync(activeWindow.Hwnd, clickX, clickY, method, token);
+                await mouse.ClickWindowCloseButtonAsync(activeWindow.Hwnd, method, token);
             }
             else
             {
@@ -642,27 +690,7 @@ public sealed class RedeemCodeRunner(
                 }, token);
             }
 
-            await DelayAsync(Math.Max(300, ToastPollDelayMs * 2), token);
-        }
-    }
-
-    private async Task TryCloseRedeemPageAsync(
-        RuntimeTaskState state,
-        CaptureTargetWindow cdKeyWindow,
-        CancellationToken token)
-    {
-        try
-        {
-            using var frame = await Task.Run(() => capture.Capture(cdKeyWindow, state.Options.CaptureMethod), token);
-            if (frame is not null)
-            {
-                var (_, _, back) = await DetectCdKeyLayoutAsync(frame, cdKeyWindow, token);
-                await CloseRedeemPageViaBackArrowAsync(state, cdKeyWindow, back, token);
-            }
-        }
-        finally
-        {
-            capture.Release(cdKeyWindow, state.Options.CaptureMethod);
+            await DelayAsync(Math.Max(250, ToastPollDelayMs * 2), token);
         }
     }
 
@@ -686,14 +714,22 @@ public sealed class RedeemCodeRunner(
         }
     }
 
-    internal static RecognitionRegion BuildToastRegion(CapturedFrame frame, ImageMatchResult titleMatch)
+    internal static RecognitionRegion BuildToastRegion(CapturedFrame frame, CdKeyPageLayout layout)
     {
-        var scale = titleMatch.Width / CdKeyTitleReferenceWidth;
-        var centerX = titleMatch.X + titleMatch.Width / 2d;
-        var left = Math.Clamp((int)Math.Round(centerX - 340 * scale), 0, Math.Max(0, frame.Width - 1));
-        var right = Math.Clamp((int)Math.Round(centerX + 340 * scale), left + 1, frame.Width);
-        var top = Math.Clamp((int)Math.Round(titleMatch.Y - 215 * scale), 0, Math.Max(0, frame.Height - 1));
-        var bottom = Math.Clamp((int)Math.Round(titleMatch.Y - 125 * scale), top + 1, frame.Height);
+        var titleCenterY = layout.TitleBounds.Y + layout.TitleBounds.Height / 2d;
+        var claimCenterY = layout.ClaimBounds.Y + layout.ClaimBounds.Height / 2d;
+        var span = Math.Max(60d, claimCenterY - titleCenterY);
+        var centerX = ((layout.TitleBounds.X + layout.TitleBounds.Width / 2d)
+            + (layout.ClaimBounds.X + layout.ClaimBounds.Width / 2d)) / 2d;
+        var toastCenterY = titleCenterY - span * 0.362;
+        var halfWidth = span * 0.56;
+        var halfHeight = span * 0.068;
+
+        var minTop = Math.Clamp(layout.ClientBounds.Y, 0, Math.Max(0, frame.Height - 1));
+        var left = Math.Clamp((int)Math.Round(centerX - halfWidth), 0, Math.Max(0, frame.Width - 1));
+        var right = Math.Clamp((int)Math.Round(centerX + halfWidth), left + 1, frame.Width);
+        var top = Math.Clamp((int)Math.Round(toastCenterY - halfHeight), minTop, Math.Max(minTop, frame.Height - 1));
+        var bottom = Math.Clamp((int)Math.Round(toastCenterY + halfHeight), top + 1, frame.Height);
 
         return new RecognitionRegion
         {
@@ -709,19 +745,20 @@ public sealed class RedeemCodeRunner(
     private static Task DelayAsync(int ms, CancellationToken token)
         => ms > 0 ? Task.Delay(ms, token) : Task.CompletedTask;
 
-    internal static string FormatOutcome(int succeeded, int alreadyRedeemed, int failed)
+    internal static string FormatOutcome(int succeeded, int alreadyRedeemed, int failed, int unrecognized = 0)
     {
         var parts = new List<string>();
         if (succeeded > 0) parts.Add($"成功 {succeeded} 个");
         if (alreadyRedeemed > 0) parts.Add($"已领取/限量 {alreadyRedeemed} 个");
         if (failed > 0) parts.Add($"未生效 {failed} 个");
+        if (unrecognized > 0) parts.Add($"结果未识别 {unrecognized} 个");
 
         if (parts.Count == 0)
         {
             return "成功：未执行兑换";
         }
 
-        var prefix = succeeded > 0 || failed == 0 ? "成功" : "完成";
+        var prefix = succeeded > 0 || (failed == 0 && unrecognized == 0) ? "成功" : "完成";
         return $"{prefix}：{string.Join("，", parts)}";
     }
 

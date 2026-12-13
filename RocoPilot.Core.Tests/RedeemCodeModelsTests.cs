@@ -105,6 +105,7 @@ public sealed class RedeemCodeModelsTests
     [DataRow("您已兑换过同类型礼包", RedeemCodeToastOutcome.AlreadyRedeemed)]
     [DataRow("兑换码已过期", RedeemCodeToastOutcome.InvalidOrExpired)]
     [DataRow("兑换码不存在", RedeemCodeToastOutcome.InvalidOrExpired)]
+    [DataRow("非常询歉您输入的口今码不在总换时间！", RedeemCodeToastOutcome.InvalidOrExpired)]
     [DataRow("操作过于频繁，请稍后再试", RedeemCodeToastOutcome.RateLimited)]
     [DataRow("", RedeemCodeToastOutcome.None)]
     [DataRow("   ", RedeemCodeToastOutcome.None)]

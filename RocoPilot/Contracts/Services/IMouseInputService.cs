@@ -30,4 +30,11 @@ public interface IMouseInputService
         int delta,
         KeyboardInputMethod method = KeyboardInputMethod.SendInput,
         CancellationToken cancellationToken = default);
+
+    /// <summary>用真实鼠标点击窗口标题栏右上角的系统关闭按钮（×）。</summary>
+    Task ClickWindowCloseButtonAsync(
+        IntPtr hwnd,
+        KeyboardInputMethod method = KeyboardInputMethod.SendInput,
+        CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
 }

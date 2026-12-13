@@ -120,10 +120,12 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
         private readonly GraphicsCaptureItem _item;
         private readonly GraphicsCaptureSession _session;
         private readonly ManualResetEventSlim _firstFrameReady = new(false);
+        private readonly CancellationTokenSource _disposeCts = new();
         private readonly object _frameLock = new();
 
         private CapturedFrame? _latestFrame;
         private int _conversionPending;
+        private int _frameArrivedWhileConverting;
         private long _lastFrameConversionTimestamp;
         private bool _disposed;
 
@@ -191,6 +193,7 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
             }
 
             _disposed = true;
+            _disposeCts.Cancel();
             _firstFrameReady.Set();
             _framePool.FrameArrived -= FramePool_FrameArrived;
             _item.Closed -= Item_Closed;
@@ -220,96 +223,142 @@ public sealed class WindowsGraphicsCaptureBackend(ILogger<WindowsGraphicsCapture
                 return;
             }
 
+            // 转换进行中时仅记录标记、不取走新帧，防止静态窗口（如 WebView 弹窗）的最后一帧被节流丢弃。
+            if (Interlocked.Exchange(ref _conversionPending, 1) != 0)
+            {
+                Volatile.Write(ref _frameArrivedWhileConverting, 1);
+                return;
+            }
+
             Direct3D11CaptureFrame? frame = null;
-            var ownsConversion = false;
+            var disposeToken = _disposeCts.Token;
+            var ownsConversion = true;
 
             try
             {
-                frame = sender.TryGetNextFrame();
-                if (frame is null)
+                while (!_disposed)
                 {
-                    return;
-                }
+                    Volatile.Write(ref _frameArrivedWhileConverting, 0);
 
-                ownsConversion = Interlocked.Exchange(ref _conversionPending, 1) == 0;
-                if (!ownsConversion)
-                {
-                    return;
-                }
-
-                if (!ShouldConvertFrame())
-                {
-                    return;
-                }
-
-                var capturedFrame = await CreateCapturedFrameAsync(frame).ConfigureAwait(false);
-                CapturedFrame? previousFrame = null;
-                var disposeCapturedFrame = false;
-
-                lock (_frameLock)
-                {
-                    if (_disposed)
+                    while (sender.TryGetNextFrame() is { } next)
                     {
-                        disposeCapturedFrame = true;
+                        frame?.Dispose();
+                        frame = next;
                     }
-                    else
+
+                    if (frame is not null)
                     {
-                        previousFrame = _latestFrame;
-                        _latestFrame = capturedFrame;
+                        var remaining = GetRemainingConversionDelay();
+                        if (remaining > TimeSpan.Zero)
+                        {
+                            await Task.Delay(remaining, disposeToken).ConfigureAwait(false);
+                            if (_disposed)
+                            {
+                                break;
+                            }
+
+                            while (sender.TryGetNextFrame() is { } newer)
+                            {
+                                frame.Dispose();
+                                frame = newer;
+                            }
+                        }
+
+                        Volatile.Write(ref _lastFrameConversionTimestamp, Stopwatch.GetTimestamp());
+                        var capturedFrame = await CreateCapturedFrameAsync(frame).ConfigureAwait(false);
+                        frame.Dispose();
+                        frame = null;
+
+                        CapturedFrame? previousFrame = null;
+                        var disposeCapturedFrame = false;
+
+                        lock (_frameLock)
+                        {
+                            if (_disposed)
+                            {
+                                disposeCapturedFrame = true;
+                            }
+                            else
+                            {
+                                previousFrame = _latestFrame;
+                                _latestFrame = capturedFrame;
+                            }
+                        }
+
+                        previousFrame?.Dispose();
+                        if (disposeCapturedFrame)
+                        {
+                            capturedFrame.Dispose();
+                            break;
+                        }
+
+                        try
+                        {
+                            _firstFrameReady.Set();
+                        }
+                        catch (ObjectDisposedException)
+                        {
+                        }
                     }
-                }
 
-                previousFrame?.Dispose();
-                if (disposeCapturedFrame)
-                {
-                    capturedFrame.Dispose();
-                    return;
-                }
+                    if (Volatile.Read(ref _frameArrivedWhileConverting) != 0)
+                    {
+                        continue;
+                    }
 
-                try
-                {
-                    _firstFrameReady.Set();
+                    // 先释放转换权，再复查释放前后是否有新帧到达，避免新帧标记落在两者之间被遗漏。
+                    ownsConversion = false;
+                    Volatile.Write(ref _conversionPending, 0);
+                    if (_disposed
+                        || Volatile.Read(ref _frameArrivedWhileConverting) == 0
+                        || Interlocked.Exchange(ref _conversionPending, 1) != 0)
+                    {
+                        return;
+                    }
+
+                    ownsConversion = true;
                 }
-                catch (ObjectDisposedException)
-                {
-                }
+            }
+            catch (OperationCanceledException) when (_disposed)
+            {
             }
             catch
             {
-                _removeSession(_hwnd, this);
+                if (!_disposed)
+                {
+                    _removeSession(_hwnd, this);
+                }
             }
             finally
             {
                 frame?.Dispose();
-
                 if (ownsConversion)
                 {
-                    _ = Interlocked.Exchange(ref _conversionPending, 0);
+                    Volatile.Write(ref _conversionPending, 0);
                 }
             }
         }
 
-        private bool ShouldConvertFrame()
+        private TimeSpan GetRemainingConversionDelay()
         {
             lock (_frameLock)
             {
                 if (_latestFrame is null)
                 {
-                    _lastFrameConversionTimestamp = Stopwatch.GetTimestamp();
-                    return true;
+                    return TimeSpan.Zero;
                 }
             }
 
-            var now = Stopwatch.GetTimestamp();
             var lastFrameConversionTimestamp = Volatile.Read(ref _lastFrameConversionTimestamp);
-            if (lastFrameConversionTimestamp != 0
-                && Stopwatch.GetElapsedTime(lastFrameConversionTimestamp, now) < MinimumFrameConversionInterval)
+            if (lastFrameConversionTimestamp == 0)
             {
-                return false;
+                return TimeSpan.Zero;
             }
 
-            Volatile.Write(ref _lastFrameConversionTimestamp, now);
-            return true;
+            var elapsed = Stopwatch.GetElapsedTime(lastFrameConversionTimestamp, Stopwatch.GetTimestamp());
+            return elapsed < MinimumFrameConversionInterval
+                ? MinimumFrameConversionInterval - elapsed
+                : TimeSpan.Zero;
         }
 
         private static async Task<CapturedFrame> CreateCapturedFrameAsync(Direct3D11CaptureFrame frame)

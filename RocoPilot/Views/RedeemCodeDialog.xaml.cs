@@ -123,7 +123,7 @@ public sealed partial class RedeemCodeDialog : AppContentDialog
         }
 
         AutoRedeemHintTextBlock.Text = !_isRealtimeCaptureRunning
-            ? "自动一键兑换需先在启动页点击「启动」；也可以直接点击下方复制按钮手动去游戏内输入。"
+            ? "自动一键兑换需先在启动页点击「启动」；也可直接复制后前往游戏内输入。"
             : _isOtherIndependentTaskRunning
                 ? "当前有其他独立任务正在运行，请先停止后再启动一键兑换。"
                 : "一键兑换会自动打开游戏设置 → 用户 → 兑换码依次领取，完成后返回大世界；奖励将发至游戏内邮箱。";
@@ -150,14 +150,19 @@ public sealed partial class RedeemCodeDialog : AppContentDialog
             EmptyActiveTextBlock.Text = refreshing
                 ? "正在从云端同步兑换码，请稍候..."
                 : "当前暂无可用兑换码，可点击右上角刷新重试。";
-            EmptyActiveBorder.Visibility = Visibility.Visible;
+            EmptyActiveTextBlock.Visibility = Visibility.Visible;
         }
         else
         {
-            EmptyActiveBorder.Visibility = Visibility.Collapsed;
-            foreach (var entry in active)
+            EmptyActiveTextBlock.Visibility = Visibility.Collapsed;
+            for (var i = 0; i < active.Count; i++)
             {
-                ActiveCodesPanel.Children.Add(BuildActiveCodeCard(entry));
+                if (i > 0)
+                {
+                    ActiveCodesPanel.Children.Add(CreateRowDivider());
+                }
+
+                ActiveCodesPanel.Children.Add(BuildActiveCodeRow(active[i]));
             }
         }
 
@@ -170,43 +175,53 @@ public sealed partial class RedeemCodeDialog : AppContentDialog
         {
             ExpiredExpander.Visibility = Visibility.Visible;
             ExpiredHeaderTextBlock.Text = $"历史失效兑换码（{expired.Count}）";
-            foreach (var entry in expired)
+            for (var i = 0; i < expired.Count; i++)
             {
-                ExpiredCodesPanel.Children.Add(BuildExpiredCodeCard(entry));
+                if (i > 0)
+                {
+                    ExpiredCodesPanel.Children.Add(CreateRowDivider());
+                }
+
+                ExpiredCodesPanel.Children.Add(BuildExpiredCodeRow(expired[i]));
             }
         }
     }
 
-    private Border BuildActiveCodeCard(RedeemCodeEntry entry)
+    private Grid BuildActiveCodeRow(RedeemCodeEntry entry)
     {
         var isRedeemed = _redeemCodeService.IsRedeemed(entry.Id);
         var isNew = _newlyOpenedUnreadIds.Contains(entry.Id);
 
-        var topGrid = new Grid { ColumnSpacing = 8 };
-        topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var row = new Grid
+        {
+            Padding = new Thickness(14, 9, 12, 9),
+            ColumnSpacing = 12
+        };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var titlePanel = new StackPanel
+        var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
+
+        var titleLine = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 6,
             VerticalAlignment = VerticalAlignment.Center
         };
 
-        var codeText = new TextBlock
+        titleLine.Children.Add(new TextBlock
         {
             Text = entry.Code,
-            FontSize = 14,
+            FontSize = 13.5,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             IsTextSelectionEnabled = true,
             VerticalAlignment = VerticalAlignment.Center,
-            Opacity = isRedeemed ? 0.72 : 1.0
-        };
-        titlePanel.Children.Add(codeText);
+            Opacity = isRedeemed ? 0.68 : 1.0
+        });
 
         if (isNew)
         {
-            titlePanel.Children.Add(CreatePillBadge(
+            titleLine.Children.Add(CreatePillBadge(
                 "新",
                 (Brush)Application.Current.Resources["BrandIconTileBackgroundBrush"],
                 (Brush)Application.Current.Resources["BrandIconTileBorderBrush"],
@@ -215,42 +230,45 @@ public sealed partial class RedeemCodeDialog : AppContentDialog
 
         if (isRedeemed)
         {
-            titlePanel.Children.Add(CreatePillBadge(
+            titleLine.Children.Add(CreatePillBadge(
                 "已兑换",
                 (Brush)Application.Current.Resources["DialogSuccessTintBackgroundBrush"],
                 (Brush)Application.Current.Resources["DialogSuccessTintBorderBrush"],
                 (Brush)Application.Current.Resources["SystemFillColorSuccessBrush"]));
         }
 
-        var actionsPanel = new StackPanel
+        if (!string.IsNullOrWhiteSpace(entry.CreatedDate))
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = 6,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-
-        var markButton = new Button
-        {
-            Style = (Style)Application.Current.Resources["DialogHeaderIconButtonStyle"],
-            Content = new FontIcon
+            titleLine.Children.Add(new TextBlock
             {
-                FontFamily = (FontFamily)Application.Current.Resources["SymbolThemeFontFamily"],
-                FontSize = 14,
-                Glyph = isRedeemed ? "\uE73E" : "\uE91F",
-                Foreground = isRedeemed
-                    ? (Brush)Application.Current.Resources["SystemFillColorSuccessBrush"]
-                    : (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
-            }
-        };
-        ToolTipService.SetToolTip(markButton, isRedeemed ? "取消已兑换标记" : "标记为已兑换");
-        UiMotionHelper.SetEnablePressScale(markButton, true);
-        markButton.Click += async (_, _) => await _redeemCodeService.ToggleCodeRedeemedAsync(entry.Id);
+                Text = entry.CreatedDate,
+                FontSize = 11,
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"]
+            });
+        }
+
+        left.Children.Add(titleLine);
+
+        var subline = BuildSubtitleText(entry);
+        if (!string.IsNullOrEmpty(subline))
+        {
+            left.Children.Add(new TextBlock
+            {
+                Text = subline,
+                FontSize = 12,
+                LineHeight = 16,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+                Opacity = isRedeemed ? 0.72 : 1.0
+            });
+        }
 
         var copyLabel = new TextBlock { Text = "复制", FontSize = 12 };
         var copyIcon = new FontIcon
         {
             FontFamily = (FontFamily)Application.Current.Resources["AppIconFont"],
-            FontSize = 13,
+            FontSize = 12.5,
             Glyph = (string)Application.Current.Resources["CopyGlyph"]
         };
         var copyContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
@@ -260,8 +278,10 @@ public sealed partial class RedeemCodeDialog : AppContentDialog
         var copyButton = new Button
         {
             Style = (Style)Application.Current.Resources["DialogButtonStyle"],
-            MinHeight = 30,
-            Padding = new Thickness(10, 4, 10, 4),
+            Height = 28,
+            MinHeight = 28,
+            Padding = new Thickness(10, 0, 10, 0),
+            VerticalAlignment = VerticalAlignment.Center,
             Content = copyContent
         };
         UiMotionHelper.SetEnablePressScale(copyButton, true);
@@ -276,54 +296,27 @@ public sealed partial class RedeemCodeDialog : AppContentDialog
             }
         };
 
-        actionsPanel.Children.Add(markButton);
-        actionsPanel.Children.Add(copyButton);
-
-        Grid.SetColumn(titlePanel, 0);
-        Grid.SetColumn(actionsPanel, 1);
-        topGrid.Children.Add(titlePanel);
-        topGrid.Children.Add(actionsPanel);
-
-        var stack = new StackPanel { Spacing = 5 };
-        stack.Children.Add(topGrid);
-
-        if (!string.IsNullOrWhiteSpace(entry.Reward))
-        {
-            stack.Children.Add(new TextBlock
-            {
-                Text = $"奖励：{entry.Reward}",
-                FontSize = 12.5,
-                TextWrapping = TextWrapping.Wrap,
-                Foreground = (Brush)Application.Current.Resources["TextFillColorPrimaryBrush"],
-                Opacity = isRedeemed ? 0.72 : 0.92
-            });
-        }
-
-        var meta = BuildMetaCaption(entry);
-        if (!string.IsNullOrEmpty(meta))
-        {
-            stack.Children.Add(new TextBlock
-            {
-                Text = meta,
-                Style = (Style)Application.Current.Resources["DialogCaptionTextStyle"]
-            });
-        }
-
-        return new Border
-        {
-            Style = (Style)Application.Current.Resources["PresetRowStyle"],
-            Child = stack
-        };
+        Grid.SetColumn(left, 0);
+        Grid.SetColumn(copyButton, 1);
+        row.Children.Add(left);
+        row.Children.Add(copyButton);
+        return row;
     }
 
-    private static Border BuildExpiredCodeCard(RedeemCodeEntry entry)
+    private static StackPanel BuildExpiredCodeRow(RedeemCodeEntry entry)
     {
-        var stack = new StackPanel { Spacing = 3, Opacity = 0.68 };
+        var stack = new StackPanel
+        {
+            Padding = new Thickness(14, 7, 14, 7),
+            Spacing = 2,
+            Opacity = 0.68
+        };
+
         var topRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         topRow.Children.Add(new TextBlock
         {
             Text = entry.Code,
-            FontSize = 13,
+            FontSize = 12.5,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center
         });
@@ -332,35 +325,42 @@ public sealed partial class RedeemCodeDialog : AppContentDialog
             (Brush)Application.Current.Resources["ControlFillColorSecondaryBrush"],
             (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
             (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]));
+        if (!string.IsNullOrWhiteSpace(entry.CreatedDate))
+        {
+            topRow.Children.Add(new TextBlock
+            {
+                Text = entry.CreatedDate,
+                FontSize = 11,
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"]
+            });
+        }
+
         stack.Children.Add(topRow);
 
-        if (!string.IsNullOrWhiteSpace(entry.Reward))
+        var subline = BuildSubtitleText(entry);
+        if (!string.IsNullOrEmpty(subline))
         {
             stack.Children.Add(new TextBlock
             {
-                Text = $"奖励：{entry.Reward}",
-                Style = (Style)Application.Current.Resources["DialogCaptionTextStyle"]
+                Text = subline,
+                FontSize = 11.5,
+                LineHeight = 16,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
             });
         }
 
-        var meta = BuildMetaCaption(entry);
-        if (!string.IsNullOrEmpty(meta))
-        {
-            stack.Children.Add(new TextBlock
-            {
-                Text = meta,
-                Style = (Style)Application.Current.Resources["DialogDescriptionTextStyle"]
-            });
-        }
+        return stack;
+    }
 
+    private static Border CreateRowDivider()
+    {
         return new Border
         {
-            Padding = new Thickness(12, 9, 12, 9),
-            Background = (Brush)Application.Current.Resources["SubtleFillColorSecondaryBrush"],
-            BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Child = stack
+            Height = 1,
+            Margin = new Thickness(14, 0, 14, 0),
+            Background = (Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"]
         };
     }
 
@@ -368,28 +368,28 @@ public sealed partial class RedeemCodeDialog : AppContentDialog
     {
         return new Border
         {
-            Padding = new Thickness(7, 1, 7, 1),
+            Padding = new Thickness(6, 0.5, 6, 1),
             VerticalAlignment = VerticalAlignment.Center,
             Background = background,
             BorderBrush = border,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = new CornerRadius(9),
             Child = new TextBlock
             {
                 Text = text,
-                FontSize = 11,
+                FontSize = 10.5,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = foreground
             }
         };
     }
 
-    private static string BuildMetaCaption(RedeemCodeEntry entry)
+    private static string BuildSubtitleText(RedeemCodeEntry entry)
     {
         var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(entry.CreatedDate))
+        if (!string.IsNullOrWhiteSpace(entry.Reward))
         {
-            parts.Add($"收录 {entry.CreatedDate}");
+            parts.Add(entry.Reward);
         }
 
         if (!string.IsNullOrWhiteSpace(entry.Note))

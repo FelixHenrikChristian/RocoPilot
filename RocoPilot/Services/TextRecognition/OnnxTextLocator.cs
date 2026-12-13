@@ -24,17 +24,35 @@ public sealed class OnnxTextLocator(ITextRecognitionService ocr) : IDisposable
     public async Task<RecognitionRegion?> FindAsync(CapturedFrame frame, CaptureTargetWindow window,
         string text, CancellationToken token)
     {
-        var regions = await Task.Run(() => Detect(frame, window, token), token);
+        var boxes = await DetectTextBoxesAsync(frame, window, token);
         RecognitionRegion? found = null;
-        foreach (var region in regions)
+        foreach (var (region, recognized) in boxes)
         {
-            token.ThrowIfCancellationRequested();
-            var result = await ocr.RecognizeAsync(frame, region, TextRecognitionMethod.OnnxOcr, token);
-            if (Regex.Replace(result.Text, @"\s", "") != text) continue;
+            if (recognized != text) continue;
             if (found is not null) return null; // 多个同名文字时不猜点击目标。
             found = region;
         }
         return found;
+    }
+
+    public async Task<IReadOnlyList<(RecognitionRegion Region, string Text)>> DetectTextBoxesAsync(
+        CapturedFrame frame,
+        CaptureTargetWindow window,
+        CancellationToken token)
+    {
+        var regions = await Task.Run(() => Detect(frame, window, token), token);
+        var results = new List<(RecognitionRegion Region, string Text)>(regions.Length);
+        foreach (var region in regions)
+        {
+            token.ThrowIfCancellationRequested();
+            var result = await ocr.RecognizeAsync(frame, region, TextRecognitionMethod.OnnxOcr, token);
+            var normalized = Regex.Replace(result.Text ?? string.Empty, @"\s", "");
+            if (!string.IsNullOrEmpty(normalized))
+            {
+                results.Add((region, normalized));
+            }
+        }
+        return results;
     }
 
     private RecognitionRegion[] Detect(CapturedFrame frame, CaptureTargetWindow window, CancellationToken token)

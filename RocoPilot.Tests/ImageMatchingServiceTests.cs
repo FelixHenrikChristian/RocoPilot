@@ -99,6 +99,43 @@ public sealed class ImageMatchingServiceTests
         }
     }
 
+    [TestMethod]
+    public async Task OpenCvMatchingIgnoresPureBlackRegionsInsideSearchArea()
+    {
+        var fixture = CreateFixture([(2, 1)]);
+        try
+        {
+            // 在搜索区域下半部分填充大于模板尺寸的纯黑 (0,0,0) 区域，验证不会因零分母 NaN/Inf 导致整图 0 分。
+            for (var y = 5; y < fixture.Frame.Height; y++)
+            {
+                for (var x = 0; x < fixture.Frame.Width; x++)
+                {
+                    var offset = ((y * fixture.Frame.Width) + x) * 4;
+                    fixture.Frame.Pixels[offset] = 0;
+                    fixture.Frame.Pixels[offset + 1] = 0;
+                    fixture.Frame.Pixels[offset + 2] = 0;
+                    fixture.Frame.Pixels[offset + 3] = 255;
+                }
+            }
+
+            var service = new ImageMatchingService();
+            var result = await service.MatchAsync(
+                fixture.Frame,
+                fixture.Region,
+                fixture.TemplatePath,
+                new ImageMatchOptions { MinimumScore = 0.99 });
+
+            Assert.IsTrue(result.IsMatch);
+            Assert.AreEqual(2, result.X);
+            Assert.AreEqual(1, result.Y);
+            Assert.IsGreaterThanOrEqualTo(0.999, result.Score);
+        }
+        finally
+        {
+            fixture.Dispose();
+        }
+    }
+
     private static ImageMatchingFixture CreateFixture(IReadOnlyList<(int X, int Y)> origins)
     {
         const int templateWidth = 4;

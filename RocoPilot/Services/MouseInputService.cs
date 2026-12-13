@@ -204,6 +204,95 @@ public sealed class MouseInputService(
         }
     }
 
+    public async Task ClickWindowCloseButtonAsync(
+        IntPtr hwnd,
+        KeyboardInputMethod method = KeyboardInputMethod.SendInput,
+        CancellationToken cancellationToken = default)
+    {
+        await _inputGate.WaitAsync(cancellationToken);
+        try
+        {
+            var hook = GetMouseHook(method);
+            EnsureForeground(hwnd);
+            if (!IsWindowVisible(hwnd) || IsIconic(hwnd))
+            {
+                throw new InvalidOperationException("目标窗口不可见。");
+            }
+
+            var previousContext = SetThreadDpiAwarenessContext(new IntPtr(-4));
+            WindowPoint point;
+            try
+            {
+                point = GetCloseButtonScreenPoint(hwnd);
+                _logger.LogDebug("点击窗口关闭按钮，屏幕 ({X},{Y})（{Method}）", point.X, point.Y, method);
+                MoveCursorToScreenPoint(hook, hwnd, point);
+            }
+            finally
+            {
+                if (previousContext != IntPtr.Zero)
+                {
+                    _ = SetThreadDpiAwarenessContext(previousContext);
+                }
+            }
+
+            await Task.Delay(50, cancellationToken);
+            EnsureForeground(hwnd);
+            SendMouseInput(hook, MouseEventLeftDown, InterceptionMouseState.LeftButtonDown);
+            try
+            {
+                await Task.Delay(50, cancellationToken);
+            }
+            finally
+            {
+                SendMouseInput(hook, MouseEventLeftUp, InterceptionMouseState.LeftButtonUp);
+            }
+        }
+        finally
+        {
+            _inputGate.Release();
+        }
+    }
+
+    // 调用方须已切到物理像素 DPI 上下文。优先取 DWM 报告的标题栏按钮区，关闭按钮始终在最右侧。
+    private static WindowPoint GetCloseButtonScreenPoint(IntPtr hwnd)
+    {
+        if (!GetWindowRect(hwnd, out var windowRect))
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+
+        if (DwmGetWindowAttribute(hwnd, DwmwaCaptionButtonBounds, out var buttons, Marshal.SizeOf<WindowRect>()) == 0
+            && buttons.Right > buttons.Left
+            && buttons.Bottom > buttons.Top)
+        {
+            var height = buttons.Bottom - buttons.Top;
+            var inset = Math.Min((int)Math.Round(height * 0.7), Math.Max(2, (buttons.Right - buttons.Left) / 2));
+            return new WindowPoint
+            {
+                X = windowRect.Left + buttons.Right - inset,
+                Y = windowRect.Top + buttons.Top + height / 2
+            };
+        }
+
+        var clientOrigin = new WindowPoint();
+        if (!GetClientRect(hwnd, out var clientRect) || !ClientToScreen(hwnd, ref clientOrigin))
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+
+        var captionHeight = clientOrigin.Y - windowRect.Top;
+        if (captionHeight < 8)
+        {
+            throw new InvalidOperationException("窗口没有标题栏，无法点击关闭按钮。");
+        }
+
+        return new WindowPoint
+        {
+            X = clientOrigin.X + clientRect.Right - (int)Math.Round(captionHeight * 0.7),
+            Y = windowRect.Top + captionHeight / 2
+        };
+    }
+
     private InterceptionMouseHook? GetMouseHook(KeyboardInputMethod method)
     {
         if (method is KeyboardInputMethod.PostMessage or KeyboardInputMethod.SendInput)
@@ -312,6 +401,20 @@ public sealed class MouseInputService(
                 throw new Win32Exception(Marshal.GetLastWin32Error());
             }
 
+            MoveCursorToScreenPoint(hook, hwnd, point);
+        }
+        finally
+        {
+            if (previousContext != IntPtr.Zero)
+            {
+                _ = SetThreadDpiAwarenessContext(previousContext);
+            }
+        }
+    }
+
+    // 调用方须已切到物理像素 DPI 上下文。
+    private void MoveCursorToScreenPoint(InterceptionMouseHook? hook, IntPtr hwnd, WindowPoint point)
+    {
             if (GetAncestor(WindowFromPoint(point), 2) != GetAncestor(hwnd, 2))
             {
                 throw new InvalidOperationException("鼠标目标位置被其他窗口遮挡，请切回游戏后重试。");
@@ -346,14 +449,6 @@ public sealed class MouseInputService(
                 Thread.Sleep(5);
             } while (timer.ElapsedMilliseconds < 150);
             throw new InvalidOperationException($"鼠标未到达目标：屏幕 ({point.X}, {point.Y})，实际 ({actual.X}, {actual.Y})。");
-        }
-        finally
-        {
-            if (previousContext != IntPtr.Zero)
-            {
-                _ = SetThreadDpiAwarenessContext(previousContext);
-            }
-        }
     }
 
     private static int AbsoluteCoordinate(int coordinate, int origin, int span)
@@ -373,6 +468,14 @@ public sealed class MouseInputService(
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool GetClientRect(IntPtr hwnd, out WindowRect rect);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool GetWindowRect(IntPtr hwnd, out WindowRect rect);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out WindowRect value, int size);
+
+    private const int DwmwaCaptionButtonBounds = 5;
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool ClientToScreen(IntPtr hwnd, ref WindowPoint point);

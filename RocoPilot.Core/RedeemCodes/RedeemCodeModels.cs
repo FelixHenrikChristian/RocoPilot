@@ -103,7 +103,8 @@ public static class RedeemCodeToastClassifier
         "不正确",
         "未开始",
         "已结束",
-        "无法使用"
+        "无法使用",
+        "不在"
     ];
 
     private static readonly string[] RateLimitedKeywords =

@@ -170,6 +170,7 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
                     using var result = new Mat();
                     Cv2.MatchTemplate(searchBgr, templateBgr, result, TemplateMatchModes.SqDiffNormed, mask);
                     cancellationToken.ThrowIfCancellationRequested();
+                    SanitizeNonFiniteSqDiffValues(result);
                     Cv2.MinMaxLoc(result, out var minimum, out _, out var location, out _);
                     var score = SqDiffValueToScore(minimum);
                     var match = new ImageMatchResult(score >= options.MinimumScore, score,
@@ -218,6 +219,17 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
         {
             frameHandle.Free();
         }
+    }
+
+    private static void SanitizeNonFiniteSqDiffValues(Mat result)
+    {
+        // OpenCV 带掩膜的 SqDiffNormed 滑窗落入纯黑 (0,0,0) 区域（如黑边）时会因分母为 0 产生 NaN/Inf，
+        // 导致 MinMaxLoc 读到非有限值并把整张图判成 0 分；把非有限值替换成 1.0（0 分）后保留真实匹配。
+        Cv2.PatchNaNs(result, 1.0);
+        using var invalidMask = new Mat();
+        Cv2.InRange(result, new Scalar(-0.01), new Scalar(1e6), invalidMask);
+        Cv2.BitwiseNot(invalidMask, invalidMask);
+        result.SetTo(new Scalar(1.0), invalidMask);
     }
 
     private static double SqDiffValueToScore(double value)

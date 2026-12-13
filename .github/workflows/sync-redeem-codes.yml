@@ -2,7 +2,8 @@ name: Sync Redeem Codes to R2
 
 on:
   schedule:
-    - cron: '15 * * * *'
+    # 每天 UTC 13:15（北京时间 21:15）同步一次，覆盖常见晚间直播发码。
+    - cron: '15 13 * * *'
   workflow_dispatch:
 
 permissions:

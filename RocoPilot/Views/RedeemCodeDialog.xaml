@@ -15,18 +15,18 @@
     Closed="OnClosed">
 
     <controls:AppContentDialog.Resources>
-        <x:Double x:Key="ContentDialogMaxWidth">600</x:Double>
+        <x:Double x:Key="ContentDialogMaxWidth">580</x:Double>
     </controls:AppContentDialog.Resources>
 
     <ScrollViewer
-        Width="496"
-        MaxHeight="480"
+        Width="492"
+        MaxHeight="496"
         HorizontalScrollMode="Disabled"
         HorizontalScrollBarVisibility="Disabled"
         VerticalScrollBarVisibility="Auto">
-        <StackPanel Padding="0,2,4,2" Spacing="12">
+        <StackPanel Padding="0,0,4,0" Spacing="10">
             <!-- 顶部状态与刷新栏 -->
-            <Border Style="{StaticResource DialogBannerCardStyle}">
+            <Border Padding="14,10" Style="{StaticResource DialogBannerCardStyle}">
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -45,6 +45,8 @@
                     <Button
                         x:Name="RefreshButton"
                         Grid.Column="1"
+                        MinHeight="30"
+                        Padding="10,4"
                         VerticalAlignment="Center"
                         helpers:UiMotionHelper.EnablePressScale="True"
                         Click="OnRefreshClicked"
@@ -52,16 +54,16 @@
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <ProgressRing
                                 x:Name="RefreshProgressRing"
-                                Width="14"
-                                Height="14"
+                                Width="13"
+                                Height="13"
                                 IsActive="False"
                                 Visibility="Collapsed" />
                             <FontIcon
                                 x:Name="RefreshIcon"
                                 FontFamily="{StaticResource AppIconFont}"
-                                FontSize="14"
+                                FontSize="13"
                                 Glyph="{StaticResource CatalogSyncGlyph}" />
-                            <TextBlock Text="刷新" />
+                            <TextBlock FontSize="12.5" Text="刷新" />
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -88,33 +90,34 @@
                 </Grid>
             </Border>
 
-            <!-- 当前可用兑换码 -->
-            <StackPanel x:Name="ActiveSection" Spacing="8">
-                <TextBlock
-                    Style="{StaticResource DialogFieldTitleStyle}"
-                    Text="当前可用兑换码" />
-                <StackPanel x:Name="ActiveCodesPanel" Spacing="8" />
-                <Border
-                    x:Name="EmptyActiveBorder"
-                    Style="{StaticResource PresetRowStyle}"
-                    Visibility="Collapsed">
+            <!-- 当前可用兑换码（单卡紧凑行分组） -->
+            <Border
+                x:Name="ActiveCodesCard"
+                Padding="0"
+                Style="{StaticResource DialogCardStyle}">
+                <StackPanel>
+                    <StackPanel x:Name="ActiveCodesPanel" Spacing="0" />
                     <TextBlock
                         x:Name="EmptyActiveTextBlock"
+                        Padding="14,16"
                         HorizontalAlignment="Center"
-                        Padding="0,8"
                         Style="{StaticResource DialogCaptionTextStyle}"
-                        Text="当前暂无可用兑换码，可点击右上角刷新重试。" />
-                </Border>
-            </StackPanel>
+                        Text="当前暂无可用兑换码，可点击右上角刷新重试。"
+                        Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
 
             <!-- 自动兑换说明 -->
-            <Border Style="{StaticResource ConfigHintBarStyle}">
-                <Grid ColumnSpacing="10">
+            <Border Padding="12,8" Style="{StaticResource ConfigHintBarStyle}">
+                <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <FontIcon Glyph="&#xE946;" Style="{StaticResource DialogRowIconStyle}" />
+                    <FontIcon
+                        FontSize="14"
+                        Glyph="&#xE946;"
+                        Style="{StaticResource DialogRowIconStyle}" />
                     <TextBlock
                         x:Name="AutoRedeemHintTextBlock"
                         Grid.Column="1"
@@ -126,6 +129,7 @@
             <!-- 历史失效兑换码（默认折叠） -->
             <Expander
                 x:Name="ExpiredExpander"
+                Padding="0"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
                 IsExpanded="False"
@@ -133,11 +137,12 @@
                 <Expander.Header>
                     <TextBlock
                         x:Name="ExpiredHeaderTextBlock"
-                        FontSize="13"
+                        FontSize="12.5"
                         FontWeight="SemiBold"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Text="历史失效兑换码" />
                 </Expander.Header>
-                <StackPanel x:Name="ExpiredCodesPanel" Padding="0,4,0,0" Spacing="6" />
+                <StackPanel x:Name="ExpiredCodesPanel" Spacing="0" />
             </Expander>
         </StackPanel>
     </ScrollViewer>

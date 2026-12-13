@@ -10,7 +10,7 @@ namespace RocoPilot.Services.RedeemCodes;
 
 public sealed class RedeemCodeService : IRedeemCodeService, IDisposable
 {
-    private static readonly TimeSpan BackgroundRefreshInterval = TimeSpan.FromHours(2);
+    private static readonly TimeSpan BackgroundRefreshInterval = TimeSpan.FromHours(24);
 
     private readonly ILocalSettingsService _localSettings;
     private readonly IAppNotificationService _notifications;

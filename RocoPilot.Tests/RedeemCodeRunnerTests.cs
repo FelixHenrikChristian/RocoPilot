@@ -23,27 +23,141 @@ public sealed class RedeemCodeRunnerTests
     private static readonly string ScreenshotDir = Path.Combine(
         SourceDirectory(), "LocalScreenshots", "2026-12-10", "redeem-code");
 
+    private static readonly string DarkSettingsScreenshotPath = Path.Combine(
+        SourceDirectory(), "LocalScreenshots", "2026-12-11", "redeem-code", "settings-dark-bg-stalled.jpg");
+
+    private static readonly string LetterboxedCdKeyScreenshotPath = Path.Combine(
+        SourceDirectory(), "LocalScreenshots", "2026-12-11", "redeem-code", "cdkey-letterboxed-stalled.jpg");
+
     [TestMethod]
-    [DataRow(2048, false, true)]
-    [DataRow(1600, true, false)]
-    [DataRow(1280, true, true)]
-    [DataRow(960, false, false)]
+    public async Task DetectsLetterboxedCdKeyPageLayout()
+    {
+        if (!File.Exists(LetterboxedCdKeyScreenshotPath))
+        {
+            Assert.Inconclusive($"缺少本地回放截图：{LetterboxedCdKeyScreenshotPath}");
+        }
+
+        using var frame = Replay.LoadScaledWithOffset(LetterboxedCdKeyScreenshotPath, 2048, 1152, 12, 30, null, cropTopPixels: 22);
+        // 真实无损 WGC 截图中，黑边像素为精确 (0,0,0)，而非 JPEG 压缩残余值；模拟上下纯黑边。
+        using (var mat = Mat.FromPixelData(frame.Height, frame.Width, MatType.CV_8UC4, frame.Pixels))
+        {
+            Cv2.Rectangle(mat, new Rect(12, 30 + 1152 - 90, 2048, 90), new Scalar(0, 0, 0, 255), -1);
+            Cv2.Rectangle(mat, new Rect(12, 30 + 46, 2048, 82), new Scalar(0, 0, 0, 255), -1);
+        }
+
+        var window = new CaptureTargetWindow
+        {
+            Hwnd = Replay.CdKeyHwnd,
+            Title = "CDKey兑换页",
+            ClientWidth = 2048,
+            ClientHeight = 1152,
+            ClientOffsetX = 12,
+            ClientOffsetY = 30
+        };
+
+        using var ocrBackend = new OnnxOcrSingleLineTextRecognitionBackend();
+        var ocr = new TextRecognitionService([new OnnxOcrTextRecognitionBackend(ocrBackend)]);
+        using var locator = new OnnxTextLocator(ocr);
+        var layout = await RedeemCodeRunner.DetectCdKeyLayoutAsync(locator, new ImageMatchingService(), frame, window, CancellationToken.None);
+        Assert.IsNotNull(layout, "应检测到带黑边的 CDKey 兑换页布局");
+        Assert.IsNotNull(layout.InputBounds, "应直接定位到『请输入兑换码』输入框");
+        Assert.AreEqual(1024, layout.ClaimClientX, 40, "领取按钮应位于窗口水平中心附近");
+        Assert.IsTrue(layout.InputClientX is >= 560 and <= 1460, $"输入框点击 X ({layout.InputClientX}) 应落在输入栏内");
+        Assert.IsTrue(layout.ClaimClientY > layout.InputClientY + 200, "领取按钮应位于输入框下方");
+    }
+
+    [TestMethod]
+    [DataRow(1600, 1200, 0.92)] // 4:3 + 上下大黑边
+    [DataRow(2560, 1080, 1.00)] // 21:9 超宽 + 左右大黑边
+    [DataRow(1920, 1200, 0.75)] // 16:10 + 0.75x 偏小缩放
+    [DataRow(1280, 720, 1.22)]  // 720p + 1.22x 偏大 DPI 缩放
+    public async Task DetectsCdKeyLayoutAcrossAspectRatiosAndScales(int clientWidth, int clientHeight, double contentZoom)
+    {
+        if (!File.Exists(LetterboxedCdKeyScreenshotPath))
+        {
+            Assert.Inconclusive($"缺少本地回放截图：{LetterboxedCdKeyScreenshotPath}");
+        }
+
+        using var frame = BuildSyntheticCdKeyWindowFrame(LetterboxedCdKeyScreenshotPath, clientWidth, clientHeight, contentZoom);
+        var window = new CaptureTargetWindow
+        {
+            Hwnd = Replay.CdKeyHwnd,
+            Title = "CDKey兑换页",
+            ClientWidth = clientWidth,
+            ClientHeight = clientHeight,
+            ClientOffsetX = 12,
+            ClientOffsetY = 30
+        };
+
+        using var ocrBackend = new OnnxOcrSingleLineTextRecognitionBackend();
+        var ocr = new TextRecognitionService([new OnnxOcrTextRecognitionBackend(ocrBackend)]);
+        using var locator = new OnnxTextLocator(ocr);
+        var layout = await RedeemCodeRunner.DetectCdKeyLayoutAsync(locator, new ImageMatchingService(), frame, window, CancellationToken.None);
+
+        Assert.IsNotNull(layout, $"应在 {clientWidth}x{clientHeight} (zoom={contentZoom}) 下成功定位 CDKey 兑换页");
+        Assert.IsNotNull(layout.InputBounds, "空输入框时应直接定位到『请输入兑换码』输入框");
+        Assert.AreEqual(clientWidth / 2d, layout.ClaimClientX, 40, "领取按钮应位于窗口水平中心附近");
+        Assert.IsTrue(layout.ClaimClientY > layout.InputClientY, "领取按钮应位于输入框下方");
+        Assert.IsTrue(layout.InputBounds.Y > layout.TitleBounds.Y, "输入框应位于兑换码标题下方");
+    }
+
+    private static CapturedFrame BuildSyntheticCdKeyWindowFrame(string path, int clientWidth, int clientHeight, double contentZoom)
+    {
+        using var raw = Cv2.ImRead(path, ImreadModes.Color);
+        // 裁去原图顶部 85px（标题栏+工具栏+上黑边）和底部 41px（下黑边），得到纯净 HTML 内容。
+        using var content = new Mat(raw, new Rect(0, 85, raw.Width, raw.Height - 85 - 41));
+        var toolbarHeight = Math.Max(24, (int)Math.Round(clientHeight * 0.04));
+        var availHeight = clientHeight - toolbarHeight;
+
+        var fitScale = Math.Min(clientWidth / (double)content.Width, availHeight / (double)content.Height) * contentZoom;
+        var drawW = Math.Clamp((int)Math.Round(content.Width * fitScale), 200, clientWidth);
+        var drawH = Math.Clamp((int)Math.Round(content.Height * fitScale), 120, availHeight);
+        using var resized = new Mat();
+        Cv2.Resize(content, resized, new Size(drawW, drawH), 0, 0, InterpolationFlags.Area);
+        using var bgra = new Mat();
+        Cv2.CvtColor(resized, bgra, ColorConversionCodes.BGR2BGRA);
+
+        const int offsetX = 12;
+        const int offsetY = 30;
+        var frameWidth = clientWidth + offsetX * 2;
+        var frameHeight = clientHeight + offsetY + 12;
+        var frame = CapturedFrame.RentBgra32(frameWidth, frameHeight);
+        using var canvas = Mat.FromPixelData(frameHeight, frameWidth, MatType.CV_8UC4, frame.Pixels);
+        canvas.SetTo(new Scalar(0, 0, 0, 255));
+        // 顶部浅灰浏览器导航栏
+        Cv2.Rectangle(canvas, new Rect(offsetX, offsetY, clientWidth, toolbarHeight), new Scalar(228, 228, 228, 255), -1);
+        var dstX = offsetX + (clientWidth - drawW) / 2;
+        var dstY = offsetY + toolbarHeight + (availHeight - drawH) / 2;
+        using var roi = new Mat(canvas, new Rect(dstX, dstY, drawW, drawH));
+        bgra.CopyTo(roi);
+        return frame;
+    }
+
+    [TestMethod]
+    [DataRow(2048, false, true, false)]
+    [DataRow(1600, true, false, false)]
+    [DataRow(1280, true, true, false)]
+    [DataRow(960, false, false, false)]
+    [DataRow(1280, false, false, true)]
     public async Task RedeemsMultipleCodesThroughSettingsAndCdKeyWindowThenReturnsToWorld(
         int width,
         bool menuSettingsBadge,
-        bool userTabBadge)
+        bool userTabBadge,
+        bool useDarkSettingsBackground)
     {
-        EnsureScreenshotsExist();
+        EnsureScreenshotsExist(useDarkSettingsBackground);
 
-        using var game = new Replay(width, menuSettingsBadge, userTabBadge);
+        using var game = new Replay(width, menuSettingsBadge, userTabBadge, useDarkSettingsBackground);
         using var ocrBackend = new OnnxOcrSingleLineTextRecognitionBackend();
         var ocr = new TextRecognitionService([new OnnxOcrTextRecognitionBackend(ocrBackend)]);
+        using var textLocator = new OnnxTextLocator(ocr);
         var runner = new RedeemCodeRunner(
             game,
             new ImageMatchingService(),
             game,
             game,
             ocr,
+            textLocator,
             game,
             game)
         {
@@ -90,7 +204,7 @@ public sealed class RedeemCodeRunnerTests
         Assert.AreEqual("用户原剪贴板内容", game.ClipboardText, "兑换结束后应恢复原有剪贴板文本");
     }
 
-    private static void EnsureScreenshotsExist()
+    private static void EnsureScreenshotsExist(bool useDarkSettingsBackground)
     {
         string[] required =
         [
@@ -111,9 +225,14 @@ public sealed class RedeemCodeRunnerTests
                 Assert.Inconclusive($"缺少本地回放截图：{path}");
             }
         }
+
+        if (useDarkSettingsBackground && !File.Exists(DarkSettingsScreenshotPath))
+        {
+            Assert.Inconclusive($"缺少本地回放截图：{DarkSettingsScreenshotPath}");
+        }
     }
 
-    private sealed class Replay(int width, bool menuSettingsBadge, bool userTabBadge)
+    private sealed class Replay(int width, bool menuSettingsBadge, bool userTabBadge, bool useDarkSettingsBackground)
         : IScreenCaptureService, IMouseInputService, IKeyboardInputService, IClipboardTextService, IRedeemWindowFinder, IDisposable
     {
         public const nint GameHwnd = 1;
@@ -149,6 +268,14 @@ public sealed class RedeemCodeRunnerTests
                 ClientOffsetX = 12,
                 ClientOffsetY = 30
             };
+        }
+
+        public Task ClickWindowCloseButtonAsync(nint hwnd, KeyboardInputMethod method, CancellationToken token)
+        {
+            Assert.AreEqual(CdKeyHwnd, hwnd, "关闭操作应命中独立 CDKey 兑换页窗口句柄");
+            Assert.AreEqual("cdkey", Scene);
+            Scene = "exit-settings";
+            return Task.CompletedTask;
         }
 
         public CapturedFrame Capture(CaptureTargetWindow window, CaptureMethod method)
@@ -187,14 +314,18 @@ public sealed class RedeemCodeRunnerTests
                     _ => "world.jpg"
                 };
 
-                return LoadScaledWithOffset(Path.Combine(ScreenshotDir, file), width, height, 12, 30, image =>
+                var path = Scene == "settings" && useDarkSettingsBackground
+                    ? DarkSettingsScreenshotPath
+                    : Path.Combine(ScreenshotDir, file);
+
+                return LoadScaledWithOffset(path, width, height, 12, 30, image =>
                 {
                     if (file == "menu-settings.jpg" && menuSettingsBadge)
                     {
                         // 在设置齿轮右上角合成红点，验证红点屏蔽有效。
                         Cv2.Circle(image, new Point(248, 533), 4, new Scalar(48, 54, 228), -1);
                     }
-                    else if (file == "settings-graphics-user-badge.jpg" && !userTabBadge)
+                    else if (file == "settings-graphics-user-badge.jpg" && !useDarkSettingsBackground && !userTabBadge)
                     {
                         // 抹去第 4 个用户页签右上角红点，验证无红点时同样稳定命中。
                         Cv2.Rectangle(image, new Rect(102, 242, 10, 10), new Scalar(68, 72, 74), -1);
@@ -217,7 +348,7 @@ public sealed class RedeemCodeRunnerTests
             return _frame.AddReference();
         }
 
-        private static CapturedFrame LoadScaledWithOffset(
+        public static CapturedFrame LoadScaledWithOffset(
             string path,
             int targetWidth,
             int targetHeight,

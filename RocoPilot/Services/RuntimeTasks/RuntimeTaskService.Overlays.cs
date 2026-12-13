@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 
 using RocoPilot.Configuration;
+using RocoPilot.Models.Overlay;
 
 namespace RocoPilot.Services;
 
@@ -152,36 +153,39 @@ public sealed partial class RuntimeTaskService
         }
     }
 
-    public bool InfoOverlayLiquidGlassEnabled => _infoOverlayLiquidGlassEnabled;
+    public InfoOverlayMaterial InfoOverlayMaterial => _infoOverlayMaterial;
 
-    public void SetInfoOverlayLiquidGlassEnabled(bool isEnabled)
+    public void SetInfoOverlayMaterial(InfoOverlayMaterial material)
     {
-        if (_infoOverlayLiquidGlassEnabled == isEnabled)
+        if (!Enum.IsDefined(material) || _infoOverlayMaterial == material)
         {
             return;
         }
 
-        _infoOverlayLiquidGlassEnabled = isEnabled;
+        _infoOverlayMaterial = material;
         if (CurrentState is { } state)
         {
-            state.Options.InfoOverlayLiquidGlassEnabled = isEnabled;
+            state.Options.InfoOverlayMaterial = material;
         }
 
-        _infoOverlayService.SetLiquidGlassEnabled(isEnabled);
-        _logger.LogInformation("遮罩液态玻璃折射{State}", isEnabled ? "已开启" : "已关闭");
-        _ = SaveInfoOverlayLiquidGlassEnabledAsync(isEnabled);
+        _infoOverlayService.SetMaterial(material);
+        _logger.LogInformation("信息遮罩外观材质已切换为 {Material}", material);
+        _ = SaveInfoOverlayMaterialAsync(material);
         NotifySettingsChanged();
     }
 
-    private async Task SaveInfoOverlayLiquidGlassEnabledAsync(bool isEnabled)
+    private async Task SaveInfoOverlayMaterialAsync(InfoOverlayMaterial material)
     {
         try
         {
-            await _localSettingsService.SaveSettingAsync(SettingsKeys.InfoOverlayLiquidGlassEnabled, isEnabled);
+            await _localSettingsService.SaveSettingAsync(SettingsKeys.InfoOverlayMaterial, material.ToString());
+            await _localSettingsService.SaveSettingAsync(
+                SettingsKeys.InfoOverlayLiquidGlassEnabled,
+                InfoOverlayAppearance.IsLiquidGlass(material));
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "保存遮罩液态玻璃设置失败，下次启动会恢复为之前的状态");
+            _logger.LogError(ex, "保存信息遮罩外观材质设置失败，下次启动会恢复为之前的状态");
         }
     }
 

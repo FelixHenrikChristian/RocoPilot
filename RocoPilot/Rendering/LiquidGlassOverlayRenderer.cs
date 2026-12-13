@@ -3,18 +3,21 @@ using System.Numerics;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Effects;
 
+using RocoPilot.Models.Overlay;
+using RocoPilot.Services.Overlay;
+
 using Windows.Foundation;
-using Windows.UI;
 
 namespace RocoPilot.Rendering;
 
 /// <summary>
-/// 封装液态玻璃的 Win2D GPU 效果管线（局部裁剪 → 边缘延展防黑边 → 有限图块裁剪 → 坐标对齐 → 轻微柔焦 → HLSL SDF 透镜折射与色散），
-/// 复用底层 D2D Effect 节点避免每帧重复分配。
+/// 封装液态玻璃的 Win2D GPU 效果管线（局部 ROI 裁剪 → 边缘延展防黑边 → 有限图块裁剪 → 坐标对齐 → 柔焦 → HLSL SDF 透镜折射与色散），
+/// 复用底层 D2D Effect 节点避免每帧重复分配。光学参数遵循官网 nuxt-vue-liquid-glass / Glisse 默认模型。
 /// </summary>
 internal sealed class LiquidGlassOverlayRenderer : IDisposable
 {
-    private const float RefractionPaddingPx = 28f;
+    private const float RefractionPaddingDip = 48f;
+    private static readonly Vector3 DefaultTintRgb = new(0.004f, 0.004f, 0.012f);
 
     private readonly CropEffect _sourceCropEffect = new();
     private readonly BorderEffect _borderEffect = new()
@@ -29,7 +32,7 @@ internal sealed class LiquidGlassOverlayRenderer : IDisposable
     };
     private readonly GaussianBlurEffect _blurEffect = new()
     {
-        BlurAmount = 1.6f,
+        BlurAmount = 2.0f,
         BorderMode = EffectBorderMode.Hard,
         Optimization = EffectOptimization.Speed
     };
@@ -46,27 +49,29 @@ internal sealed class LiquidGlassOverlayRenderer : IDisposable
         _blurEffect.Source = _alignEffect;
     }
 
+    public static int GetRequiredPaddingPx(float rasterizationScale)
+    {
+        var scale = MathF.Max(0.5f, rasterizationScale);
+        return (int)MathF.Ceiling(RefractionPaddingDip * scale);
+    }
+
     public bool Draw(
         CanvasDrawingSession drawingSession,
-        CanvasRenderTarget backdropTexture,
+        OverlayBackdropSnapshot backdropSnapshot,
         int sourceOriginX,
         int sourceOriginY,
         float targetWidthPx,
         float targetHeightPx,
         float cornerRadiusPx,
         float rasterizationScale,
-        int opacityPercent,
-        Color accentColor,
-        bool isIsland)
+        int opacityPercent)
     {
         if (_disposed || _shaderInitFailed || targetWidthPx < 2f || targetHeightPx < 2f)
         {
             return false;
         }
 
-        var textureWidth = (int)backdropTexture.SizeInPixels.Width;
-        var textureHeight = (int)backdropTexture.SizeInPixels.Height;
-        if (textureWidth <= 0 || textureHeight <= 0)
+        if (backdropSnapshot.CopiedWidth <= 0 || backdropSnapshot.CopiedHeight <= 0)
         {
             return false;
         }
@@ -78,40 +83,40 @@ internal sealed class LiquidGlassOverlayRenderer : IDisposable
         }
 
         var scale = MathF.Max(0.5f, rasterizationScale);
-        var pad = MathF.Ceiling(RefractionPaddingPx * scale);
+        var pad = (float)GetRequiredPaddingPx(scale);
+        var normalizedOpacity = Math.Clamp(
+            (opacityPercent - InfoOverlayAppearance.MinOpacityPercent)
+                / (float)(InfoOverlayAppearance.MaxOpacityPercent - InfoOverlayAppearance.MinOpacityPercent),
+            0f,
+            1f);
+        var minSidePx = MathF.Min(targetWidthPx, targetHeightPx);
+        var bevelWidth = MathF.Min(0.30f * minSidePx, 36f * scale);
+        var blurAmount = (0.75f + normalizedOpacity * 3.25f) * scale;
+        var tintOpacity = 0.10f + normalizedOpacity * 0.58f;
 
-        // 先将采样区域安全裁剪在游戏帧纹理内，再经 BorderEffect(Clamp) 向外延展边缘像素防止靠近窗口边时出现黑边，
-        // 最后由 _boundedCropEffect 限制回有限图块，避免无限边界导致 Direct2D 0x88990027 平铺渲染失败。
-        var cropLeft = Math.Clamp(sourceOriginX - pad, 0f, Math.Max(0f, textureWidth - 1f));
-        var cropTop = Math.Clamp(sourceOriginY - pad, 0f, Math.Max(0f, textureHeight - 1f));
-        var cropRight = Math.Clamp(sourceOriginX + targetWidthPx + pad, cropLeft + 1f, textureWidth);
-        var cropBottom = Math.Clamp(sourceOriginY + targetHeightPx + pad, cropTop + 1f, textureHeight);
+        // 在小尺寸 ROI 纹理的局部坐标系中对齐：
+        // 1. _sourceCropEffect 精确取 ROI 有效像素区域 [0, 0, CopiedWidth, CopiedHeight]；
+        // 2. _borderEffect(Clamp) 向外延展边缘像素防止窗口靠近游戏边缘或拖拽瞬间出现黑边；
+        // 3. _boundedCropEffect 限制回有限图块，避免 Direct2D 0x88990027 平铺渲染失败；
+        // 4. _alignEffect 将遮罩窗口左上角精确平移至 (0, 0)。
+        var localOriginX = sourceOriginX - backdropSnapshot.CopiedOriginX;
+        var localOriginY = sourceOriginY - backdropSnapshot.CopiedOriginY;
 
-        _sourceCropEffect.Source = backdropTexture;
+        _sourceCropEffect.Source = backdropSnapshot.Texture;
         _sourceCropEffect.SourceRectangle = new Rect(
-            cropLeft,
-            cropTop,
-            Math.Max(1f, cropRight - cropLeft),
-            Math.Max(1f, cropBottom - cropTop));
+            0,
+            0,
+            backdropSnapshot.CopiedWidth,
+            backdropSnapshot.CopiedHeight);
 
         _boundedCropEffect.SourceRectangle = new Rect(
-            sourceOriginX - pad,
-            sourceOriginY - pad,
+            localOriginX - pad,
+            localOriginY - pad,
             targetWidthPx + pad * 2f,
             targetHeightPx + pad * 2f);
 
-        // 把目标遮罩窗口对应的游戏画面左上角精确平移到 (0, 0)
-        _alignEffect.TransformMatrix = Matrix3x2.CreateTranslation(-sourceOriginX, -sourceOriginY);
-
-        // 极轻柔焦：保留背后的色彩与轮廓，凸显液态玻璃的清澈弯曲而非浑浊毛玻璃
-        var normalizedOpacity = Math.Clamp((opacityPercent - 20f) / 78f, 0f, 1f);
-        _blurEffect.BlurAmount = (1.15f + normalizedOpacity * 1.45f) * scale;
-
-        var bevelWidth = MathF.Min(
-            (isIsland ? 15f : 18f) * scale,
-            MathF.Min(targetWidthPx, targetHeightPx) * 0.44f);
-        var refractStrength = (isIsland ? 13.0f : 16.0f) * scale;
-        var tintOpacity = 0.08f + MathF.Pow(normalizedOpacity, 1.45f) * (isIsland ? 0.44f : 0.40f);
+        _alignEffect.TransformMatrix = Matrix3x2.CreateTranslation(-localOriginX, -localOriginY);
+        _blurEffect.BlurAmount = blurAmount;
 
         glassEffect.MaxSamplerOffset = (int)MathF.Ceiling(pad);
         var props = glassEffect.Properties;
@@ -119,14 +124,13 @@ internal sealed class LiquidGlassOverlayRenderer : IDisposable
         props["heightPx"] = targetHeightPx;
         props["cornerRadiusPx"] = cornerRadiusPx;
         props["bevelWidthPx"] = bevelWidth;
-        props["refractStrengthPx"] = refractStrength;
-        props["dispersion"] = 0.26f;
-        props["zoom"] = 1.035f;
+        props["refractStrengthPx"] = bevelWidth;
+        props["dispersion"] = 0.12f;
         props["tintOpacity"] = tintOpacity;
-        props["bezelShine"] = 0.36f;
-        props["causticStrength"] = 0.10f;
-        props["tintRgb"] = new Vector3(0.06f, 0.08f, 0.12f);
-        props["accentRgb"] = new Vector3(accentColor.R / 255f, accentColor.G / 255f, accentColor.B / 255f);
+        props["bezelShine"] = 0.18f;
+        props["rimWidthPx"] = 1.22f * scale;
+        props["causticStrength"] = 0.08f;
+        props["tintRgb"] = DefaultTintRgb;
 
         var previousUnits = drawingSession.Units;
         drawingSession.Units = CanvasUnits.Pixels;
@@ -174,7 +178,7 @@ internal sealed class LiquidGlassOverlayRenderer : IDisposable
                 Source1Interpolation = CanvasImageInterpolation.Linear,
                 Source1BorderMode = EffectBorderMode.Hard,
                 Source1Mapping = SamplerCoordinateMapping.Offset,
-                MaxSamplerOffset = (int)RefractionPaddingPx
+                MaxSamplerOffset = (int)RefractionPaddingDip
             };
             _glassEffect = effect;
             return effect;

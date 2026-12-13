@@ -729,7 +729,7 @@
                         </StackPanel>
                         <ComboBox
                             Grid.Column="2"
-                            MinWidth="156"
+                            MinWidth="148"
                             VerticalAlignment="Center"
                             AutomationProperties.Name="信息遮罩外观材质"
                             DisplayMemberPath="Name"

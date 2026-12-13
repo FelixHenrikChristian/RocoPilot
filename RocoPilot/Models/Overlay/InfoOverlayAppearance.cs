@@ -3,6 +3,18 @@ using Windows.UI;
 namespace RocoPilot.Models.Overlay;
 
 /// <summary>
+/// 信息遮罩窗口与灵动岛的外观材质。
+/// </summary>
+public enum InfoOverlayMaterial
+{
+    /// <summary>原版半透明黑曜石样式，无额外 GPU 渲染开销。</summary>
+    ClassicObsidian = 0,
+
+    /// <summary>基于官网 nuxt-vue-liquid-glass / Glisse 默认光学参数的实时 GPU 液态玻璃。</summary>
+    LiquidGlass = 1
+}
+
+/// <summary>
 /// 信息遮罩窗口与灵动岛的外观比例、透明度换算与弹簧动画曲线辅助工具。
 /// </summary>
 public static class InfoOverlayAppearance
@@ -10,7 +22,38 @@ public static class InfoOverlayAppearance
     public const int DefaultOpacityPercent = 88;
     public const int MinOpacityPercent = 20;
     public const int MaxOpacityPercent = 98;
+    public const InfoOverlayMaterial DefaultMaterial = InfoOverlayMaterial.LiquidGlass;
     public const bool DefaultLiquidGlassEnabled = true;
+
+    public static bool IsLiquidGlass(InfoOverlayMaterial material) =>
+        material == InfoOverlayMaterial.LiquidGlass;
+
+    public static InfoOverlayMaterial ResolveMaterial(string? savedMaterialName, bool? legacyLiquidGlassEnabled)
+    {
+        if (!string.IsNullOrWhiteSpace(savedMaterialName))
+        {
+            if (Enum.TryParse<InfoOverlayMaterial>(savedMaterialName, ignoreCase: true, out var parsed)
+                && Enum.IsDefined(parsed))
+            {
+                return parsed;
+            }
+
+            if (string.Equals(savedMaterialName, "LiquidGlassDefault", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(savedMaterialName, "LiquidGlassTuned", StringComparison.OrdinalIgnoreCase))
+            {
+                return InfoOverlayMaterial.LiquidGlass;
+            }
+        }
+
+        if (legacyLiquidGlassEnabled.HasValue)
+        {
+            return legacyLiquidGlassEnabled.Value
+                ? InfoOverlayMaterial.LiquidGlass
+                : InfoOverlayMaterial.ClassicObsidian;
+        }
+
+        return DefaultMaterial;
+    }
 
     public const double OuterRimThickness = 1;
     public const double CollapsedIslandWidth = 274;

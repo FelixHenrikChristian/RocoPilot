@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RocoPilot.Contracts.Services;
+using RocoPilot.Models.Overlay;
 using RocoPilot.Models.Runtime;
 
 namespace RocoPilot.Services;
@@ -30,7 +31,7 @@ public sealed class RuntimeCoordinator(
     public bool EncounterStatisticsEnabled => runtime.EncounterStatisticsEnabled;
     public bool InfoOverlayEncounterPanelEnabled => runtime.InfoOverlayEncounterPanelEnabled;
     public int InfoOverlayOpacityPercent => runtime.InfoOverlayOpacityPercent;
-    public bool InfoOverlayLiquidGlassEnabled => runtime.InfoOverlayLiquidGlassEnabled;
+    public InfoOverlayMaterial InfoOverlayMaterial => runtime.InfoOverlayMaterial;
     public AutoBattleSettings AutoBattleSettings => runtime.AutoBattleSettings;
 
     public async Task<RuntimeTaskStartResult> StartAsync(RuntimeTaskStartOptions options, CancellationToken cancellationToken = default)
@@ -108,7 +109,7 @@ public sealed class RuntimeCoordinator(
     public void SetInfoOverlayLocked(bool isLocked) => runtime.SetInfoOverlayLocked(isLocked);
     public void SetInfoOverlayEncounterPanelEnabled(bool isEnabled) => runtime.SetInfoOverlayEncounterPanelEnabled(isEnabled);
     public void SetInfoOverlayOpacityPercent(int opacityPercent) => runtime.SetInfoOverlayOpacityPercent(opacityPercent);
-    public void SetInfoOverlayLiquidGlassEnabled(bool isEnabled) => runtime.SetInfoOverlayLiquidGlassEnabled(isEnabled);
+    public void SetInfoOverlayMaterial(InfoOverlayMaterial material) => runtime.SetInfoOverlayMaterial(material);
     public void SetAutoBattleSettings(AutoBattleSettings settings) => runtime.SetAutoBattleSettings(settings);
 
     private CancellationTokenSource? CreateGameExitWatch()

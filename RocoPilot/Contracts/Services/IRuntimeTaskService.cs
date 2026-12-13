@@ -1,3 +1,4 @@
+using RocoPilot.Models.Overlay;
 using RocoPilot.Models.Runtime;
 
 namespace RocoPilot.Contracts.Services;
@@ -33,7 +34,7 @@ public interface IRuntimeTaskService
         get;
     }
 
-    bool InfoOverlayLiquidGlassEnabled
+    InfoOverlayMaterial InfoOverlayMaterial
     {
         get;
     }
@@ -61,7 +62,7 @@ public interface IRuntimeTaskService
 
     void SetInfoOverlayOpacityPercent(int opacityPercent);
 
-    void SetInfoOverlayLiquidGlassEnabled(bool isEnabled);
+    void SetInfoOverlayMaterial(InfoOverlayMaterial material);
 
     void SetAutoBattleSettings(AutoBattleSettings settings);
 

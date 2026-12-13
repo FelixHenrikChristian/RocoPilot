@@ -5,20 +5,54 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Graphics.Canvas;
 
+using Windows.Foundation;
+using Windows.Graphics;
 using Windows.Graphics.DirectX.Direct3D11;
-using Windows.UI;
 
 namespace RocoPilot.Services.Overlay;
 
 /// <summary>
-/// 共享 Win2D / WGC 的 Direct3D11 设备，并以纯 GPU 双缓冲纹理缓存目标游戏窗口最新帧，
-/// 供液态玻璃遮罩在零 CPU 回读开销下执行实时折射渲染。
+/// 单个液态玻璃遮罩在捕获画面坐标系中所需的局部背景采样区域。
+/// </summary>
+public readonly record struct OverlayBackdropRegion(
+    int SourceOriginX,
+    int SourceOriginY,
+    int Width,
+    int Height,
+    int PaddingPx);
+
+/// <summary>
+/// 局部背景 ROI GPU 纹理快照，记录该纹理在捕获画面中的实际裁切起点与有效像素尺寸。
+/// </summary>
+public readonly record struct OverlayBackdropSnapshot(
+    CanvasRenderTarget Texture,
+    int CopiedOriginX,
+    int CopiedOriginY,
+    int CopiedWidth,
+    int CopiedHeight);
+
+/// <summary>
+/// 单个液态玻璃窗口持有的背景消费者句柄：独立维护自身小尺寸 ROI 双缓冲纹理。
+/// </summary>
+public interface IOverlayBackdropConsumer : IDisposable
+{
+    bool HasFrame { get; }
+
+    void UpdateRegion(OverlayBackdropRegion region);
+
+    bool TryRenderWithLatestFrame(Action<OverlayBackdropSnapshot> renderAction);
+}
+
+/// <summary>
+/// 共享 Win2D / WGC 的 Direct3D11 设备，并以纯 GPU 双缓冲小尺寸局部 ROI 纹理缓存每个遮罩窗口背后画面，
+/// 供液态玻璃在零 CPU 回读、极低显存与带宽开销下执行约 60 FPS 实时折射渲染。
 /// </summary>
 public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? logger = null) : IDisposable
 {
     private const float SurfaceDpi = 96f;
-    // 7ms 间隔避免 60Hz 显示器（~16.6ms，实际抖动 15.5~16.7ms）因 16ms 阈值拍频腰斩到 30 FPS。
-    private static readonly TimeSpan MinimumPublishInterval = TimeSpan.FromMilliseconds(7);
+    private const int TextureBucketPx = 64;
+    // 14ms 节流：在 60Hz 显示器（~16.6ms，抖动 15.2~17.5ms）下无拍频掉帧，同时将 120~240Hz 高刷屏的 GPU 拷贝控制在 ~60 FPS。
+    internal static readonly TimeSpan MinimumPublishInterval = TimeSpan.FromMilliseconds(14);
 
     private readonly ILogger _logger = logger ?? NullLogger<OverlayBackdropGpuStore>.Instance;
     private readonly object _deviceLock = new();
@@ -59,16 +93,17 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
 
     public IDirect3DDevice? TryGetSharedDirect3DDevice() => TryGetSharedCanvasDevice();
 
-    public IDisposable AcquireConsumer(IntPtr hwnd)
+    public IOverlayBackdropConsumer AcquireConsumer(IntPtr hwnd)
     {
         if (_disposed || hwnd == IntPtr.Zero)
         {
-            return NoopDisposable.Instance;
+            return NoopConsumer.Instance;
         }
 
         var slot = _slots.GetOrAdd(hwnd, _ => new WindowGpuBackdropSlot());
-        slot.AddConsumer();
-        return new ConsumerRegistration(this, hwnd, slot);
+        var consumer = new RoiConsumerSlot(this, hwnd, slot);
+        slot.AddConsumer(consumer);
+        return consumer;
     }
 
     public bool HasActiveConsumers(IntPtr hwnd)
@@ -79,16 +114,8 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
             && slot.ConsumerCount > 0;
     }
 
-    public bool HasFrame(IntPtr hwnd)
-    {
-        return !_disposed
-            && hwnd != IntPtr.Zero
-            && _slots.TryGetValue(hwnd, out var slot)
-            && slot.HasFrame;
-    }
-
     /// <summary>
-    /// 在 WGC 后台线程将最新游戏帧以纯 GPU 显存拷贝写入后台缓冲并原子切换前台纹理（零 CPU 回读）。
+    /// 在 WGC 后台线程将最新游戏帧中每个活跃遮罩窗口背后的局部 ROI 区域做纯 GPU 显存拷贝（零 CPU 回读、无全屏纹理分配）。
     /// </summary>
     public void PublishSurface(IntPtr hwnd, IDirect3DSurface surface, int width, int height)
     {
@@ -117,8 +144,10 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
         try
         {
             using var wrapped = CanvasBitmap.CreateFromDirect3D11Surface(device, surface, SurfaceDpi);
-            slot.WriteFromBitmap(device, wrapped, width, height);
-            FrameUpdated?.Invoke(hwnd);
+            if (slot.WriteRegionsFromBitmap(device, wrapped, width, height))
+            {
+                FrameUpdated?.Invoke(hwnd);
+            }
         }
         catch (Exception ex) when (device.IsDeviceLost(ex.HResult))
         {
@@ -126,7 +155,7 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
         }
         catch (Exception ex)
         {
-            _logger.LogTrace(ex, "更新液态玻璃 GPU 背景帧失败");
+            _logger.LogTrace(ex, "更新液态玻璃 GPU 局部背景帧失败");
         }
     }
 
@@ -138,52 +167,31 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
         }
     }
 
-    public bool TryRenderWithLatestFrame(IntPtr hwnd, Action<CanvasRenderTarget> renderAction)
+    /// <summary>
+    /// 将遮罩窗口请求的捕获坐标 ROI 安全裁剪到游戏帧边界内，返回实际需拷贝的像素矩形。
+    /// </summary>
+    internal static RectInt32 ClampCopyRegion(OverlayBackdropRegion region, int frameWidth, int frameHeight)
     {
-        if (_disposed || hwnd == IntPtr.Zero)
+        if (frameWidth <= 0 || frameHeight <= 0 || region.Width <= 0 || region.Height <= 0)
         {
-            return false;
+            return default;
         }
 
-        if (!_slots.TryGetValue(hwnd, out var slot))
-        {
-            return false;
-        }
-
-        return slot.TryUseFrontTarget(renderAction);
+        var pad = Math.Max(0, region.PaddingPx);
+        var left = Math.Clamp(region.SourceOriginX - pad, 0, Math.Max(0, frameWidth - 1));
+        var top = Math.Clamp(region.SourceOriginY - pad, 0, Math.Max(0, frameHeight - 1));
+        var right = Math.Clamp(region.SourceOriginX + region.Width + pad, left + 1, frameWidth);
+        var bottom = Math.Clamp(region.SourceOriginY + region.Height + pad, top + 1, frameHeight);
+        return new RectInt32(left, top, Math.Max(1, right - left), Math.Max(1, bottom - top));
     }
 
     /// <summary>
-    /// 供 WGC 静态画面兜底：从当前 GPU 前台纹理复制一份 CPU <see cref="Windows.Graphics.Imaging.SoftwareBitmap"/>。
+    /// 将 ROI 纹理分配尺寸按 64px 分桶向上取整，避免灵动岛展开/收起弹簧动画期间逐帧反复分配与销毁显存纹理。
     /// </summary>
-    public async Task<Windows.Graphics.Imaging.SoftwareBitmap?> TryCopyLatestFrameToSoftwareBitmapAsync(IntPtr hwnd)
+    internal static int ComputeBucketSize(int requiredPixels)
     {
-        if (_disposed || hwnd == IntPtr.Zero || !_slots.TryGetValue(hwnd, out var slot))
-        {
-            return null;
-        }
-
-        Task<Windows.Graphics.Imaging.SoftwareBitmap>? copyTask = null;
-        _ = slot.TryUseFrontTarget(front =>
-        {
-            copyTask = Windows.Graphics.Imaging.SoftwareBitmap
-                .CreateCopyFromSurfaceAsync(front, Windows.Graphics.Imaging.BitmapAlphaMode.Ignore)
-                .AsTask();
-        });
-
-        if (copyTask is null)
-        {
-            return null;
-        }
-
-        try
-        {
-            return await copyTask.ConfigureAwait(false);
-        }
-        catch
-        {
-            return null;
-        }
+        var clamped = Math.Max(1, requiredPixels);
+        return ((clamped + TextureBucketPx - 1) / TextureBucketPx) * TextureBucketPx;
     }
 
     public void Dispose()
@@ -235,45 +243,37 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
         }
     }
 
-    private void ReleaseConsumer(IntPtr hwnd, WindowGpuBackdropSlot slot)
+    private void ReleaseConsumer(IntPtr hwnd, WindowGpuBackdropSlot slot, RoiConsumerSlot consumer)
     {
-        if (slot.RemoveConsumer() <= 0)
-        {
-            slot.ClearSurfaces();
-        }
+        slot.RemoveConsumer(consumer);
     }
 
-    private sealed class ConsumerRegistration(OverlayBackdropGpuStore store, IntPtr hwnd, WindowGpuBackdropSlot slot) : IDisposable
+    private sealed class NoopConsumer : IOverlayBackdropConsumer
     {
-        private int _disposed;
-
-        public void Dispose()
-        {
-            if (Interlocked.Exchange(ref _disposed, 1) == 0)
-            {
-                store.ReleaseConsumer(hwnd, slot);
-            }
-        }
-    }
-
-    private sealed class NoopDisposable : IDisposable
-    {
-        public static readonly NoopDisposable Instance = new();
+        public static readonly NoopConsumer Instance = new();
+        public bool HasFrame => false;
+        public void UpdateRegion(OverlayBackdropRegion region) { }
+        public bool TryRenderWithLatestFrame(Action<OverlayBackdropSnapshot> renderAction) => false;
         public void Dispose() { }
     }
 
-    private sealed class WindowGpuBackdropSlot : IDisposable
+    private sealed class RoiConsumerSlot(
+        OverlayBackdropGpuStore store,
+        IntPtr hwnd,
+        WindowGpuBackdropSlot parentSlot) : IOverlayBackdropConsumer
     {
+        private readonly object _regionLock = new();
         private readonly object _surfaceLock = new();
         private readonly object _writeLock = new();
 
+        private OverlayBackdropRegion _region;
         private CanvasRenderTarget? _frontTarget;
+        private int _frontOriginX;
+        private int _frontOriginY;
+        private int _frontCopiedWidth;
+        private int _frontCopiedHeight;
         private CanvasRenderTarget? _backTarget;
-        private int _consumerCount;
-        private long _lastPublishTimestamp;
-        private bool _disposed;
-
-        public int ConsumerCount => Volatile.Read(ref _consumerCount);
+        private int _disposed;
 
         public bool HasFrame
         {
@@ -281,51 +281,72 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
             {
                 lock (_surfaceLock)
                 {
-                    return !_disposed && _frontTarget is not null;
+                    return Volatile.Read(ref _disposed) == 0 && _frontTarget is not null;
                 }
             }
         }
 
-        public void AddConsumer() => Interlocked.Increment(ref _consumerCount);
-
-        public int RemoveConsumer() => Interlocked.Decrement(ref _consumerCount);
-
-        public bool TryReservePublish(long nowTimestamp, TimeSpan minInterval)
+        public void UpdateRegion(OverlayBackdropRegion region)
         {
-            var last = Volatile.Read(ref _lastPublishTimestamp);
-            if (last != 0 && Stopwatch.GetElapsedTime(last, nowTimestamp) < minInterval)
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
+            lock (_regionLock)
+            {
+                _region = region;
+            }
+        }
+
+        public bool TryWriteFromBitmap(CanvasDevice device, CanvasBitmap source, int frameWidth, int frameHeight)
+        {
+            if (Volatile.Read(ref _disposed) != 0)
             {
                 return false;
             }
 
-            return Interlocked.CompareExchange(ref _lastPublishTimestamp, nowTimestamp, last) == last;
-        }
+            OverlayBackdropRegion region;
+            lock (_regionLock)
+            {
+                region = _region;
+            }
 
-        public void WriteFromBitmap(CanvasDevice device, CanvasBitmap source, int width, int height)
-        {
+            var copyRect = ClampCopyRegion(region, frameWidth, frameHeight);
+            if (copyRect.Width <= 0 || copyRect.Height <= 0)
+            {
+                return false;
+            }
+
             lock (_writeLock)
             {
-                if (_disposed || ConsumerCount <= 0)
+                if (Volatile.Read(ref _disposed) != 0)
                 {
-                    return;
+                    return false;
                 }
 
-                if (_backTarget is null
-                    || (int)_backTarget.SizeInPixels.Width != width
-                    || (int)_backTarget.SizeInPixels.Height != height
-                    || !ReferenceEquals(_backTarget.Device, device))
+                var requiredW = ComputeBucketSize(copyRect.Width);
+                var requiredH = ComputeBucketSize(copyRect.Height);
+                var needsAllocate = _backTarget is null
+                    || !ReferenceEquals(_backTarget.Device, device)
+                    || (int)_backTarget.SizeInPixels.Width < copyRect.Width
+                    || (int)_backTarget.SizeInPixels.Height < copyRect.Height
+                    || (int)_backTarget.SizeInPixels.Width > requiredW * 2
+                    || (int)_backTarget.SizeInPixels.Height > requiredH * 2;
+
+                if (needsAllocate)
                 {
                     _backTarget?.Dispose();
-                    _backTarget = new CanvasRenderTarget(device, width, height, SurfaceDpi);
+                    _backTarget = new CanvasRenderTarget(device, requiredW, requiredH, SurfaceDpi);
                 }
 
-                using (var ds = _backTarget.CreateDrawingSession())
+                using (var ds = _backTarget!.CreateDrawingSession())
                 {
+                    ds.Units = CanvasUnits.Pixels;
                     ds.DrawImage(
                         source,
-                        0,
-                        0,
-                        source.Bounds,
+                        new Rect(0, 0, copyRect.Width, copyRect.Height),
+                        new Rect(copyRect.X, copyRect.Y, copyRect.Width, copyRect.Height),
                         1f,
                         CanvasImageInterpolation.NearestNeighbor,
                         CanvasComposite.Copy);
@@ -333,26 +354,37 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
 
                 lock (_surfaceLock)
                 {
-                    if (_disposed)
+                    if (Volatile.Read(ref _disposed) != 0)
                     {
-                        return;
+                        return false;
                     }
 
                     (_frontTarget, _backTarget) = (_backTarget, _frontTarget);
+                    _frontOriginX = copyRect.X;
+                    _frontOriginY = copyRect.Y;
+                    _frontCopiedWidth = copyRect.Width;
+                    _frontCopiedHeight = copyRect.Height;
                 }
+
+                return true;
             }
         }
 
-        public bool TryUseFrontTarget(Action<CanvasRenderTarget> renderAction)
+        public bool TryRenderWithLatestFrame(Action<OverlayBackdropSnapshot> renderAction)
         {
             lock (_surfaceLock)
             {
-                if (_disposed || _frontTarget is null)
+                if (Volatile.Read(ref _disposed) != 0 || _frontTarget is null || _frontCopiedWidth <= 0 || _frontCopiedHeight <= 0)
                 {
                     return false;
                 }
 
-                renderAction(_frontTarget);
+                renderAction(new OverlayBackdropSnapshot(
+                    _frontTarget,
+                    _frontOriginX,
+                    _frontOriginY,
+                    _frontCopiedWidth,
+                    _frontCopiedHeight));
                 return true;
             }
         }
@@ -369,6 +401,10 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
                     back = _backTarget;
                     _frontTarget = null;
                     _backTarget = null;
+                    _frontOriginX = 0;
+                    _frontOriginY = 0;
+                    _frontCopiedWidth = 0;
+                    _frontCopiedHeight = 0;
                 }
             }
 
@@ -378,8 +414,116 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
 
         public void Dispose()
         {
-            _disposed = true;
-            ClearSurfaces();
+            if (Interlocked.Exchange(ref _disposed, 1) == 0)
+            {
+                store.ReleaseConsumer(hwnd, parentSlot, this);
+                ClearSurfaces();
+            }
+        }
+    }
+
+    private sealed class WindowGpuBackdropSlot : IDisposable
+    {
+        private readonly object _consumersLock = new();
+        private readonly List<RoiConsumerSlot> _consumers = [];
+
+        private long _lastPublishTimestamp;
+        private bool _disposed;
+
+        public int ConsumerCount
+        {
+            get
+            {
+                lock (_consumersLock)
+                {
+                    return _disposed ? 0 : _consumers.Count;
+                }
+            }
+        }
+
+        public void AddConsumer(RoiConsumerSlot consumer)
+        {
+            lock (_consumersLock)
+            {
+                if (!_disposed)
+                {
+                    _consumers.Add(consumer);
+                }
+            }
+        }
+
+        public void RemoveConsumer(RoiConsumerSlot consumer)
+        {
+            lock (_consumersLock)
+            {
+                _consumers.Remove(consumer);
+            }
+        }
+
+        public bool TryReservePublish(long nowTimestamp, TimeSpan minInterval)
+        {
+            var last = Volatile.Read(ref _lastPublishTimestamp);
+            if (last != 0 && Stopwatch.GetElapsedTime(last, nowTimestamp) < minInterval)
+            {
+                return false;
+            }
+
+            return Interlocked.CompareExchange(ref _lastPublishTimestamp, nowTimestamp, last) == last;
+        }
+
+        public bool WriteRegionsFromBitmap(CanvasDevice device, CanvasBitmap source, int width, int height)
+        {
+            RoiConsumerSlot[] snapshot;
+            lock (_consumersLock)
+            {
+                if (_disposed || _consumers.Count == 0)
+                {
+                    return false;
+                }
+
+                snapshot = [.. _consumers];
+            }
+
+            var updatedAny = false;
+            foreach (var consumer in snapshot)
+            {
+                if (consumer.TryWriteFromBitmap(device, source, width, height))
+                {
+                    updatedAny = true;
+                }
+            }
+
+            return updatedAny;
+        }
+
+        public void ClearSurfaces()
+        {
+            RoiConsumerSlot[] snapshot;
+            lock (_consumersLock)
+            {
+                snapshot = [.. _consumers];
+            }
+
+            foreach (var consumer in snapshot)
+            {
+                consumer.ClearSurfaces();
+            }
+        }
+
+        public void Dispose()
+        {
+            RoiConsumerSlot[] snapshot;
+            lock (_consumersLock)
+            {
+                _disposed = true;
+                snapshot = [.. _consumers];
+                _consumers.Clear();
+            }
+
+            foreach (var consumer in snapshot)
+            {
+                consumer.ClearSurfaces();
+            }
         }
     }
 }

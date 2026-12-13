@@ -61,7 +61,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
     private bool _settingsLoaded;
     private bool _infoOverlayEncounterPanelEnabled = true;
     private int _infoOverlayOpacityPercent = Models.Overlay.InfoOverlayAppearance.DefaultOpacityPercent;
-    private bool _infoOverlayLiquidGlassEnabled = Models.Overlay.InfoOverlayAppearance.DefaultLiquidGlassEnabled;
+    private InfoOverlayMaterial _infoOverlayMaterial = Models.Overlay.InfoOverlayAppearance.DefaultMaterial;
     private volatile GameScene _scene;
     private DateTimeOffset? _unrecognizedStateDetectedAt;
     private volatile bool _isSuspended;
@@ -197,10 +197,13 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
                 ? Models.Overlay.InfoOverlayAppearance.ClampOpacityPercent(savedInfoOverlayOpacityPercent.Value)
                 : Models.Overlay.InfoOverlayAppearance.DefaultOpacityPercent;
 
-            var savedInfoOverlayLiquidGlassEnabled =
+            var savedInfoOverlayMaterial =
+                await _localSettingsService.ReadSettingAsync<string?>(SettingsKeys.InfoOverlayMaterial);
+            var savedLegacyLiquidGlassEnabled =
                 await _localSettingsService.ReadSettingAsync<bool?>(SettingsKeys.InfoOverlayLiquidGlassEnabled);
-            _infoOverlayLiquidGlassEnabled =
-                savedInfoOverlayLiquidGlassEnabled ?? Models.Overlay.InfoOverlayAppearance.DefaultLiquidGlassEnabled;
+            _infoOverlayMaterial = Models.Overlay.InfoOverlayAppearance.ResolveMaterial(
+                savedInfoOverlayMaterial,
+                savedLegacyLiquidGlassEnabled);
 
             var savedAutoBattleSettings =
                 await _localSettingsService.ReadSettingAsync<AutoBattleSettings>(SettingsKeys.AutoBattleSettings);
@@ -349,7 +352,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
 
             options.InfoOverlayEncounterPanelEnabled = InfoOverlayEncounterPanelEnabled;
             options.InfoOverlayOpacityPercent = InfoOverlayOpacityPercent;
-            options.InfoOverlayLiquidGlassEnabled = InfoOverlayLiquidGlassEnabled;
+            options.InfoOverlayMaterial = InfoOverlayMaterial;
             var state = new RuntimeTaskState(
                 targetWindow,
                 recognitionRegionConfig,

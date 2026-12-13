@@ -96,12 +96,12 @@ public sealed class InfoOverlayService : IInfoOverlayService, IInfoOverlayNotifi
         });
     }
 
-    public void SetLiquidGlassEnabled(bool isEnabled)
+    public void SetMaterial(InfoOverlayMaterial material)
     {
         RunOnDispatcher(() =>
         {
-            _overlayWindow?.SetLiquidGlassEnabled(isEnabled);
-            _islandWindow?.SetLiquidGlassEnabled(isEnabled);
+            _overlayWindow?.SetMaterial(material);
+            _islandWindow?.SetMaterial(material);
         });
     }
 
@@ -164,7 +164,7 @@ public sealed class InfoOverlayService : IInfoOverlayService, IInfoOverlayNotifi
             var records = _overlayWindow;
             records.Closed += (_, _) => { if (ReferenceEquals(_overlayWindow, records)) _overlayWindow = null; };
             records.SetOpacity(state.Options.InfoOverlayOpacityPercent);
-            records.SetLiquidGlassEnabled(state.Options.InfoOverlayLiquidGlassEnabled);
+            records.SetMaterial(state.Options.InfoOverlayMaterial);
             records.SetEncounterPanelVisible(state.Options.InfoOverlayEncounterPanelEnabled);
             _islandWindow = new InfoOverlayWindow(
                 state.TargetWindow,
@@ -176,7 +176,7 @@ public sealed class InfoOverlayService : IInfoOverlayService, IInfoOverlayNotifi
             var island = _islandWindow;
             island.Closed += (_, _) => { if (ReferenceEquals(_islandWindow, island)) _islandWindow = null; };
             island.SetOpacity(state.Options.InfoOverlayOpacityPercent);
-            island.SetLiquidGlassEnabled(state.Options.InfoOverlayLiquidGlassEnabled);
+            island.SetMaterial(state.Options.InfoOverlayMaterial);
             _overlayWindow.UpdateSnapshot(_lastSnapshot!);
             _islandWindow.UpdateUidNotice(_uidNotice);
             _islandWindow.UpdateSnapshot(_lastSnapshot!);

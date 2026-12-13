@@ -44,11 +44,11 @@ public sealed class RuntimeTaskStartOptions
         internal set;
     } = Overlay.InfoOverlayAppearance.DefaultOpacityPercent;
 
-    public bool InfoOverlayLiquidGlassEnabled
+    public Overlay.InfoOverlayMaterial InfoOverlayMaterial
     {
         get;
         internal set;
-    } = Overlay.InfoOverlayAppearance.DefaultLiquidGlassEnabled;
+    } = Overlay.InfoOverlayAppearance.DefaultMaterial;
 
     public bool EncounterStatisticsEnabled
     {

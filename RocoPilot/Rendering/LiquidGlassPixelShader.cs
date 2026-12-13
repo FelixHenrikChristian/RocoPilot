@@ -13,8 +13,8 @@ internal static class LiquidGlassShaderBytecode
     private static readonly Lazy<byte[]> CachedBytecode = new(CompileCore, LazyThreadSafetyMode.ExecutionAndPublication);
 
     /// <summary>
-    /// 基于圆角矩形 SDF 凸透镜曲率（Glisse / iOS 光学模型）实现真实边缘弯曲折射、RGB 棱镜色散、
-    /// 色彩微提亮、暗冰玻璃着色、底部焦散与亚像素对角受光边缘。
+    /// 基于圆角矩形 SDF 与 Glisse / nuxt-vue-liquid-glass 默认光学模型实现真实边缘弯曲折射、
+    /// 柔和 RGB 棱镜色散、纯黑玻璃着色、内壁光学阴影、暖色底部焦散与 iOS 亚像素对角受光细边。
     /// </summary>
     private const string HlslSource = """
         Texture2D InputTexture : register(t0);
@@ -28,12 +28,11 @@ internal static class LiquidGlassShaderBytecode
             float bevelWidthPx;
             float refractStrengthPx;
             float dispersion;
-            float zoom;
             float tintOpacity;
             float bezelShine;
+            float rimWidthPx;
             float causticStrength;
             float3 tintRgb;
-            float3 accentRgb;
         };
 
         float RoundedRectSdf(float2 p, float2 halfSize, float radius)
@@ -49,8 +48,7 @@ internal static class LiquidGlassShaderBytecode
         {
             float2 pos = scenePos.xy;
             float2 halfSize = float2(widthPx * 0.5, heightPx * 0.5);
-            float2 center = halfSize;
-            float2 local = pos - center;
+            float2 local = pos - halfSize;
             float maxRadius = max(1.0, min(halfSize.x, halfSize.y) - 0.5);
             float radius = clamp(cornerRadiusPx, 1.0, maxRadius);
 
@@ -79,15 +77,12 @@ internal static class LiquidGlassShaderBytecode
             float shapeLen = length(gradShape);
             float2 dir = shapeLen > 1e-4 ? (gradShape / shapeLen) : way;
 
-            // 3. 四分之一圆凸透镜曲率：靠近边缘强烈向内弯曲折射，中心保持平直可读
+            // 3. 四分之一圆凸透镜曲率（Glisse bezel 模型）：靠近边缘自然向内弯曲折射，中心保持平直可读
             float x = clamp(-dist / bevel, 0.0, 1.0);
             float curve = 1.0 - sqrt(max(0.0, (2.0 - x) * x));
             float pull = refractStrengthPx * curve;
 
-            float safeZoom = max(0.85, zoom);
-            float2 targetPos = center + local / safeZoom - way * pull;
-            float2 deltaPx = targetPos - pos;
-            float2 sampleUv = uv0.xy + deltaPx * uv0.zw;
+            float2 sampleUv = uv0.xy - (way * pull) * uv0.zw;
             float2 spreadUv = (way * (pull * dispersion)) * uv0.zw;
 
             // 4. 沿折射方向的 RGB 棱镜色散采样（仅在弯曲边缘自然显现，中心零色散）
@@ -96,42 +91,31 @@ internal static class LiquidGlassShaderBytecode
             float b = InputTexture.Sample(InputSampler, sampleUv - spreadUv).b;
             float3 glass = float3(r, g, b);
 
-            // 5. 晶莹色彩微提亮
-            float luma = dot(glass, float3(0.2126, 0.7152, 0.0722));
-            glass = saturate(lerp(float3(luma, luma, luma), glass, 1.18));
+            // 5. 均匀玻璃着色
+            glass = lerp(glass, tintRgb, clamp(tintOpacity, 0.0, 0.88));
 
-            // 6. 柔和暗冰玻璃着色（中段比边缘略透，既保留折射画面又确保浅色文字可读）
-            float edgeFactor = 1.0 - x;
-            float effectiveTint = clamp(tintOpacity * (0.86 + 0.24 * edgeFactor), 0.0, 0.88);
-            glass = lerp(glass, tintRgb, effectiveTint);
-
-            // 7. 内壁微弱光学厚度阴影
+            // 6. 内壁光学厚度阴影
             float innerBand = smoothstep(-bevel * 0.28, -bevel * 0.03, dist);
             float up = clamp(-dir.y, 0.0, 1.0);
             float left = clamp(-dir.x, 0.0, 1.0);
             float down = clamp(dir.y, 0.0, 1.0);
-            glass *= 1.0 - innerBand * (up * 0.08 + left * 0.05 + down * 0.04);
+            glass *= 1.0 - innerBand * (up * 0.11 + left * 0.07 + down * 0.04);
 
-            // 8. 极柔和的上方曲面环境漫射（克制不发白）
-            float ny = local.y / max(1.0, halfSize.y);
-            float topSoft = (1.0 - smoothstep(-0.95, 0.25, ny)) * 0.065;
-            glass += float3(topSoft, topSoft * 1.02, topSoft * 1.06);
-
-            // 9. 底部极微妙的焦散折光
+            // 7. 底部暖色焦散折光
+            float edgeFactor = 1.0 - x;
             float bottomCaustic = smoothstep(0.55, 0.96, edgeFactor) * down * causticStrength;
-            glass += accentRgb * bottomCaustic;
+            glass += float3(1.0, 0.92, 0.86) * bottomCaustic;
 
-            // 10. iOS / Glisse 亚像素对角受光边缘（约 1.3px 宽，左上与右下自然亮起，拐角淡出）
+            // 8. iOS / Glisse 亚像素对角受光边缘（左上与右下自然亮起，拐角淡出）
             float toLight = abs(dir.x + dir.y);
-            float rimReach = 1.30 * sqrt(max(1.0, toLight));
+            float rimReach = max(0.8, rimWidthPx) * sqrt(max(1.0, toLight));
             float along = max(-dist, 0.0) / rimReach;
             if (along < 1.0)
             {
                 float rimWeight = bezelShine
                     * pow(min(1.0, toLight), 1.55)
                     * (1.0 - pow(along, 1.5));
-                float3 rimTint = lerp(float3(0.95, 0.98, 1.0), accentRgb, 0.14);
-                glass = lerp(glass, rimTint, clamp(rimWeight, 0.0, 0.50));
+                glass = lerp(glass, float3(1.0, 1.0, 1.0), clamp(rimWeight, 0.0, 0.50));
             }
 
             glass = saturate(glass);

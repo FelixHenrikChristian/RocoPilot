@@ -9,6 +9,7 @@ using RocoPilot.Contracts.Services;
 using RocoPilot.Contracts.Services.TextRecognition;
 using RocoPilot.Core.RedeemCodes;
 using RocoPilot.Models.Capture;
+using RocoPilot.Models.Overlay;
 using RocoPilot.Models.Runtime;
 using RocoPilot.Settings;
 
@@ -50,8 +51,12 @@ public partial class MainViewModel : ObservableRecipient
 
     public IReadOnlyList<OverlayMaterialOption> OverlayMaterials { get; } =
     [
-        new(false, "经典黑曜石", "半透明黑曜石风格，零额外 GPU 渲染开销。"),
-        new(true, "液态玻璃（实验）", "WGC 捕获模式下实时折射背后游戏画面。")
+        new(InfoOverlayMaterial.ClassicObsidian,
+            "经典黑曜石",
+            "半透明深色面板，无额外画面渲染开销。"),
+        new(InfoOverlayMaterial.LiquidGlass,
+            "液态玻璃",
+            "柔和雾面与边缘折射，实时呈现背后画面。")
     ];
 
     [ObservableProperty]
@@ -161,7 +166,7 @@ public partial class MainViewModel : ObservableRecipient
         SelectedKeyboardInputMethod = FindKeyboardInputMethod(_runtimeTaskService.AutoBattleSettings.KeyboardInputMethod);
         IsInfoOverlayEncounterPanelEnabled = _runtimeTaskService.InfoOverlayEncounterPanelEnabled;
         InfoOverlayOpacityPercent = _runtimeTaskService.InfoOverlayOpacityPercent;
-        SelectedOverlayMaterial = FindOverlayMaterial(_runtimeTaskService.InfoOverlayLiquidGlassEnabled);
+        SelectedOverlayMaterial = FindOverlayMaterial(_runtimeTaskService.InfoOverlayMaterial);
         IsRealtimeCaptureRunning = _runtimeTaskService.IsRunning;
         UnreadRedeemCodeCount = _redeemCodeService.UnreadActiveCount;
         if (_runtimeTaskService.CurrentState is { } currentState)
@@ -297,7 +302,7 @@ public partial class MainViewModel : ObservableRecipient
     {
         if (!_isApplyingRuntimeTaskSettings && value is not null)
         {
-            _runtimeTaskService.SetInfoOverlayLiquidGlassEnabled(value.IsLiquidGlass);
+            _runtimeTaskService.SetInfoOverlayMaterial(value.Material);
         }
     }
 
@@ -371,7 +376,7 @@ public partial class MainViewModel : ObservableRecipient
             SelectedKeyboardInputMethod = FindKeyboardInputMethod(_runtimeTaskService.AutoBattleSettings.KeyboardInputMethod);
             IsInfoOverlayEncounterPanelEnabled = _runtimeTaskService.InfoOverlayEncounterPanelEnabled;
             InfoOverlayOpacityPercent = _runtimeTaskService.InfoOverlayOpacityPercent;
-            SelectedOverlayMaterial = FindOverlayMaterial(_runtimeTaskService.InfoOverlayLiquidGlassEnabled);
+            SelectedOverlayMaterial = FindOverlayMaterial(_runtimeTaskService.InfoOverlayMaterial);
             if (_runtimeTaskService.CurrentState is { } state)
             {
                 IsMaskOverlayEnabled = state.Options.RecognitionOverlayEnabled;
@@ -399,13 +404,14 @@ public partial class MainViewModel : ObservableRecipient
         return KeyboardInputMethods.First(option => option.Method == method);
     }
 
-    private OverlayMaterialOption FindOverlayMaterial(bool isLiquidGlass)
+    private OverlayMaterialOption FindOverlayMaterial(InfoOverlayMaterial material)
     {
-        return OverlayMaterials.First(option => option.IsLiquidGlass == isLiquidGlass);
+        return OverlayMaterials.FirstOrDefault(option => option.Material == material)
+            ?? OverlayMaterials.First(option => option.Material == InfoOverlayAppearance.DefaultMaterial);
     }
 
 }
 
 public sealed record KeyboardInputMethodOption(KeyboardInputMethod Method, string Name, string Description);
 
-public sealed record OverlayMaterialOption(bool IsLiquidGlass, string Name, string Description);
+public sealed record OverlayMaterialOption(InfoOverlayMaterial Material, string Name, string Description);

@@ -80,6 +80,33 @@ public sealed class RuntimeTaskStartupTests
     }
 
     [TestMethod]
+    public async Task OverlayMaterialPreferenceSurvivesRestartAndSupportsHotSwitching()
+    {
+        var settings = new ControlledSettingsStore();
+        using (var first = new StartupFixture(settings: settings))
+        {
+            await first.Runtime.LoadSettingsAsync();
+            Assert.AreEqual(InfoOverlayAppearance.DefaultMaterial, first.Runtime.InfoOverlayMaterial);
+            first.Runtime.SetInfoOverlayMaterial(InfoOverlayMaterial.ClassicObsidian);
+        }
+
+        using var restarted = new StartupFixture(settings: settings);
+        Assert.IsTrue((await restarted.Runtime.StartAsync(Options(enabled: false))).Success);
+        try
+        {
+            Assert.AreEqual(InfoOverlayMaterial.ClassicObsidian, restarted.Runtime.InfoOverlayMaterial);
+            Assert.AreEqual(InfoOverlayMaterial.ClassicObsidian, restarted.Runtime.CurrentState!.Options.InfoOverlayMaterial);
+
+            restarted.Runtime.SetInfoOverlayMaterial(InfoOverlayMaterial.LiquidGlass);
+            Assert.AreEqual(InfoOverlayMaterial.LiquidGlass, restarted.Overlay.OverlayMaterial);
+            Assert.AreEqual(InfoOverlayMaterial.LiquidGlass, restarted.Runtime.CurrentState.Options.InfoOverlayMaterial);
+            Assert.AreEqual(nameof(InfoOverlayMaterial.LiquidGlass), settings.ReadSaved<string?>(SettingsKeys.InfoOverlayMaterial));
+            Assert.AreEqual(true, settings.ReadSaved<bool?>(SettingsKeys.InfoOverlayLiquidGlassEnabled));
+        }
+        finally { await restarted.Runtime.StopAsync(); }
+    }
+
+    [TestMethod]
     public async Task ScreenshotHotkeySavesClientAreaWithoutStartingRealtimeTask()
     {
         using var fixture = new StartupFixture();
@@ -1053,8 +1080,8 @@ public sealed class RuntimeTaskStartupTests
         public void SetEncounterPanelVisible(bool isVisible) => EncounterPanelVisible = isVisible;
         public int? OverlayOpacityPercent { get; private set; }
         public void SetOpacity(int opacityPercent) => OverlayOpacityPercent = opacityPercent;
-        public bool? OverlayLiquidGlassEnabled { get; private set; }
-        public void SetLiquidGlassEnabled(bool isEnabled) => OverlayLiquidGlassEnabled = isEnabled;
+        public InfoOverlayMaterial? OverlayMaterial { get; private set; }
+        public void SetMaterial(InfoOverlayMaterial material) => OverlayMaterial = material;
         public void UpdateTaskIndicators(bool isEncounterStatisticsEnabled, bool isAutoBattleEnabled) { }
         public void UpdateSnapshot(InfoOverlaySnapshot snapshot) => Snapshot = snapshot;
         public void ShowOcrResult(string regionId, string text) { }

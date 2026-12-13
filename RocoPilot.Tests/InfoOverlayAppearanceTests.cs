@@ -250,6 +250,9 @@ public sealed class InfoOverlayAppearanceTests
             InfoOverlayMaterial.LiquidGlass,
             InfoOverlayAppearance.ResolveMaterial("UnknownValue", legacyLiquidGlassEnabled: true));
         Assert.AreEqual(
+            InfoOverlayMaterial.ClassicObsidian,
+            InfoOverlayAppearance.DefaultMaterial);
+        Assert.AreEqual(
             InfoOverlayAppearance.DefaultMaterial,
             InfoOverlayAppearance.ResolveMaterial(null, legacyLiquidGlassEnabled: null));
         Assert.IsFalse(InfoOverlayAppearance.IsLiquidGlass(InfoOverlayMaterial.ClassicObsidian));

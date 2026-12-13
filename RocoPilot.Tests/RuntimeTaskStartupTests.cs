@@ -86,22 +86,23 @@ public sealed class RuntimeTaskStartupTests
         using (var first = new StartupFixture(settings: settings))
         {
             await first.Runtime.LoadSettingsAsync();
+            Assert.AreEqual(InfoOverlayMaterial.ClassicObsidian, InfoOverlayAppearance.DefaultMaterial);
             Assert.AreEqual(InfoOverlayAppearance.DefaultMaterial, first.Runtime.InfoOverlayMaterial);
-            first.Runtime.SetInfoOverlayMaterial(InfoOverlayMaterial.ClassicObsidian);
+            first.Runtime.SetInfoOverlayMaterial(InfoOverlayMaterial.LiquidGlass);
         }
 
         using var restarted = new StartupFixture(settings: settings);
         Assert.IsTrue((await restarted.Runtime.StartAsync(Options(enabled: false))).Success);
         try
         {
-            Assert.AreEqual(InfoOverlayMaterial.ClassicObsidian, restarted.Runtime.InfoOverlayMaterial);
-            Assert.AreEqual(InfoOverlayMaterial.ClassicObsidian, restarted.Runtime.CurrentState!.Options.InfoOverlayMaterial);
+            Assert.AreEqual(InfoOverlayMaterial.LiquidGlass, restarted.Runtime.InfoOverlayMaterial);
+            Assert.AreEqual(InfoOverlayMaterial.LiquidGlass, restarted.Runtime.CurrentState!.Options.InfoOverlayMaterial);
 
-            restarted.Runtime.SetInfoOverlayMaterial(InfoOverlayMaterial.LiquidGlass);
-            Assert.AreEqual(InfoOverlayMaterial.LiquidGlass, restarted.Overlay.OverlayMaterial);
-            Assert.AreEqual(InfoOverlayMaterial.LiquidGlass, restarted.Runtime.CurrentState.Options.InfoOverlayMaterial);
-            Assert.AreEqual(nameof(InfoOverlayMaterial.LiquidGlass), settings.ReadSaved<string?>(SettingsKeys.InfoOverlayMaterial));
-            Assert.AreEqual(true, settings.ReadSaved<bool?>(SettingsKeys.InfoOverlayLiquidGlassEnabled));
+            restarted.Runtime.SetInfoOverlayMaterial(InfoOverlayMaterial.ClassicObsidian);
+            Assert.AreEqual(InfoOverlayMaterial.ClassicObsidian, restarted.Overlay.OverlayMaterial);
+            Assert.AreEqual(InfoOverlayMaterial.ClassicObsidian, restarted.Runtime.CurrentState.Options.InfoOverlayMaterial);
+            Assert.AreEqual(nameof(InfoOverlayMaterial.ClassicObsidian), settings.ReadSaved<string?>(SettingsKeys.InfoOverlayMaterial));
+            Assert.AreEqual(false, settings.ReadSaved<bool?>(SettingsKeys.InfoOverlayLiquidGlassEnabled));
         }
         finally { await restarted.Runtime.StopAsync(); }
     }

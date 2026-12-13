@@ -214,7 +214,7 @@ const localSettings = {
   AppAccentPalette: JSON.stringify('Amber'),
   EncounterStatisticsEnabled: JSON.stringify(true),
   InfoOverlayEncounterPanelEnabled: JSON.stringify(true),
-  InfoOverlayMaterial: JSON.stringify('LiquidGlass'),
+  InfoOverlayMaterial: JSON.stringify('ClassicObsidian'),
   InfoOverlayOpacityPercent: JSON.stringify(88),
   InfoOverlayLiquidGlassTintPercent: JSON.stringify(12),
   InfoOverlayLiquidGlassBlurPx: JSON.stringify(1.0),

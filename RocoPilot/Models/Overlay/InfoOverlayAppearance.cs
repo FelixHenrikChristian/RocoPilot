@@ -28,7 +28,7 @@ public static class InfoOverlayAppearance
     public const double DefaultLiquidGlassBlurPx = 1.0;
     public const double MinLiquidGlassBlurPx = 0.0;
     public const double MaxLiquidGlassBlurPx = 6.0;
-    public const InfoOverlayMaterial DefaultMaterial = InfoOverlayMaterial.LiquidGlass;
+    public const InfoOverlayMaterial DefaultMaterial = InfoOverlayMaterial.ClassicObsidian;
 
     public static bool IsLiquidGlass(InfoOverlayMaterial material) =>
         material == InfoOverlayMaterial.LiquidGlass;

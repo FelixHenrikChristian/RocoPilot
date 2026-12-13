@@ -63,6 +63,8 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
 
     public event Action<IntPtr>? FrameUpdated;
 
+    public event Action? DeviceReset;
+
     public CanvasDevice? TryGetSharedCanvasDevice()
     {
         lock (_deviceLock)
@@ -144,7 +146,9 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
         try
         {
             using var wrapped = CanvasBitmap.CreateFromDirect3D11Surface(device, surface, SurfaceDpi);
-            if (slot.WriteRegionsFromBitmap(device, wrapped, width, height))
+            var safeWidth = Math.Min(width, (int)wrapped.SizeInPixels.Width);
+            var safeHeight = Math.Min(height, (int)wrapped.SizeInPixels.Height);
+            if (safeWidth > 0 && safeHeight > 0 && slot.WriteRegionsFromBitmap(device, wrapped, safeWidth, safeHeight))
             {
                 FrameUpdated?.Invoke(hwnd);
             }
@@ -239,6 +243,11 @@ public sealed class OverlayBackdropGpuStore(ILogger<OverlayBackdropGpuStore>? lo
             }
             catch
             {
+            }
+
+            if (!_disposed)
+            {
+                DeviceReset?.Invoke();
             }
         }
     }

@@ -181,6 +181,16 @@ public sealed partial class InfoOverlayWindow : WindowEx
     {
         if (_isClosed || !Enum.IsDefined(material) || _material == material) return;
         _material = material;
+        if (!IsLiquidGlassSelected)
+        {
+            _glassDynamicsTimer.Stop();
+            _glassDynamics.Reset();
+        }
+        else
+        {
+            EnsureLiquidGlassCanvasDevice();
+        }
+
         SyncGpuBackdropSubscription();
         SyncGpuBackdropRegion();
         ApplyGlassAppearance();
@@ -522,11 +532,23 @@ public sealed partial class InfoOverlayWindow : WindowEx
 
     private void ConfigureLiquidGlassCanvas()
     {
-        if (_gpuBackdropStore?.TryGetSharedCanvasDevice() is { } sharedDevice)
+        EnsureLiquidGlassCanvasDevice();
+    }
+
+    private bool EnsureLiquidGlassCanvasDevice()
+    {
+        if (_isClosed || _gpuBackdropStore?.TryGetSharedCanvasDevice() is not { } sharedDevice)
+        {
+            return false;
+        }
+
+        if (!ReferenceEquals(LiquidGlassCanvas.CustomDevice, sharedDevice))
         {
             LiquidGlassCanvas.UseSharedDevice = false;
             LiquidGlassCanvas.CustomDevice = sharedDevice;
         }
+
+        return true;
     }
 
     private bool IsLiquidGlassSelected => InfoOverlayAppearance.IsLiquidGlass(_material);
@@ -537,7 +559,7 @@ public sealed partial class InfoOverlayWindow : WindowEx
             && _isOverlayVisible
             && IsLiquidGlassSelected
             && _gpuBackdropStore is not null
-            && LiquidGlassCanvas.CustomDevice is not null;
+            && EnsureLiquidGlassCanvasDevice();
 
         if (shouldSubscribe)
         {
@@ -545,6 +567,7 @@ public sealed partial class InfoOverlayWindow : WindowEx
             {
                 _gpuBackdropConsumer = _gpuBackdropStore!.AcquireConsumer(_targetWindow.Hwnd);
                 _gpuBackdropStore.FrameUpdated += OnGpuBackdropFrameUpdated;
+                _gpuBackdropStore.DeviceReset += OnGpuBackdropDeviceReset;
             }
 
             SyncGpuBackdropRegion();
@@ -552,9 +575,31 @@ public sealed partial class InfoOverlayWindow : WindowEx
         else if (_gpuBackdropConsumer is not null)
         {
             _gpuBackdropStore!.FrameUpdated -= OnGpuBackdropFrameUpdated;
+            _gpuBackdropStore.DeviceReset -= OnGpuBackdropDeviceReset;
             _gpuBackdropConsumer.Dispose();
             _gpuBackdropConsumer = null;
         }
+    }
+
+    private void OnGpuBackdropDeviceReset()
+    {
+        if (_isClosed)
+        {
+            return;
+        }
+
+        _ = DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, () =>
+        {
+            if (_isClosed)
+            {
+                return;
+            }
+
+            _glassDynamicsTimer.Stop();
+            _glassDynamics.Reset();
+            EnsureLiquidGlassCanvasDevice();
+            ApplyGlassAppearance();
+        });
     }
 
     private void SyncGpuBackdropRegion()
@@ -607,6 +652,7 @@ public sealed partial class InfoOverlayWindow : WindowEx
                 return;
             }
 
+            EnsureLiquidGlassCanvasDevice();
             if (!_isGpuBackdropActive && _gpuBackdropConsumer?.HasFrame == true)
             {
                 ApplyGlassAppearance();

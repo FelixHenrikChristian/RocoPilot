@@ -29,7 +29,6 @@ public static class InfoOverlayAppearance
     public const double MinLiquidGlassBlurPx = 0.0;
     public const double MaxLiquidGlassBlurPx = 6.0;
     public const InfoOverlayMaterial DefaultMaterial = InfoOverlayMaterial.LiquidGlass;
-    public const bool DefaultLiquidGlassEnabled = true;
 
     public static bool IsLiquidGlass(InfoOverlayMaterial material) =>
         material == InfoOverlayMaterial.LiquidGlass;
@@ -109,65 +108,4 @@ public static class InfoOverlayAppearance
 
     public static Color WithAlpha(Color rgb, byte alpha) =>
         Color.FromArgb(alpha, rgb.R, rgb.G, rgb.B);
-
-    /// <summary>
-    /// 计算灵动岛展开/收起的苹果风弹簧进度。
-    /// 展开采用轻微过冲后回落的阻尼弹簧（约 3.5% 弹跳）；收起采用紧凑高速的近临界阻尼，避免胶囊高度被压扁裁切。
-    /// </summary>
-    public static double EvaluateIslandSpring(double normalizedTime, bool isExpanding)
-    {
-        var t = Math.Clamp(normalizedTime, 0, 1);
-        if (t <= 0)
-        {
-            return 0;
-        }
-
-        if (t >= 1)
-        {
-            return 1;
-        }
-
-        if (!isExpanding)
-        {
-            const double omega = 7.8;
-            var raw = 1.0 - (1.0 + omega * t) * Math.Exp(-omega * t);
-            var end = 1.0 - (1.0 + omega) * Math.Exp(-omega);
-            return Math.Clamp(raw / end, 0, 1);
-        }
-
-        // zeta ≈ 0.70 的欠阻尼谐振子在 t ≈ 0.45 处有约 +4.5% 自然回弹并在 t = 1 平滑归 1。
-        const double dampingRatio = 0.70;
-        const double angularFrequency = 9.2;
-        var dampedFreq = angularFrequency * Math.Sqrt(1.0 - dampingRatio * dampingRatio);
-        var decay = Math.Exp(-dampingRatio * angularFrequency * t);
-        var envelope = dampingRatio / Math.Sqrt(1.0 - dampingRatio * dampingRatio);
-
-        static double Unnormalized(double time, double zeta, double freq, double dFreq, double env)
-        {
-            var e = Math.Exp(-zeta * freq * time);
-            return 1.0 - e * (Math.Cos(dFreq * time) + env * Math.Sin(dFreq * time));
-        }
-
-        var rawExpand = Unnormalized(t, dampingRatio, angularFrequency, dampedFreq, envelope);
-        var endExpand = Unnormalized(1.0, dampingRatio, angularFrequency, dampedFreq, envelope);
-        return Math.Max(0, rawExpand / endExpand);
-    }
-
-    public static (double Width, double Height, double InnerCornerRadius) EvaluateIslandFrame(
-        double fromWidth,
-        double toWidth,
-        double fromHeight,
-        double toHeight,
-        double fromCornerRadius,
-        double toCornerRadius,
-        double normalizedTime,
-        bool isExpanding)
-    {
-        var spring = EvaluateIslandSpring(normalizedTime, isExpanding);
-        var width = Math.Max(CollapsedIslandWidth, fromWidth + (toWidth - fromWidth) * spring);
-        var height = Math.Max(CollapsedIslandHeight, fromHeight + (toHeight - fromHeight) * spring);
-        var radius = Math.Clamp(fromCornerRadius + (toCornerRadius - fromCornerRadius) * spring,
-            CollapsedCornerRadius, ExpandedCornerRadius);
-        return (width, height, radius);
-    }
 }

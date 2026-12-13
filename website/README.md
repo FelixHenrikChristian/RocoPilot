@@ -46,7 +46,7 @@ config:
         link: /document/daily/
       - title: 信息遮罩
         icon: fluent-color:apps-24
-        details: 悬浮展示灵动岛状态与奇遇计数面板，支持单独隐藏面板、锁定与重置位置。
+        details: 悬浮展示液态玻璃灵动岛与奇遇计数面板，支持外观材质与透明度调节、锁定及一键重置参数。
         link: /document/launch/overlay.html
       - title: 精灵图鉴
         icon: fluent-color:book-open-24

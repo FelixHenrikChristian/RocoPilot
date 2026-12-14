@@ -49,7 +49,7 @@ public sealed class IndependentTaskServiceTests
             _ => ["花种挑战：成功：花种 1，2 次", "传说精灵挑战：成功：圣羽翼王，3 次"]
         };
         var summaryEntry = log.Entries.Single(entry => entry.Message.StartsWith("每日任务汇总：", StringComparison.Ordinal));
-        Assert.AreEqual(outcome == "failure" ? LogLevel.Warning : LogLevel.Information, summaryEntry.Level);
+        Assert.AreEqual(LogLevel.Information, summaryEntry.Level);
         var summary = summaryEntry.Message;
         var expectedIcon = outcome switch
         {

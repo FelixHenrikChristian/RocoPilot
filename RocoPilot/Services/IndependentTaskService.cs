@@ -388,13 +388,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
                 outcomes[index] = outcome;
                 activeIndex = -1;
                 // 挑战和扫描在上面各自记过结果，这里只补日常任务的结束。
-                if (!HasOwnLog(kind))
-                {
-                    if (DailyTaskOutcome.Classify(outcome) == DailyTaskOutcomeKind.Attention)
-                        _logger.LogWarning("{Task}结束：{Outcome}", taskName, outcome);
-                    else
-                        _logger.LogInformation("{Task}结束：{Outcome}", taskName, outcome);
-                }
+                if (!HasOwnLog(kind)) _logger.LogInformation("{Task}结束：{Outcome}", taskName, outcome);
             }
 
             var failed = outcomes.Count(item => DailyTaskOutcome.Classify(item) == DailyTaskOutcomeKind.Failed);
@@ -438,12 +432,8 @@ public sealed class IndependentTaskService : IIndependentTaskService
         {
             if (isDaily)
             {
-                var items = Outcomes();
-                var summary = DailyTaskOutcome.FormatSummary(items);
-                if (DailyTaskOutcome.HasIssues(items))
-                    _logger.LogWarning("每日任务汇总：{Summary}", Environment.NewLine + summary);
-                else
-                    _logger.LogInformation("每日任务汇总：{Summary}", Environment.NewLine + summary);
+                var summary = DailyTaskOutcome.FormatSummary(Outcomes());
+                _logger.LogInformation("每日任务汇总：{Summary}", Environment.NewLine + summary);
             }
             _recognitionDiagnostics?.Flush();
             (_challengeRunner as IChallengeResultFrameSource)?.TakeResultFrame()?.Dispose();

@@ -29,9 +29,6 @@ internal static class DailyTaskOutcome
         _ => "⚪"
     };
 
-    public static bool HasIssues(IEnumerable<(string Name, string? Outcome)> items)
-        => items.Any(item => Classify(item.Outcome) is DailyTaskOutcomeKind.Attention or DailyTaskOutcomeKind.Failed);
-
     public static string FormatSummary(IEnumerable<(string Name, string? Outcome)> items)
         => string.Join(Environment.NewLine, items.Select(item => $"{Icon(item.Outcome)} {item.Name}：{item.Outcome ?? "未执行"}"));
 }

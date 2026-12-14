@@ -24,7 +24,7 @@ public sealed class DailyTaskOutcomeTests
     }
 
     [TestMethod]
-    public void DetectsIssuesAndFormatsSummaryLines()
+    public void FormatsSummaryLines()
     {
         (string Name, string? Outcome)[] clean =
         [
@@ -32,7 +32,6 @@ public sealed class DailyTaskOutcomeTests
             ("体力合成", "跳过：体力不足"),
             ("自动出售", null)
         ];
-        Assert.IsFalse(DailyTaskOutcome.HasIssues(clean));
         Assert.AreEqual(
             string.Join(Environment.NewLine,
                 "✅ 邮件领取：成功：已领取邮件附件",
@@ -45,7 +44,6 @@ public sealed class DailyTaskOutcomeTests
             ("邮件领取", "成功：已领取邮件附件"),
             ("自动种菜", "注意：种了 12/15，3 块已有作物")
         ];
-        Assert.IsTrue(DailyTaskOutcome.HasIssues(withAttention));
         Assert.AreEqual(
             string.Join(Environment.NewLine,
                 "✅ 邮件领取：成功：已领取邮件附件",

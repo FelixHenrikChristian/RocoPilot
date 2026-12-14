@@ -18,16 +18,21 @@ public sealed class EveningRestRunner(IScreenCaptureService capture, IImageMatch
 {
     private enum Step { Open, Explore, CheckEvent, Teleport, Arrival, Monitor, Exit, WishMenu, ReturnToWorld }
 
-    public async Task<string> RunAsync(RuntimeTaskState state, Action<IndependentTaskProgress> progress, CancellationToken token)
+    public async Task<string> RunAsync(RuntimeTaskState state, Action<IndependentTaskProgress> progress, CancellationToken token,
+        int starlightThreshold = IndependentTaskSettings.DefaultEveningRestStarlightThreshold)
     {
         var window = state.TargetWindow;
+        var threshold = Math.Clamp(starlightThreshold,
+            IndependentTaskSettings.MinimumEveningRestStarlightThreshold,
+            IndependentTaskSettings.MaximumEveningRestStarlightThreshold);
         var arrived = false;
+        var reachedTarget = false;
         var wishClicks = 0;
         var lastWishInput = DateTimeOffset.MinValue;
         var exitReason = "";
-        string? starlight = null;
+        int? starlight = null;
         var loop = new TaskLoop<Step>("晚风小憩", state, capture, keyboard, mouse, progress,
-            step => Describe(step, null), Step.Open, token, logger)
+            step => Describe(step, null, threshold), Step.Open, token, logger)
         {
             Timeout = _ => TimeSpan.FromSeconds(60),
             Poll = step => step == Step.Monitor ? 5000 : TaskPacing.PollMs
@@ -42,7 +47,7 @@ public sealed class EveningRestRunner(IScreenCaptureService capture, IImageMatch
             Task<ImageMatchResult?> Explore() => Find("explore", 175, 34, 310, 105);
             // 晚间活动会更换标题，共用选中项的月亮图标。
             Task<ImageMatchResult?> Event() => Find("event", 85, 118, 200, 1000);
-            async Task<string?> ReadStarlight()
+            async Task<int?> ReadStarlight()
             {
                 // 进度居中，末位固定是白色的 0。按右侧留白对称收窄，排除短读数左侧的水晶图标。
                 var region = screen.Region(1751, 848, 1921, 879);
@@ -62,7 +67,7 @@ public sealed class EveningRestRunner(IScreenCaptureService capture, IImageMatch
                 var text = result.Text.Replace(" ", "").Trim();
                 if (!text.EndsWith("/1200", StringComparison.Ordinal)) return null;
                 return int.TryParse(text.AsSpan(0, text.Length - 5), out var value) &&
-                    value is >= 0 and <= 1200 && text == $"{value}/1200" ? text : null;
+                    value is >= 0 and <= 1200 && text == $"{value}/1200" ? value : null;
             }
 
             void Leave(string reason)
@@ -108,15 +113,19 @@ public sealed class EveningRestRunner(IScreenCaptureService capture, IImageMatch
                         }
                         var previousStarlight = starlight;
                         starlight = await ReadStarlight() ?? starlight;
-                        if (starlight == "1200/1200") Leave("成功：本日星光已达 1200/1200");
+                        if (starlight is { } current && current >= threshold)
+                        {
+                            reachedTarget = true;
+                            Leave(FormatTargetReached(current, threshold));
+                        }
                         else if (arrived)
                         {
                             // 有效活动页可以长时间停留；只对界面丢失使用导航超时。
-                            if (loop.Step != Step.Monitor) loop.Advance(Step.Monitor, Describe(Step.Monitor, starlight), stageLabel: "收集星光");
+                            if (loop.Step != Step.Monitor) loop.Advance(Step.Monitor, Describe(Step.Monitor, starlight, threshold), stageLabel: "收集星光");
                             else
                             {
                                 loop.KeepAlive();
-                                if (starlight != previousStarlight) loop.Report(Describe(Step.Monitor, starlight));
+                                if (starlight != previousStarlight) loop.Report(Describe(Step.Monitor, starlight, threshold));
                             }
                         }
                         else if (await Find("go", 1470, 995, 1620, 1130) is { } go)
@@ -134,7 +143,7 @@ public sealed class EveningRestRunner(IScreenCaptureService capture, IImageMatch
                     case Step.Exit:
                         if (await screen.World(token) is not null)
                         {
-                            if (starlight != "1200/1200") return exitReason;
+                            if (!reachedTarget) return exitReason;
                             if (await loop.RepeatKeyAsync("Esc")) loop.Advance(Step.WishMenu);
                             break;
                         }
@@ -201,13 +210,21 @@ public sealed class EveningRestRunner(IScreenCaptureService capture, IImageMatch
         return gold >= radius * radius / 4 + 1 ? (screen.ClientX(x), screen.ClientY(y)) : null;
     }
 
-    private static string Describe(Step step, string? starlight) => step switch
+    private static string FormatTargetReached(int current, int threshold) =>
+        current >= IndependentTaskSettings.MaximumEveningRestStarlightThreshold
+            ? $"成功：本日星光已达 {IndependentTaskSettings.MaximumEveningRestStarlightThreshold}/{IndependentTaskSettings.MaximumEveningRestStarlightThreshold}"
+            : $"成功：本日星光 {current}/{IndependentTaskSettings.MaximumEveningRestStarlightThreshold}，已达阈值 {threshold}";
+
+    private static string Describe(Step step, int? starlight, int threshold) => step switch
     {
         Step.Open or Step.Explore => "打开活动探索页",
         Step.CheckEvent => "选择晚间休憩活动",
         Step.Teleport => "传送到活动地点",
         Step.Arrival => "等待传送完成",
-        Step.Monitor => starlight is null ? "等待识别本日星光" : $"本日星光 {starlight}",
+        Step.Monitor => starlight is null ? "等待识别本日星光"
+            : threshold < IndependentTaskSettings.MaximumEveningRestStarlightThreshold
+                ? $"本日星光 {starlight}/{IndependentTaskSettings.MaximumEveningRestStarlightThreshold}（阈值 {threshold}）"
+                : $"本日星光 {starlight}/{IndependentTaskSettings.MaximumEveningRestStarlightThreshold}",
         Step.WishMenu => "定位并尝试领取许愿星",
         _ => "返回大世界"
     };

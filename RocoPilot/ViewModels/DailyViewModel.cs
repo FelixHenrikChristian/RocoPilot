@@ -50,6 +50,7 @@ public partial class DailyViewModel : ObservableObject
     public DailyTaskItemViewModel? FlowerSeedTask => Items.FirstOrDefault(item => item.Kind == DailyTaskKind.FlowerSeedChallenge);
     public DailyTaskItemViewModel? LegendaryTask => Items.FirstOrDefault(item => item.Kind == DailyTaskKind.LegendaryChallenge);
     public DailyTaskItemViewModel? StaminaCraftingTask => Items.FirstOrDefault(item => item.Kind == DailyTaskKind.StaminaCrafting);
+    public DailyTaskItemViewModel? EveningRestTask => Items.FirstOrDefault(item => item.Kind == DailyTaskKind.EveningRest);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StartButtonText))]
@@ -90,6 +91,10 @@ public partial class DailyViewModel : ObservableObject
     /// <summary>体力合成目标：0 赛季球，1 凝练印记。</summary>
     [ObservableProperty]
     public partial int StaminaCraftingTargetIndex { get; set; }
+
+    /// <summary>晚风小憩星光阈值（0-1200），达到或超过此值即提前结束挂机。</summary>
+    [ObservableProperty]
+    public partial double EveningRestStarlightThreshold { get; set; }
 
     public event EventHandler<string>? NoticeRequested;
 
@@ -155,9 +160,11 @@ public partial class DailyViewModel : ObservableObject
         SelectedFlowerSeed = _tasks.Settings.FlowerSeedOptions.FirstOrDefault(o => o.Number == challenges.FlowerSeedTargetNumber);
         FlowerSeedRunCount = challenges.FlowerSeedRunCount;
         StaminaCraftingTargetIndex = (int)challenges.StaminaCraftingProduct;
+        EveningRestStarlightThreshold = challenges.EveningRestStarlightThreshold;
         OnPropertyChanged(nameof(FlowerSeedTask));
         OnPropertyChanged(nameof(LegendaryTask));
         OnPropertyChanged(nameof(StaminaCraftingTask));
+        OnPropertyChanged(nameof(EveningRestTask));
         _loaded = true;
     }
 
@@ -186,7 +193,11 @@ public partial class DailyViewModel : ObservableObject
         FlowerSeedRunCount = TasksViewModel.ToRunCount(FlowerSeedRunCount, IndependentTaskSettings.DefaultFlowerSeedRunCount),
         StaminaCraftingProduct = StaminaCraftingTargetIndex == (int)StaminaCraftingProductKind.CondensedMark
             ? StaminaCraftingProductKind.CondensedMark
-            : StaminaCraftingProductKind.SeasonBall
+            : StaminaCraftingProductKind.SeasonBall,
+        EveningRestStarlightThreshold = Math.Clamp(
+            TasksViewModel.ToRunCount(EveningRestStarlightThreshold, IndependentTaskSettings.DefaultEveningRestStarlightThreshold),
+            IndependentTaskSettings.MinimumEveningRestStarlightThreshold,
+            IndependentTaskSettings.MaximumEveningRestStarlightThreshold)
     };
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
@@ -194,7 +205,7 @@ public partial class DailyViewModel : ObservableObject
         base.OnPropertyChanged(e);
         if (_loaded && e.PropertyName is nameof(SelectedLegendaryTarget) or nameof(SelectedLegendaryDifficultyIndex)
             or nameof(LegendaryChallengeRunCount) or nameof(SelectedFlowerSeed) or nameof(FlowerSeedRunCount)
-            or nameof(StaminaCraftingTargetIndex)
+            or nameof(StaminaCraftingTargetIndex) or nameof(EveningRestStarlightThreshold)
             or nameof(ReuseEquippedSeed) or nameof(GardenSeed) or nameof(SeedCountIndex)
             or nameof(SelectedSaleFlower) or nameof(SaleQuantity))
             _ = SaveAsync();
@@ -288,6 +299,6 @@ public partial class DailyViewModel : ObservableObject
             : $"已启用 {enabled} 项";
         IsConfigurationEmpty = _loaded && !enabledItems.Any(item => item.Kind is DailyTaskKind.StaminaCrafting
             or DailyTaskKind.FlowerSeedChallenge or DailyTaskKind.LegendaryChallenge
-            or DailyTaskKind.Gardening or DailyTaskKind.Sell);
+            or DailyTaskKind.Gardening or DailyTaskKind.Sell or DailyTaskKind.EveningRest);
     }
 }

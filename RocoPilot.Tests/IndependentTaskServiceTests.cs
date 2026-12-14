@@ -119,6 +119,7 @@ public sealed class IndependentTaskServiceTests
         Assert.AreEqual(9d, vm.FlowerSeedRunCount);
         Assert.IsTrue(vm.SaleTask!.IsAvailable);
         Assert.AreEqual(36d, vm.SaleQuantity);
+        Assert.AreEqual(1200d, vm.EveningRestStarlightThreshold);
         Assert.IsTrue(vm.ReuseEquippedSeed);
         Assert.IsFalse(vm.CanSelectGardenSeed);
         vm.ReuseEquippedSeed = false;
@@ -127,13 +128,18 @@ public sealed class IndependentTaskServiceTests
         vm.SeedCountIndex = 2;
         vm.SelectedSaleFlower = "象牙花";
         vm.SaleQuantity = 17;
+        vm.EveningRestStarlightThreshold = 600;
         var sale = fixture.Store.ReadSaved<DailyTaskSettings>(SettingsKeys.DailyTaskSettings)!.Challenges!;
         Assert.AreEqual("象牙花", sale.SaleFlower);
         Assert.AreEqual(17, sale.SaleQuantity);
+        Assert.AreEqual(600, sale.EveningRestStarlightThreshold);
         var garden = sale.Clone().Normalize();
         Assert.IsFalse(garden.ReuseEquippedSeed);
         Assert.AreEqual("恶魔雪茄", garden.GardenSeed);
         Assert.AreEqual(3, garden.SeedsPerPlot);
+        Assert.AreEqual(600, garden.EveningRestStarlightThreshold);
+        Assert.AreEqual(0, new IndependentTaskSettings { EveningRestStarlightThreshold = -10 }.Normalize().EveningRestStarlightThreshold);
+        Assert.AreEqual(1200, new IndependentTaskSettings { EveningRestStarlightThreshold = 2000 }.Normalize().EveningRestStarlightThreshold);
         var savedBefore = fixture.Store.ReadSaved<IndependentTaskSettings>(SettingsKeys.IndependentTaskSettings)!;
         await vm.ResetCommand.ExecuteAsync(null);
         var saved = fixture.Store.ReadSaved<DailyTaskSettings>(SettingsKeys.DailyTaskSettings)!;
@@ -144,6 +150,7 @@ public sealed class IndependentTaskServiceTests
         Assert.AreEqual(IndependentTaskSettings.DefaultLegendaryDifficulty, saved.Challenges.LegendaryDifficulty);
         Assert.AreEqual("向阳花", saved.Challenges.SaleFlower);
         Assert.AreEqual(36, saved.Challenges.SaleQuantity);
+        Assert.AreEqual(1200, saved.Challenges.EveningRestStarlightThreshold);
         Assert.IsTrue(saved.Challenges.ReuseEquippedSeed);
         Assert.IsFalse(vm.CanSelectGardenSeed);
         Assert.AreEqual(savedBefore.FlowerSeedTargetNumber, fixture.Service.Settings.FlowerSeedTargetNumber);

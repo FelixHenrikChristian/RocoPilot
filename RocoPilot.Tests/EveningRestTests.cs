@@ -61,6 +61,40 @@ public sealed class EveningRestTests
     }
 
     [TestMethod]
+    [DataRow(1100, "collect", "event-1100", "成功：本日星光 1100/1200，已达阈值 1100，已尝试领取许愿星", 1)]
+    [DataRow(600, "collect", "event-1100", "成功：本日星光 1100/1200，已达阈值 600，已尝试领取许愿星", 1)]
+    [DataRow(0, "early-zero", "event-0", "成功：本日星光 0/1200，已达阈值 0，已尝试领取许愿星", 0)]
+    public async Task StopsEarlyAndClaimsWishWhenStarlightReachesThreshold(
+        int threshold, string scenario, string expectedSample, string expectedOutcome, int expectedTeleports)
+    {
+        var game = new Replay(1280, scenario);
+        using var backend = new OnnxOcrSingleLineTextRecognitionBackend();
+        var ocr = new TextRecognitionService([new OnnxOcrTextRecognitionBackend(backend)]);
+        var runner = new EveningRestRunner(game, new ImageMatchingService(), game, game, ocr);
+        var window = new CaptureTargetWindow { Hwnd = 1, ClientWidth = 1280, ClientHeight = 720,
+            ClientOffsetX = 12, ClientOffsetY = 30 };
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        var readings = new List<string>();
+        var result = await runner.RunAsync(new(window, new(), new(), DateTimeOffset.Now), progress =>
+        {
+            if (progress.Stage == "收集星光")
+            {
+                Assert.AreEqual(string.Empty, progress.Recognition);
+                readings.Add(progress.Operation);
+            }
+            if (progress.Operation.Contains("成功"))
+                Assert.AreEqual(expectedSample, game.LastSample);
+        }, timeout.Token, threshold);
+
+        Assert.AreEqual(expectedOutcome, result);
+        if (expectedTeleports == 0) CollectionAssert.AreEqual(Array.Empty<string>(), readings);
+        else CollectionAssert.AreEqual(new[] { $"本日星光 0/1200（阈值 {threshold}）", $"本日星光 48/1200（阈值 {threshold}）" }, readings);
+        Assert.AreEqual("done", game.Scene);
+        Assert.AreEqual(3, game.WishClicks);
+        Assert.AreEqual(expectedTeleports, game.Teleports);
+    }
+
+    [TestMethod]
     [DataRow(false, 4)]
     [DataRow(true, 3)]
     public async Task LocatesWishAcrossMenuAnimation(bool classic, int frames)
@@ -187,6 +221,7 @@ public sealed class EveningRestTests
                 ("wish", "Esc") => "done",
                 ("start" or "arrival", "F2") => "recommended",
                 ("event-full" or "unavailable", "Esc") => "done",
+                ("event-0", "Esc") when scenario == "early-zero" => "done",
                 ("waiting", "Esc") when _samples >= 3 => "done",
                 _ => throw new AssertFailedException($"{Scene} 意外输入 {key}")
             };

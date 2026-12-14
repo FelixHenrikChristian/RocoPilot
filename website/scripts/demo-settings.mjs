@@ -156,6 +156,7 @@ const dailySettings = {
     FlowerSeedAtTargetLocation: false,
     FlowerSeedPreferCondensedMark: true,
     LegendaryAtTargetLocation: false,
+    EveningRestStarlightThreshold: 1200,
     StaminaCraftingProduct: 0,
     FlowerSeedOptions: [],
   },

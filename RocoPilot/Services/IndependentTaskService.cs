@@ -498,7 +498,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
                     outcome = await _mail.RunAsync(state, UpdateProgress, taskCts.Token);
                     break;
                 case IndependentTaskKind.EveningRest:
-                    outcome = await _eveningRest.RunAsync(state, UpdateProgress, taskCts.Token);
+                    outcome = await _eveningRest.RunAsync(state, UpdateProgress, taskCts.Token, settings.EveningRestStarlightThreshold);
                     break;
                 case IndependentTaskKind.StaminaCrafting:
                     outcome = await _staminaCrafting.RunAsync(state, settings, UpdateProgress, taskCts.Token);

@@ -31,6 +31,7 @@ public sealed class DailyViewModelTests
         public IndependentTaskSettings Settings { get; } = IndependentTaskSettings.CreateDefault();
         public IReadOnlyList<string> LegendaryTargets { get; } = ["圣羽翼王"];
         public IReadOnlyList<IndependentTaskKind>? Started;
+        public IndependentTaskSettings? StartedChallenges;
         public Task LoadSettingsAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public void SetSettings(IndependentTaskSettings settings) { }
         public Task<IndependentTaskStartResult> StartAsync(IndependentTaskKind kind, CancellationToken cancellationToken = default) => throw new NotSupportedException();
@@ -38,6 +39,7 @@ public sealed class DailyViewModelTests
         public Task<IndependentTaskStartResult> StartDailyAsync(IReadOnlyList<IndependentTaskKind> tasks, IndependentTaskSettings challenges, CancellationToken cancellationToken = default)
         {
             Started = tasks;
+            StartedChallenges = challenges;
             IsRunning = IsDailyRunning = true;
             RunningTaskKind = tasks[0];
             StateChanged?.Invoke(this, EventArgs.Empty);
@@ -96,6 +98,39 @@ public sealed class DailyViewModelTests
 
         vm.Items.Single(i => i.Kind == DailyTaskKind.Sell).IsEnabled = false;
         Assert.IsTrue(vm.IsConfigurationEmpty);
+
+        vm.Items.Single(i => i.Kind == DailyTaskKind.EveningRest).IsEnabled = true;
+        Assert.IsFalse(vm.IsConfigurationEmpty);
+
+        vm.Items.Single(i => i.Kind == DailyTaskKind.EveningRest).IsEnabled = false;
+        Assert.IsTrue(vm.IsConfigurationEmpty);
+    }
+
+    [TestMethod]
+    public async Task EveningRestStarlightThresholdSavesClampsAndPassesToDailyRun()
+    {
+        var (vm, tasks, store) = await CreateAsync(new DailyTaskEntry(DailyTaskKind.EveningRest, true));
+        Assert.AreEqual(1200d, vm.EveningRestStarlightThreshold);
+
+        vm.EveningRestStarlightThreshold = 0;
+        var saved = (DailyTaskSettings)store.Data[SettingsKeys.DailyTaskSettings]!;
+        Assert.AreEqual(0, saved.Challenges!.EveningRestStarlightThreshold);
+
+        vm.EveningRestStarlightThreshold = 650;
+        saved = (DailyTaskSettings)store.Data[SettingsKeys.DailyTaskSettings]!;
+        Assert.AreEqual(650, saved.Challenges!.EveningRestStarlightThreshold);
+
+        await vm.ToggleRunCommand.ExecuteAsync(null);
+        Assert.AreEqual(650, tasks.StartedChallenges!.EveningRestStarlightThreshold);
+
+        tasks.Set(false, false, null);
+        vm.EveningRestStarlightThreshold = double.NaN;
+        saved = (DailyTaskSettings)store.Data[SettingsKeys.DailyTaskSettings]!;
+        Assert.AreEqual(1200, saved.Challenges!.EveningRestStarlightThreshold);
+
+        vm.EveningRestStarlightThreshold = 1500;
+        saved = (DailyTaskSettings)store.Data[SettingsKeys.DailyTaskSettings]!;
+        Assert.AreEqual(1200, saved.Challenges!.EveningRestStarlightThreshold);
     }
 
     [TestMethod]

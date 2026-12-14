@@ -57,6 +57,13 @@ public sealed class IndependentTaskSettings
     /// <summary>传说精灵挑战：已手动传送到目标场景，跳过列表导航与地图传送。</summary>
     public bool LegendaryAtTargetLocation { get; set; }
 
+    public const int MinimumEveningRestStarlightThreshold = 0;
+    public const int MaximumEveningRestStarlightThreshold = 1200;
+    public const int DefaultEveningRestStarlightThreshold = MaximumEveningRestStarlightThreshold;
+
+    /// <summary>晚风小憩：本日星光达到或超过此阈值时提前结束挂机并尝试领取许愿星（0-1200）。</summary>
+    public int EveningRestStarlightThreshold { get; set; } = DefaultEveningRestStarlightThreshold;
+
     /// <summary>体力合成：制造赛季球，或走转化炼金制造凝练印记。</summary>
     public StaminaCraftingProductKind StaminaCraftingProduct { get; set; } = StaminaCraftingProductKind.SeasonBall;
 
@@ -85,6 +92,7 @@ public sealed class IndependentTaskSettings
             FlowerSeedAtTargetLocation = FlowerSeedAtTargetLocation,
             FlowerSeedPreferCondensedMark = FlowerSeedPreferCondensedMark,
             LegendaryAtTargetLocation = LegendaryAtTargetLocation,
+            EveningRestStarlightThreshold = EveningRestStarlightThreshold,
             StaminaCraftingProduct = StaminaCraftingProduct,
             FlowerSeedOptions = [.. FlowerSeedOptions]
         };
@@ -109,6 +117,10 @@ public sealed class IndependentTaskSettings
             FlowerSeedAtTargetLocation = FlowerSeedAtTargetLocation,
             FlowerSeedPreferCondensedMark = FlowerSeedPreferCondensedMark,
             LegendaryAtTargetLocation = LegendaryAtTargetLocation,
+            EveningRestStarlightThreshold = Math.Clamp(
+                EveningRestStarlightThreshold,
+                MinimumEveningRestStarlightThreshold,
+                MaximumEveningRestStarlightThreshold),
             StaminaCraftingProduct = Enum.IsDefined(StaminaCraftingProduct) ? StaminaCraftingProduct : StaminaCraftingProductKind.SeasonBall,
             FlowerSeedOptions = [.. FlowerSeedOptions ?? []]
         };

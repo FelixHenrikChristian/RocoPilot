@@ -537,6 +537,42 @@
                             </Grid>
                         </StackPanel>
                     </Border>
+
+                    <Border
+                        Padding="0"
+                        Style="{StaticResource CardStyle}"
+                        Visibility="{x:Bind ViewModel.EveningRestTask.IsEnabled, Mode=OneWay, FallbackValue=Collapsed}">
+                        <StackPanel>
+                            <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
+                                <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.EveningRestTask.Glyph, Mode=OneWay}" />
+                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="晚风小憩" />
+                            </StackPanel>
+                            <Border Style="{StaticResource DailyDividerStyle}" />
+                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="24" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource StarGlyph}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="星光阈值" />
+                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="本日星光达到或超过此值即提前结束挂机（0-1200），并尝试领取许愿星" />
+                                </StackPanel>
+                                <NumberBox
+                                    Grid.Column="2"
+                                    Width="{StaticResource DailyOptionWidth}"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="晚风小憩星光阈值"
+                                    IsEnabled="{x:Bind ViewModel.CanReorder, Mode=OneWay}"
+                                    Maximum="1200"
+                                    Minimum="0"
+                                    SmallChange="100"
+                                    SpinButtonPlacementMode="Compact"
+                                    Value="{x:Bind ViewModel.EveningRestStarlightThreshold, Mode=TwoWay}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Grid>
         </ScrollViewer>
@@ -562,7 +598,7 @@
                 FontSize="12"
                 Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                 HorizontalTextAlignment="Center"
-                Text="启用体力合成、花种挑战、传说精灵挑战、自动种菜或自动出售后，在这里设置。"
+                Text="启用体力合成、花种挑战、传说精灵挑战、自动种菜、自动出售或晚风小憩后，在这里设置。"
                 TextWrapping="Wrap" />
         </StackPanel>
     </Grid>

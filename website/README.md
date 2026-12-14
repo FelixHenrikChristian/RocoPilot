@@ -54,7 +54,7 @@ config:
         link: /document/realtime/encounter.html
       - title: 系统通知
         icon: fluent-color:alert-24
-        details: 接收每日汇总、任务出错与实时异色原图提醒，支持独立控制提示音。
+        details: 接收每日汇总、任务出错、新兑换码与实时异色原图提醒，支持独立控制提示音。
         link: /document/tools/notifications.html
       - title: 热键绑定
         icon: fluent-color:wrench-24

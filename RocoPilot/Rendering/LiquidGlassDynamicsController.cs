@@ -72,9 +72,9 @@ internal sealed class LiquidGlassDynamicsController
 
         var (peak, holdSeconds, fadeOmega) = kind switch
         {
-            LiquidGlassPulseKind.Alert => (1.75, 0.14, 4.8),
-            LiquidGlassPulseKind.Standard => (1.25, 0.08, 6.2),
-            _ => (0.95, 0.05, 7.5)
+            LiquidGlassPulseKind.Alert => (1.15, 0.12, 5.2),
+            LiquidGlassPulseKind.Standard => (0.55, 0.05, 6.8),
+            _ => (0.28, 0.03, 8.2)
         };
 
         if (_glowIntensity.Value < 0.08)
@@ -82,7 +82,8 @@ internal sealed class LiquidGlassDynamicsController
             _glowSpread = new OverlaySpringState(0, 0);
         }
 
-        _glowTargetPeak = Math.Min(Math.Max(_glowIntensity.Value, 0) + peak, 2.2);
+        // 不做叠加累积，避免连续状态更新把内透亮度推高成整块泛白。
+        _glowTargetPeak = Math.Max(_glowIntensity.Value, peak);
         _glowHoldRemaining = Math.Max(_glowHoldRemaining, holdSeconds);
         _glowFadeSpring = new OverlaySpringConfig(fadeOmega, 1.0);
         _glowTintRgb = tintColor is { } c

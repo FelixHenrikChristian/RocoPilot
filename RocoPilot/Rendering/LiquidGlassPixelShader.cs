@@ -105,15 +105,15 @@ internal static class LiquidGlassShaderBytecode
             float down = clamp(dir.y, 0.0, 1.0);
             glass *= 1.0 - innerBand * (up * 0.11 + left * 0.07 + down * 0.04);
 
-            // 7. 事件触发的内透微光脉冲（参考 engine.ts GLOW：按亮度幂次 L^(1/(1+g)) 从玻璃内部柔和照亮）
+            // 7. 事件触发的内透微光脉冲（温和提亮 + 轻着色，避免暗底场景下泛起整块乳白雾感）
             if (glowAmount > 0.001)
             {
                 float2 gd = local / max(glowRadiusPx, 1.0);
                 float glowHere = glowAmount * exp(-dot(gd, gd));
                 float glassL = max(dot(glass, float3(0.2126, 0.7152, 0.0722)), 1e-4);
-                float liftedL = pow(glassL, 1.0 / (1.0 + glowHere));
+                float liftedL = pow(glassL, 1.0 / (1.0 + glowHere * 0.55));
                 glass *= liftedL / glassL;
-                glass = lerp(glass, saturate(glass + glowTintRgb * 0.24), clamp(glowHere * 0.14, 0.0, 0.22));
+                glass = lerp(glass, saturate(glass + glowTintRgb * 0.18), clamp(glowHere * 0.10, 0.0, 0.16));
             }
 
             // 8. 底部暖色焦散折光

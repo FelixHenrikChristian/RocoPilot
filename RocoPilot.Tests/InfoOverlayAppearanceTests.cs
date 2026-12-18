@@ -202,6 +202,76 @@ public sealed class InfoOverlayAppearanceTests
         Assert.IsTrue(
             Vector2.Distance(dynamics.CurrentLightAxis, LiquidGlassDynamicsController.RestLightAxis) < 0.01f,
             "Light axis should return smoothly to resting diagonal when cursor moves away.");
+
+        // 连续触发微弱脉冲不应无限叠加成强闪白，峰值应保持柔和并平滑归零。
+        dynamics.Reset();
+        var subtlePeak = 0f;
+        for (var burst = 0; burst < 4; burst++)
+        {
+            dynamics.TriggerPulse(LiquidGlassPulseKind.Subtle, Color.FromArgb(255, 244, 198, 125), motionEnabled: true);
+            dynamics.Step(1.0 / 60.0);
+            subtlePeak = MathF.Max(subtlePeak, dynamics.GetFrameState(358f, 120f).GlowAmount);
+        }
+
+        for (var i = 0; i < 120 && dynamics.IsAnimating; i++)
+        {
+            dynamics.Step(1.0 / 60.0);
+            subtlePeak = MathF.Max(subtlePeak, dynamics.GetFrameState(358f, 120f).GlowAmount);
+        }
+
+        Assert.IsTrue(subtlePeak is > 0.05f and < 0.35f, $"Repeated subtle pulses should stay gentle without white-out stacking, got {subtlePeak}.");
+        Assert.IsFalse(dynamics.IsAnimating);
+    }
+
+    [TestMethod]
+    public void IslandTransitionFeedbackSkipsPulseAndShapeChurnOnRoutineTextUpdates()
+    {
+        var step1 = new InfoOverlayIslandPresentation("当前步骤", "第 1 块地，已种 0/15", "");
+        var step2 = new InfoOverlayIslandPresentation("当前步骤", "第 1 块地，已种 1/15", "");
+        var warning = new InfoOverlayIslandPresentation("异色保护", "自动操作已暂停", "吸泥鸥 · 退出战斗后恢复", "吸泥鸥", IsWarning: true);
+        var warningUpdated = warning with { Description = "吸泥鸥 · 请在统计页面确认" };
+        var error = new InfoOverlayIslandPresentation("操作失败", "按键未发送", "键盘设备不可用", IsError: true);
+
+        // 首次从收起展开：柔和微光 + 展开形变
+        var firstExpand = RocoPilot.Views.Windows.InfoOverlayWindow.ResolveIslandTransitionFeedback(
+            previous: null, current: step1, badgeChanged: false, pendingCountIncreased: false);
+        Assert.AreEqual(LiquidGlassPulseKind.Subtle, firstExpand.PulseKind);
+        Assert.IsFalse(firstExpand.UseSemanticTint);
+        Assert.IsTrue(firstExpand.ShouldAnimateShape);
+        Assert.IsFalse(firstExpand.AnimateContentSwap);
+
+        // 展开态内常规文案刷新：不闪光、不触发形变/透明度骤降
+        var routineUpdate = RocoPilot.Views.Windows.InfoOverlayWindow.ResolveIslandTransitionFeedback(
+            previous: step1, current: step2, badgeChanged: false, pendingCountIncreased: false);
+        Assert.IsNull(routineUpdate.PulseKind);
+        Assert.IsFalse(routineUpdate.ShouldAnimateShape);
+        Assert.IsFalse(routineUpdate.AnimateContentSwap);
+
+        // 展开态升级为警告/错误：触发语义色告警微光
+        var toWarning = RocoPilot.Views.Windows.InfoOverlayWindow.ResolveIslandTransitionFeedback(
+            previous: step2, current: warning, badgeChanged: false, pendingCountIncreased: false);
+        Assert.AreEqual(LiquidGlassPulseKind.Alert, toWarning.PulseKind);
+        Assert.IsTrue(toWarning.UseSemanticTint);
+        Assert.IsTrue(toWarning.ShouldAnimateShape);
+        Assert.IsTrue(toWarning.AnimateContentSwap);
+
+        // 同属警告态的说明刷新：不再反复闪光
+        var warningTextOnly = RocoPilot.Views.Windows.InfoOverlayWindow.ResolveIslandTransitionFeedback(
+            previous: warning, current: warningUpdated, badgeChanged: false, pendingCountIncreased: false);
+        Assert.IsNull(warningTextOnly.PulseKind);
+        Assert.IsFalse(warningTextOnly.ShouldAnimateShape);
+
+        // 警告态转错误态：仍视为新告警升级
+        var toError = RocoPilot.Views.Windows.InfoOverlayWindow.ResolveIslandTransitionFeedback(
+            previous: warningUpdated, current: error, badgeChanged: false, pendingCountIncreased: false);
+        Assert.AreEqual(LiquidGlassPulseKind.Alert, toError.PulseKind);
+        Assert.IsTrue(toError.UseSemanticTint);
+
+        // 收起时仅做形变，无闪光
+        var collapse = RocoPilot.Views.Windows.InfoOverlayWindow.ResolveIslandTransitionFeedback(
+            previous: step2, current: null, badgeChanged: false, pendingCountIncreased: false);
+        Assert.IsNull(collapse.PulseKind);
+        Assert.IsTrue(collapse.ShouldAnimateShape);
     }
 
     [TestMethod]

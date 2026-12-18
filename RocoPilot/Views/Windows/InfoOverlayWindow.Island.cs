@@ -123,9 +123,8 @@ public sealed partial class InfoOverlayWindow
             return;
         }
 
-        var wasExpanded = _islandPresentation is not null;
+        var previousPresentation = _islandPresentation;
         var isExpanded = presentation is not null;
-        var contentChangedWhileExpanded = wasExpanded && isExpanded && presentationChanged;
         _islandPresentation = presentation;
         var warning = presentation?.IsWarning == true;
         var error = presentation?.IsError == true;
@@ -147,28 +146,21 @@ public sealed partial class InfoOverlayWindow
         }
         else ToolTipService.SetToolTip(IslandDetails, null);
 
-        // 触发事件内透微光：展开、内容切换、异色保护或新增待确认异色时，玻璃内部柔和亮起后散开。
-        if (isExpanded && (!wasExpanded || contentChangedWhileExpanded))
+        var feedback = ResolveIslandTransitionFeedback(previousPresentation, presentation, badgeChanged, pendingCountIncreased);
+        if (feedback.PulseKind is { } pulseKind)
         {
-            var pulseKind = (warning || error)
-                ? LiquidGlassPulseKind.Alert
-                : (wasExpanded ? LiquidGlassPulseKind.Subtle : LiquidGlassPulseKind.Standard);
-            Color? pulseTint = (warning || error) ? tint : null;
+            var pulseTint = feedback.UsePendingShinyTint
+                ? Color.FromArgb(255, 251, 191, 36)
+                : feedback.UseSemanticTint ? tint : _accentPrimaryColor;
             TriggerGlassPulse(pulseKind, pulseTint);
         }
-        else if (pendingCountIncreased)
-        {
-            TriggerGlassPulse(LiquidGlassPulseKind.Alert, Color.FromArgb(255, 251, 191, 36));
-        }
 
-        // 物理双轴弹簧更新目标：展开/收起、待确认徽章进出，或展开态内容切换时均保留当前速度平滑衔接。
-        var shouldAnimateShape = wasExpanded != isExpanded || (!isExpanded && badgeChanged) || contentChangedWhileExpanded;
-        if (!shouldAnimateShape) return;
+        if (!feedback.ShouldAnimateShape) return;
 
         var frame = _islandMotion.SetTarget(
             isExpanded,
             hasPendingBadge,
-            contentChangedWhileExpanded,
+            feedback.AnimateContentSwap,
             UiMotionHelper.IsMotionEnabled());
         ApplyIslandMotionFrame(frame);
 
@@ -182,6 +174,53 @@ public sealed partial class InfoOverlayWindow
             _islandAnimationTimer?.Stop();
             if (!_isDragging) UpdateOverlayState(forceMove: true);
         }
+    }
+
+    internal readonly record struct IslandTransitionFeedback(
+        LiquidGlassPulseKind? PulseKind,
+        bool UseSemanticTint,
+        bool UsePendingShinyTint,
+        bool ShouldAnimateShape,
+        bool AnimateContentSwap);
+
+    /// <summary>
+    /// 区分重要状态跃迁（首次展开、升级为告警/异常、新增待确认异色）与展开态内的常规步骤文字更新：
+    /// 常规进度更新原地刷新文案，不触发内透发光或形变动画，避免液态玻璃反复闪白。
+    /// </summary>
+    internal static IslandTransitionFeedback ResolveIslandTransitionFeedback(
+        InfoOverlayIslandPresentation? previous,
+        InfoOverlayIslandPresentation? current,
+        bool badgeChanged,
+        bool pendingCountIncreased)
+    {
+        var wasExpanded = previous is not null;
+        var isExpanded = current is not null;
+        var isAlert = current is { IsWarning: true } or { IsError: true };
+        var escalatedToAlert = isExpanded
+            && ((current!.IsWarning && previous?.IsWarning != true)
+                || (current.IsError && previous?.IsError != true));
+
+        LiquidGlassPulseKind? pulseKind = null;
+        var useSemanticTint = false;
+        var usePendingShinyTint = false;
+        if (isExpanded && (!wasExpanded || escalatedToAlert))
+        {
+            pulseKind = isAlert ? LiquidGlassPulseKind.Alert : LiquidGlassPulseKind.Subtle;
+            useSemanticTint = isAlert;
+        }
+        else if (pendingCountIncreased)
+        {
+            pulseKind = LiquidGlassPulseKind.Alert;
+            usePendingShinyTint = true;
+        }
+
+        var shouldAnimateShape = wasExpanded != isExpanded || (!isExpanded && badgeChanged) || escalatedToAlert;
+        return new IslandTransitionFeedback(
+            pulseKind,
+            useSemanticTint,
+            usePendingShinyTint,
+            shouldAnimateShape,
+            AnimateContentSwap: escalatedToAlert);
     }
 
     private void UpdateIslandStatusDot(Color tint, bool isBreathing)

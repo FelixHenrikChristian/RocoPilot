@@ -188,12 +188,11 @@ public sealed class InfoOverlayIslandMotionController
         }
         else if (isExpanded && contentChangedWhileExpanded)
         {
-            // 展开态内切换事件内容时，触发一次轻微的弹性涌现与微幅形变呼应。
+            // 展开态内升级告警等强语义切换时，仅做克制的内容浮现提示，不猛推窗口宽度避免尺寸抖动。
             _xSpring = OpenXSpring;
             _ySpring = OpenYSpring;
             _waistDuration = 0;
             _contentSwap = new OverlaySpringState(0.0, 0.0);
-            _width.Velocity += 28.0;
         }
         else
         {
@@ -231,10 +230,10 @@ public sealed class InfoOverlayIslandMotionController
         var swap = Math.Clamp(_contentSwap.Value, 0.0, 1.0);
         // 遵循 glass-dynamic-island-motion.ts：展开详情在进度过 16% 后快速浮现，收起时提前淡出避免裁切文字。
         var revealOpacity = Math.Clamp((reveal - 0.16) / 0.78, 0.0, 1.0);
-        var swapOpacity = Math.Clamp(0.25 + 0.75 * swap, 0.0, 1.0);
+        var swapOpacity = Math.Clamp(0.78 + 0.22 * swap, 0.0, 1.0);
         var detailOpacity = revealOpacity * swapOpacity;
-        var detailScale = (0.88 + 0.12 * reveal) * (0.95 + 0.05 * swap);
-        var detailTranslateY = 6.0 * (1.0 - reveal) + 4.0 * (1.0 - swap);
+        var detailScale = (0.88 + 0.12 * reveal) * (0.985 + 0.015 * swap);
+        var detailTranslateY = 6.0 * (1.0 - reveal) + 2.0 * (1.0 - swap);
 
         var clampedWidth = Math.Max(MinimumWidthDuringWaist, _width.Value);
         var clampedHeight = Math.Max(InfoOverlayAppearance.CollapsedIslandHeight, _height.Value);

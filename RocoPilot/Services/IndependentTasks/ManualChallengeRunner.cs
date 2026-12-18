@@ -93,7 +93,7 @@ public sealed class ManualChallengeRunner(
         var lastActionScene = ManualChallengeScene.Unknown;
         var lastFrameTime = DateTimeOffset.MinValue;
         var minimumFrameAt = DateTimeOffset.UtcNow;
-        await using var approachWalk = scanning ? null : new ForwardWalk(keyboard, window.Hwnd, inputMethod, token);
+        await using var approachWalk = scanning ? null : new ForwardWalk(keyboard, window.Hwnd, inputMethod, token, frameDeadlineMs: 550);
         CapturedFrame? pendingFrame = null;
         TakeResultFrame()?.Dispose();
         logger.LogInformation("手册挑战：开始，目标 {Target}（输入方式 {Method}）", atTargetLocation ? "当前位置"
@@ -400,7 +400,7 @@ public sealed class ManualChallengeRunner(
                 if (approachWalk != null && decision.Action == ManualChallengeAction.Approach)
                 {
                     await approachWalk.AdvanceAsync(frame.CapturedAt);
-                    await Task.Delay(120, token);
+                    await Task.Delay(60, token);
                     continue;
                 }
                 if (previewEnabled) await Task.Delay(180, token);

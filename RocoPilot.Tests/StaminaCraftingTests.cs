@@ -210,6 +210,7 @@ public class StaminaCraftingTests
         private int _frames;
         private bool _resultCloseSent;
         private CapturedFrame? _staticResult;
+        private bool _walkingKeyDown;
         private readonly Stopwatch _resultWait = new();
 
         public CapturedFrame Capture(CaptureTargetWindow window, CaptureMethod method)
@@ -276,11 +277,28 @@ public class StaminaCraftingTests
             return frame;
         }
 
-        public Task SendSequenceAsync(nint hwnd, string key, KeyboardInputOptions? options = null, CancellationToken cancellationToken = default)
+        public async Task SendSequenceAsync(nint hwnd, string key, KeyboardInputOptions? options = null, CancellationToken cancellationToken = default)
         {
+            if (key == "W")
+            {
+                Assert.AreEqual("world-arrival", Stage);
+                Assert.AreEqual(Timeout.Infinite, options?.HoldDurationMs);
+                _walkingKeyDown = true;
+                Advance("world-interaction");
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, cancellationToken);
+                }
+                finally
+                {
+                    _walkingKeyDown = false;
+                }
+                return;
+            }
+            if (key == "F") Assert.IsFalse(_walkingKeyDown, "交互前必须先松开行走键 W");
             // 首次空格只补全当前句，仍需识别播放中后再次推进。
             if (Stage == "dialogue-before-choices" && key == "Space" && _frames == 1)
-                return Task.CompletedTask;
+                return;
             if (Stage is "skip-craft" or "craft-result" && key == "Esc")
             {
                 Assert.IsTrue(_resultWait.Elapsed >= TimeSpan.FromSeconds(3), "制造按钮消失后或前次 ESC 后需等待结算。");
@@ -290,13 +308,12 @@ public class StaminaCraftingTests
             if (initialMap == "map-garden" && Stage == "craft-result" && key == "Esc" && !_resultCloseSent)
             {
                 _resultCloseSent = true;
-                return Task.CompletedTask;
+                return;
             }
             if (Stage == "craft-result") _staticResult?.Dispose();
             Advance((Stage, key) switch
             {
                 ("start", "M") => "open",
-                ("world-arrival", "W") => "world-interaction",
                 ("world-interaction", "F") => "intro-animation",
                 ("intro-animation", "Esc") when _frames > 1 => "dialogue-before-choices",
                 ("dialogue-before-choices", "Space") => "choices",
@@ -306,7 +323,6 @@ public class StaminaCraftingTests
                 ("exit-dialogue", "Esc") => "done",
                 _ => throw new AssertFailedException($"{Stage} 意外按键 {key}")
             });
-            return Task.CompletedTask;
         }
 
         public Task ClickAsync(nint hwnd, int x, int y, KeyboardInputMethod method, CancellationToken cancellationToken)

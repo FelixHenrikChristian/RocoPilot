@@ -217,7 +217,8 @@ public sealed class ManualChallengeScreenRecognizer(IImageMatchingService images
 
         async Task<ManualChallengeScreen> ReadWorldAsync(ImageMatchResult world)
         {
-            var prompt = await Match("interaction-f", .42, .24, .84, .9);
+            // F 键帽始终居中偏右出现（约 0.573 处），收紧横向范围可将带掩膜模板匹配面积缩小约 3 倍。
+            var prompt = await Match("interaction-f", .50, .26, .66, .86);
             if (prompt is not null)
             {
                 var line = new RecognitionRegion

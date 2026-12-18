@@ -18,6 +18,8 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
     IKeyboardInputService keyboard, IMouseInputService mouse, ITextRecognitionService ocr,
     ILogger<CropSaleRunner>? logger = null)
 {
+    private const int ApproachWalkFrameDeadlineMs = 450;
+    private const int ApproachWalkPollMs = 60;
     private const int StationEntrySettleMs = 800;
     private const int FlowerClickIntervalMs = 150;
     private const int FlowerScrollDelta = -6 * 120;
@@ -27,11 +29,17 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
         Action<IndependentTaskProgress> progress, CancellationToken token)
     {
         var window = state.TargetWindow;
+        var method = state.Options.AutoBattleSettings.KeyboardInputMethod;
+        keyboard.EnsureReady(method);
+        await using var walk = new ForwardWalk(keyboard, window.Hwnd, method, token, ApproachWalkFrameDeadlineMs);
         var loop = new TaskLoop<Step>("自动出售", state, capture, keyboard, mouse, progress, _ => "打开家园地图", Step.Map, token, logger)
         {
-            Timeout = _ => TimeSpan.FromSeconds(45)
+            Timeout = _ => TimeSpan.FromSeconds(45),
+            Poll = step => step == Step.Approach && walk.Active ? ApproachWalkPollMs : TaskPacing.PollMs,
+            DistinctFrames = step => step == Step.Approach && walk.Active,
+            Paused = walk.StopAsync
         };
-        var lastWalkEnded = DateTimeOffset.MinValue;
+        var lastWalkFrameAt = DateTimeOffset.MinValue;
         var sinceFlowerClick = new Stopwatch();
         var remaining = quantity;
         var outcome = string.Empty;
@@ -90,8 +98,20 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
                             loop.Advance(Step.Approach, "向前走到老山姆");
                         break;
                     case Step.Approach:
-                        // 卡顿时可能反复取到迈步前的画面；等松开 W 后的新画面再决定。
-                        if (frame.CapturedAt <= lastWalkEnded) break;
+                        // 连续行走期间优先快速检查大世界与老山姆交互提示，出现提示或掉出大世界立刻停步；
+                        // 卡顿返回旧帧时由 DistinctFrames + 短保底时长自动松键，不盲走爬上柜台。
+                        if (walk.Active)
+                        {
+                            if (await screen.World(token) == null || await FindInteractAsync(screen, token) != null)
+                            {
+                                await walk.StopAsync();
+                                loop.RequireFreshFrame();
+                                break;
+                            }
+                            lastWalkFrameAt = frame.CapturedAt;
+                            await walk.AdvanceAsync(frame.CapturedAt);
+                            break;
+                        }
                         // 看到对话选项才算交互成功；F 没有生效时提示仍在，按间隔再按。
                         if (await Dialogue() != null)
                         {
@@ -99,10 +119,13 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
                             break;
                         }
                         if (await screen.World(token) == null) break;
-                        if (await Find("interact", 1205, 578, 1520, 638, .953) != null)
+                        if (await FindInteractAsync(screen, token) != null)
                             await loop.RepeatKeyAsync("F");
-                        else if (await loop.KeyAsync("W", 300))
-                            lastWalkEnded = DateTimeOffset.UtcNow;
+                        else if (frame.CapturedAt > lastWalkFrameAt)
+                        {
+                            lastWalkFrameAt = frame.CapturedAt;
+                            await walk.AdvanceAsync(frame.CapturedAt);
+                        }
                         break;
                     case Step.Dialogue:
                         if (await Dialogue() != null && await loop.KeyAsync("1", settleMs: StationEntrySettleMs))
@@ -182,6 +205,9 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
             if (result is not null) return result;
         }
     }
+
+    internal static Task<ImageMatchResult?> FindInteractAsync(DailyTaskScreen screen, CancellationToken token) =>
+        screen.Find("crop-sale/interact", 1205, 510, 1520, 710, token, .953);
 
     internal static async Task<ImageMatchResult?> FindFlowerAsync(DailyTaskScreen screen, string flower, CancellationToken token)
     {

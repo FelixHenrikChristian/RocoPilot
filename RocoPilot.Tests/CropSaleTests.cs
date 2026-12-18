@@ -159,6 +159,27 @@ public sealed class CropSaleTests
     }
 
     [TestMethod]
+    [DataRow(2048)]
+    [DataRow(1600)]
+    [DataRow(1280)]
+    [DataRow(960)]
+    public async Task InteractMatchesOldSamAcrossResolutionsAndRejectsPetPrompt(int width)
+    {
+        var images = new ImageMatchingService();
+        using (var sam = Load("sam-prompt", width))
+        {
+            var screen = new DailyTaskScreen(sam, Window(width), images);
+            Assert.IsNotNull(await CropSaleRunner.FindInteractAsync(screen, default), $"sam-prompt @ {width}");
+        }
+
+        using (var other = Load("arrival-other-prompt", width))
+        {
+            var screen = new DailyTaskScreen(other, Window(width), images);
+            Assert.IsNull(await CropSaleRunner.FindInteractAsync(screen, default), $"arrival-other-prompt @ {width}");
+        }
+    }
+
+    [TestMethod]
     [DataRow(2048, 36)]
     [DataRow(1280, 10)]
     [DataRow(960, 1)]
@@ -197,6 +218,8 @@ public sealed class CropSaleTests
         private readonly Stopwatch _sinceLastInput = new();
         private CapturedFrame? _arrivalFrame;
         private int _staleWalkFrames;
+        private bool _walkingKeyDown;
+        private bool _walkReleasedOnStale;
 
         // 输入之间至少隔着“等画面更新 + 反应时间”，不再要求固定的 1 秒。
         private void CheckInputInterval(int minimumMs = 400)
@@ -213,7 +236,7 @@ public sealed class CropSaleTests
                 _arrivalFrame ??= Load("arrival-other-prompt", width);
                 return _arrivalFrame.AddReference();
             }
-            if (Scene == "walking" && _staleWalkFrames++ < 8)
+            if (Scene == "walking" && _staleWalkFrames++ < 9)
                 return _arrivalFrame!.AddReference();
             _arrivalFrame?.Dispose();
             _arrivalFrame = null;
@@ -244,26 +267,46 @@ public sealed class CropSaleTests
             }, width);
         }
 
-        public Task SendSequenceAsync(nint hwnd, string key, KeyboardInputOptions? options, CancellationToken token)
+        public async Task SendSequenceAsync(nint hwnd, string key, KeyboardInputOptions? options, CancellationToken token)
         {
-            CheckInputInterval();
             if (key == "W")
             {
-                Assert.AreEqual(300, options?.HoldDurationMs);
-                if (Scene == "walking") Assert.IsNull(_arrivalFrame, "停在旧画面时不应继续迈步");
+                Assert.AreEqual(Timeout.Infinite, options?.HoldDurationMs);
+                if (Scene == "walking")
+                {
+                    Assert.IsNull(_arrivalFrame, "停在旧画面时不应继续迈步");
+                    Assert.IsTrue(_walkReleasedOnStale, "旧画面卡顿超过保底时长时应先自动松开 W");
+                }
+                _sinceLastInput.Restart();
+                _walkingKeyDown = true;
+                Scene = Scene switch
+                {
+                    "arrival" => "walking",
+                    "walking" => "interact",
+                    _ => throw new AssertFailedException($"{Scene} 意外按键 {key}")
+                };
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, token);
+                }
+                finally
+                {
+                    _walkingKeyDown = false;
+                    if (Scene == "walking" && _arrivalFrame is not null) _walkReleasedOnStale = true;
+                }
+                return;
             }
+            if (key == "F") Assert.IsFalse(_walkingKeyDown, "交互前必须先松开行走键 W");
+            CheckInputInterval(key == "F" ? 250 : 400);
             Scene = (Scene, key) switch
             {
                 ("start", "M") => "map",
-                ("arrival", "W") => "walking",
-                ("walking", "W") => "interact",
                 ("interact", "F") => "dialogue",
                 ("dialogue", "1") => "top",
                 ("reward", "Esc") => "exit",
                 ("exit", "Esc") => "done",
                 _ => throw new AssertFailedException($"{Scene} 意外按键 {key}")
             };
-            return key == "W" ? Task.Delay(options!.HoldDurationMs, token) : Task.CompletedTask;
         }
 
         public Task ScrollAsync(nint hwnd, int x, int y, int delta, KeyboardInputMethod method, CancellationToken token)

@@ -17,6 +17,8 @@ public sealed partial class StaminaCraftingRunner(IScreenCaptureService capture,
     IKeyboardInputService keyboard, IMouseInputService mouse, ITextRecognitionService? ocr = null,
     ILogger<StaminaCraftingRunner>? logger = null)
 {
+    private const int ApproachWalkFrameDeadlineMs = 450;
+    private const int ApproachWalkPollMs = 60;
     private const int SeasonBallStaminaCost = 4;
     private const int CondensedMarkStaminaCost = 40;
     private const double MinNormalizedStaminaPixels = 450d;
@@ -37,14 +39,21 @@ public sealed partial class StaminaCraftingRunner(IScreenCaptureService capture,
         Action<IndependentTaskProgress> progress, CancellationToken token)
     {
         var window = state.TargetWindow;
+        var method = state.Options.AutoBattleSettings.KeyboardInputMethod;
+        keyboard.EnsureReady(method);
+        await using var walk = new ForwardWalk(keyboard, window.Hwnd, method, token, ApproachWalkFrameDeadlineMs);
         var loop = new TaskLoop<Step>("体力合成", state, capture, keyboard, mouse, progress, Describe, Step.OpenMap, token, logger)
         {
-            Timeout = _ => TimeSpan.FromSeconds(45)
+            Timeout = _ => TimeSpan.FromSeconds(45),
+            Poll = step => step == Step.Approach && walk.Active ? ApproachWalkPollMs : TaskPacing.PollMs,
+            DistinctFrames = step => step == Step.Approach && walk.Active,
+            Paused = walk.StopAsync
         };
         var mark = settings.StaminaCraftingProduct == StaminaCraftingProductKind.CondensedMark;
         var outcome = FormatCraftOutcome(mark, null, null);
         var scrolls = 0;
         var purpleStaminaFrames = 0;
+        var lastWalkFrameAt = DateTimeOffset.MinValue;
         int? plannedCraftCount = null;
         int? obtainedCraftCount = null;
         var nextResultEscape = ResultPause;
@@ -102,9 +111,23 @@ public sealed partial class StaminaCraftingRunner(IScreenCaptureService capture,
                     case Step.Approach:
                         if (await Find("interact", 1100, 420, 1610, 800) is not null)
                         {
+                            if (walk.Active)
+                            {
+                                await walk.StopAsync();
+                                loop.RequireFreshFrame();
+                                break;
+                            }
                             if (await loop.KeyAsync("F")) loop.Advance(Step.Dialogue);
                         }
-                        else if (await screen.World(token) is not null) await loop.KeyAsync("W", 300);
+                        else if (await screen.World(token) is null)
+                        {
+                            await walk.StopAsync();
+                        }
+                        else if (walk.Active || frame.CapturedAt > lastWalkFrameAt)
+                        {
+                            lastWalkFrameAt = frame.CapturedAt;
+                            await walk.AdvanceAsync(frame.CapturedAt);
+                        }
                         break;
                     case Step.Dialogue:
                         if (await Choices() is not null)

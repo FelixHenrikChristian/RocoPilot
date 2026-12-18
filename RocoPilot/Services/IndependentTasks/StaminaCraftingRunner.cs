@@ -1,18 +1,37 @@
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using RocoPilot.Contracts.Services;
 using RocoPilot.Contracts.Services.Capture;
 using RocoPilot.Contracts.Services.ImageMatching;
+using RocoPilot.Contracts.Services.TextRecognition;
+using RocoPilot.Models.Capture;
 using RocoPilot.Models.ImageMatching;
+using RocoPilot.Models.Recognition;
 using RocoPilot.Models.Runtime;
+using RocoPilot.Models.TextRecognition;
 using RocoPilot.Services.IndependentTasks.Engine;
 
 namespace RocoPilot.Services.IndependentTasks;
 
-public sealed class StaminaCraftingRunner(IScreenCaptureService capture, IImageMatchingService images,
-    IKeyboardInputService keyboard, IMouseInputService mouse, ILogger<StaminaCraftingRunner>? logger = null)
+public sealed partial class StaminaCraftingRunner(IScreenCaptureService capture, IImageMatchingService images,
+    IKeyboardInputService keyboard, IMouseInputService mouse, ITextRecognitionService? ocr = null,
+    ILogger<StaminaCraftingRunner>? logger = null)
 {
+    private const int SeasonBallStaminaCost = 4;
+    private const int CondensedMarkStaminaCost = 40;
+    private const double MinNormalizedStaminaPixels = 450d;
+    private const double MinResultBannerRatio = 0.45d;
+    private const double MinResultBadgeDarkRatio = 0.35d;
+
     // 结算动画期间 Esc 不起作用；制造按钮消失后及每次 Esc 之后都等这么久再按。
     private static readonly TimeSpan ResultPause = TimeSpan.FromSeconds(3);
+
+    internal enum SeasonStaminaKind
+    {
+        Unknown,
+        Blue,
+        Purple
+    }
 
     public async Task<string> RunAsync(RuntimeTaskState state, IndependentTaskSettings settings,
         Action<IndependentTaskProgress> progress, CancellationToken token)
@@ -23,8 +42,11 @@ public sealed class StaminaCraftingRunner(IScreenCaptureService capture, IImageM
             Timeout = _ => TimeSpan.FromSeconds(45)
         };
         var mark = settings.StaminaCraftingProduct == StaminaCraftingProductKind.CondensedMark;
-        var outcome = mark ? "成功：已制造凝练印记" : "成功：已制造赛季球";
+        var outcome = FormatCraftOutcome(mark, null, null);
         var scrolls = 0;
+        var purpleStaminaFrames = 0;
+        int? plannedCraftCount = null;
+        int? obtainedCraftCount = null;
         var nextResultEscape = ResultPause;
 
         while (true)
@@ -37,7 +59,7 @@ public sealed class StaminaCraftingRunner(IScreenCaptureService capture, IImageM
             Task<ImageMatchResult?> MakeButton() => Find("make", 1640, 1010, 1960, 1140);
             Task<ImageMatchResult?> BasicTitle() => Find("basic-title", 150, 0, 375, 115, .90);
             Task<ImageMatchResult?> Choices() => Find("choices", 1420, 620, 1950, 735, .90);
-            Task<ImageMatchResult?> SeasonTimer() => Find("timer", 550, 870, 1020, 971);
+            Task<ImageMatchResult?> SeasonTimer() => Find("timer", 550, 870, 1020, 971, .85);
             Task<ImageMatchResult?> Maximum() => Find("max", 1460, 975, 1560, 1060);
 
             Task<ImageMatchResult?> ConvertTitle() => Find("convert-title", 150, 0, 375, 115);
@@ -119,14 +141,14 @@ public sealed class StaminaCraftingRunner(IScreenCaptureService capture, IImageM
                         }
                         if (await Find("mark-card-disabled", 250, 140, 1050, 870, .97) is not null)
                         {
-                            outcome = "跳过：蜂蜜或体力不足";
+                            outcome = "注意：蜂蜜或体力不足，未制造凝练印记";
                             loop.Advance(Step.CloseRecipe);
                         }
                         else if (loop.InputIdleFor(TaskPacing.RepeatKeyMs))
                         {
                             if (scrolls >= 10)
                             {
-                                outcome = "跳过：未找到凝练印记";
+                                outcome = "注意：未找到凝练印记";
                                 loop.Advance(Step.CloseRecipe);
                                 break;
                             }
@@ -143,17 +165,43 @@ public sealed class StaminaCraftingRunner(IScreenCaptureService capture, IImageM
                         break;
                     case Step.SetAmount:
                     case Step.Make:
-                        if (mark ? !await SelectedMark() : await SeasonTimer() is null) break;
+                        if (mark ? !await SelectedMark() : await SeasonTimer() is null)
+                        {
+                            purpleStaminaFrames = 0;
+                            break;
+                        }
                         if (await Find("make-disabled", 1640, 1010, 1960, 1140) is not null)
                         {
-                            outcome = mark ? "跳过：凝练印记不可制造" : "跳过：体力不足";
+                            outcome = mark ? "注意：凝练印记不可制造" : "注意：普通体力不足，未制造赛季球";
                             loop.Advance(Step.CloseRecipe);
                             break;
                         }
+                        if (!mark)
+                        {
+                            // 普通蓝星体力不足 1 颗赛季球但持有紫星体力时，游戏会自动切到紫星配方且保持制造按钮亮起。
+                            var staminaKind = DetectSeasonStaminaKind(frame, screen);
+                            if (staminaKind == SeasonStaminaKind.Purple)
+                            {
+                                if (++purpleStaminaFrames >= 2)
+                                {
+                                    outcome = "注意：普通体力不足，未制造赛季球";
+                                    loop.Advance(Step.CloseRecipe);
+                                }
+                                break;
+                            }
+
+                            purpleStaminaFrames = 0;
+                            if (staminaKind != SeasonStaminaKind.Blue) break;
+                        }
                         if (await Maximum() is not null)
                         {
-                            if (await MakeButton() is { } make && await loop.ClickAsync(screen, make))
-                                loop.Advance(Step.ConfirmMake);
+                            if (await MakeButton() is { } make)
+                            {
+                                plannedCraftCount = await ReadCraftCountAsync(ocr, frame, screen, mark, token);
+                                outcome = FormatCraftOutcome(mark, plannedCraftCount, null);
+                                if (await loop.ClickAsync(screen, make))
+                                    loop.Advance(Step.ConfirmMake);
+                            }
                             break;
                         }
                         if (loop.Step == Step.SetAmount && await Find("handle", 1180, 970, 1305, 1070) is { } handle)
@@ -173,6 +221,13 @@ public sealed class StaminaCraftingRunner(IScreenCaptureService capture, IImageM
                         loop.Advance(Step.ExitRecipe);
                         break;
                     case Step.ExitRecipe:
+                        if (obtainedCraftCount is null && ocr is not null &&
+                            await ReadObtainedCountAsync(ocr, frame, screen, plannedCraftCount, token) is { } obtained)
+                        {
+                            obtainedCraftCount = obtained;
+                            outcome = FormatCraftOutcome(mark, plannedCraftCount, obtainedCraftCount);
+                            loop.CommittedOutcome = outcome;
+                        }
                         if (loop.StepElapsed < nextResultEscape) break;
                         if (await RecipePanelVisible()) loop.Advance(Step.CloseRecipe);
                         else if (await loop.KeyAsync("Esc", react: false)) nextResultEscape = loop.StepElapsed + ResultPause;
@@ -202,6 +257,312 @@ public sealed class StaminaCraftingRunner(IScreenCaptureService capture, IImageM
             if (result is not null) return result;
         }
     }
+
+    internal static SeasonStaminaKind DetectSeasonStaminaKind(CapturedFrame frame, DailyTaskScreen screen)
+    {
+        if (screen.Scale <= 0)
+        {
+            return SeasonStaminaKind.Unknown;
+        }
+
+        // 炼金釜上方消耗体力气泡带上下漂浮与半透明效果，在覆盖整个漂浮范围的区域内按面积归一化统计蓝/紫像素。
+        var region = screen.Region(1385, 435, 1535, 590);
+        if (!TryClampRegion(frame, region, out var left, out var top, out var right, out var bottom))
+        {
+            return SeasonStaminaKind.Unknown;
+        }
+
+        var blue = 0;
+        var purple = 0;
+        var pixels = frame.Pixels;
+        var stride = frame.Width * 4;
+        for (var y = top; y < bottom; y++)
+        {
+            var rowOffset = y * stride + left * 4;
+            for (var x = left; x < right; x++, rowOffset += 4)
+            {
+                var b = pixels[rowOffset];
+                var g = pixels[rowOffset + 1];
+                var r = pixels[rowOffset + 2];
+
+                if (b > 175 && b - r > 65 && g - r > 20)
+                {
+                    blue++;
+                }
+                else if (b > 180 && r > 150 && r - g > 35 && b - g > 55)
+                {
+                    purple++;
+                }
+            }
+        }
+
+        var scaleArea = screen.Scale * screen.Scale;
+        var normalizedBlue = blue / scaleArea;
+        var normalizedPurple = purple / scaleArea;
+
+        if (normalizedBlue >= MinNormalizedStaminaPixels && normalizedBlue >= normalizedPurple * 2d)
+        {
+            return SeasonStaminaKind.Blue;
+        }
+
+        if (normalizedPurple >= MinNormalizedStaminaPixels && normalizedPurple >= normalizedBlue * 2d)
+        {
+            return SeasonStaminaKind.Purple;
+        }
+
+        return SeasonStaminaKind.Unknown;
+    }
+
+    internal static bool HasCraftResultBanner(CapturedFrame frame, DailyTaskScreen screen)
+    {
+        var region = screen.Region(860, 765, 1160, 825, RecognitionAnchor.Center);
+        if (!TryClampRegion(frame, region, out var left, out var top, out var right, out var bottom))
+        {
+            return false;
+        }
+
+        var orange = 0;
+        var total = (right - left) * (bottom - top);
+        var pixels = frame.Pixels;
+        var stride = frame.Width * 4;
+        for (var y = top; y < bottom; y++)
+        {
+            var rowOffset = y * stride + left * 4;
+            for (var x = left; x < right; x++, rowOffset += 4)
+            {
+                var b = pixels[rowOffset];
+                var g = pixels[rowOffset + 1];
+                var r = pixels[rowOffset + 2];
+                if (r > 200 && g is > 100 and < 175 && b < 60)
+                {
+                    orange++;
+                }
+            }
+        }
+
+        return total > 0 && (double)orange / total >= MinResultBannerRatio;
+    }
+
+    internal static async Task<int?> ReadCraftCountAsync(
+        ITextRecognitionService? ocr,
+        CapturedFrame frame,
+        DailyTaskScreen screen,
+        bool isCondensedMark,
+        CancellationToken token)
+    {
+        if (ocr is null)
+        {
+            return null;
+        }
+
+        var region = isCondensedMark
+            ? screen.Region(1220, 954, 1410, 994, RecognitionAnchor.BottomRight)
+            : screen.Region(1285, 954, 1515, 994, RecognitionAnchor.BottomRight);
+        if (!TryClampRegion(frame, region, out var left, out var top, out var right, out var bottom))
+        {
+            return null;
+        }
+
+        var clamped = new RecognitionRegion
+        {
+            Id = "stamina-crafting-count",
+            X = left,
+            Y = top,
+            Width = right - left,
+            Height = bottom - top,
+            Enabled = true
+        };
+
+        try
+        {
+            var result = await ocr.RecognizeAsync(frame, clamped, TextRecognitionMethod.OnnxOcr, token);
+            return TryParseCraftCount(result.Text);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    internal static async Task<int?> ReadObtainedCountAsync(
+        ITextRecognitionService? ocr,
+        CapturedFrame frame,
+        DailyTaskScreen screen,
+        int? minimumExpected,
+        CancellationToken token)
+    {
+        if (ocr is null || !HasCraftResultBanner(frame, screen))
+        {
+            return null;
+        }
+
+        var region = screen.Region(1102, 732, 1204, 763, RecognitionAnchor.Center);
+        if (!TryClampRegion(frame, region, out var left, out var top, out var right, out var bottom))
+        {
+            return null;
+        }
+
+        var dark = 0;
+        var total = (right - left) * (bottom - top);
+        var pixels = frame.Pixels;
+        var stride = frame.Width * 4;
+        for (var y = top; y < bottom; y++)
+        {
+            var rowOffset = y * stride + left * 4;
+            for (var x = left; x < right; x++, rowOffset += 4)
+            {
+                if (pixels[rowOffset] < 90 && pixels[rowOffset + 1] < 90 && pixels[rowOffset + 2] < 90)
+                {
+                    dark++;
+                }
+            }
+        }
+
+        if (total <= 0 || (double)dark / total < MinResultBadgeDarkRatio)
+        {
+            return null;
+        }
+
+        var clamped = new RecognitionRegion
+        {
+            Id = "stamina-crafting-obtained",
+            X = left,
+            Y = top,
+            Width = right - left,
+            Height = bottom - top,
+            Enabled = true
+        };
+
+        try
+        {
+            var result = await ocr.RecognizeAsync(frame, clamped, TextRecognitionMethod.OnnxOcr, token);
+            var obtained = TryParseObtainedCount(result.Text);
+            if (obtained is { } count && (minimumExpected is null || count >= minimumExpected.Value))
+            {
+                return count;
+            }
+
+            return null;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    internal static int? TryParseCraftCount(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var labeled = CraftCountLabeledRegex().Match(text);
+        if (labeled.Success && int.TryParse(labeled.Groups[1].Value, out var count) && count is >= 1 and <= 999)
+        {
+            return count;
+        }
+
+        var afterColon = CraftCountColonRegex().Match(text);
+        if (afterColon.Success && int.TryParse(afterColon.Groups[1].Value, out count) && count is >= 1 and <= 999)
+        {
+            return count;
+        }
+
+        if (!text.Contains('/'))
+        {
+            var matches = StandaloneNumberRegex().Matches(text);
+            if (matches.Count > 0 && int.TryParse(matches[^1].Groups[1].Value, out count) && count is >= 1 and <= 999)
+            {
+                return count;
+            }
+        }
+
+        return null;
+    }
+
+    internal static int? TryParseObtainedCount(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var prefixed = ObtainedCountPrefixedRegex().Match(text);
+        if (prefixed.Success && int.TryParse(prefixed.Groups[1].Value, out var count) && count is >= 1 and <= 9999)
+        {
+            return count;
+        }
+
+        var trimmed = text.Trim();
+        if (ObtainedCountDigitsOnlyRegex().IsMatch(trimmed) && int.TryParse(trimmed, out count) && count is >= 1 and <= 9999)
+        {
+            return count;
+        }
+
+        return null;
+    }
+
+    internal static string FormatCraftOutcome(bool isCondensedMark, int? craftCount, int? obtainedCount)
+    {
+        var itemName = isCondensedMark ? "凝练印记" : "赛季球";
+        var unitCost = isCondensedMark ? CondensedMarkStaminaCost : SeasonBallStaminaCost;
+
+        if (craftCount is { } count and > 0)
+        {
+            var stamina = count * unitCost;
+            if (obtainedCount is { } obtained && obtained > count)
+            {
+                return $"成功：消耗 {stamina} 体力，合成 {obtained} 个{itemName}（制造 {count} 次）";
+            }
+
+            if (obtainedCount is { } obtainedSame && obtainedSame == count)
+            {
+                return $"成功：消耗 {stamina} 体力，合成 {obtainedSame} 个{itemName}";
+            }
+
+            return $"成功：消耗 {stamina} 体力，制造 {count} 次{itemName}";
+        }
+
+        if (obtainedCount is { } onlyObtained and > 0)
+        {
+            return $"成功：合成 {onlyObtained} 个{itemName}";
+        }
+
+        return $"成功：已制造{itemName}";
+    }
+
+    private static bool TryClampRegion(CapturedFrame frame, RecognitionRegion region, out int left, out int top, out int right, out int bottom)
+    {
+        left = Math.Clamp(region.X, 0, frame.Width);
+        top = Math.Clamp(region.Y, 0, frame.Height);
+        right = Math.Clamp(region.X + region.Width, left, frame.Width);
+        bottom = Math.Clamp(region.Y + region.Height, top, frame.Height);
+        return right > left && bottom > top;
+    }
+
+    [GeneratedRegex(@"(?:制造)?次数\s*[:：]?\s*(\d{1,3})")]
+    private static partial Regex CraftCountLabeledRegex();
+
+    [GeneratedRegex(@"[:：]\s*(\d{1,3})")]
+    private static partial Regex CraftCountColonRegex();
+
+    [GeneratedRegex(@"(\d{1,3})")]
+    private static partial Regex StandaloneNumberRegex();
+
+    [GeneratedRegex(@"[xX×\*]\s*(\d{1,4})")]
+    private static partial Regex ObtainedCountPrefixedRegex();
+
+    [GeneratedRegex(@"^\d{1,4}$")]
+    private static partial Regex ObtainedCountDigitsOnlyRegex();
 
     private enum Step { OpenMap, SelectMap, Cauldron, Teleport, Approach, Dialogue, ConvertTab, SelectMark, SelectRecipe,
         SetAmount, Make, ConfirmMake, ExitRecipe, CloseRecipe, ExitDialogue, ReturnWorld }

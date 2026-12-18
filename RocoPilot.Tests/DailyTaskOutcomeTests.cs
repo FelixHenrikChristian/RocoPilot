@@ -71,4 +71,43 @@ public sealed class DailyTaskOutcomeTests
     {
         Assert.AreEqual(expected, BattlePassRunner.FormatOutcome(totalClaimed));
     }
+
+    [TestMethod]
+    [DataRow(false, 30, 61, "成功：消耗 120 体力，合成 61 个赛季球（制造 30 次）")]
+    [DataRow(false, 28, 28, "成功：消耗 112 体力，合成 28 个赛季球")]
+    [DataRow(false, 30, null, "成功：消耗 120 体力，制造 30 次赛季球")]
+    [DataRow(false, null, 12, "成功：合成 12 个赛季球")]
+    [DataRow(false, null, null, "成功：已制造赛季球")]
+    [DataRow(true, 1, 1, "成功：消耗 40 体力，合成 1 个凝练印记")]
+    [DataRow(true, 3, null, "成功：消耗 120 体力，制造 3 次凝练印记")]
+    [DataRow(true, null, null, "成功：已制造凝练印记")]
+    public void StaminaCraftingFormatOutcomeIncludesStaminaAndCounts(bool isCondensedMark, int? craftCount, int? obtainedCount, string expected)
+    {
+        var formatted = StaminaCraftingRunner.FormatCraftOutcome(isCondensedMark, craftCount, obtainedCount);
+        Assert.AreEqual(expected, formatted);
+        Assert.AreEqual(DailyTaskOutcomeKind.Succeeded, DailyTaskOutcome.Classify(formatted));
+    }
+
+    [TestMethod]
+    [DataRow("制造次数：30", 30)]
+    [DataRow("制造次数: 1", 1)]
+    [DataRow("次数：28", 28)]
+    [DataRow("113/4", null)]
+    [DataRow("60/600", null)]
+    [DataRow("", null)]
+    public void StaminaCraftingParsesCraftCountText(string text, int? expected)
+    {
+        Assert.AreEqual(expected, StaminaCraftingRunner.TryParseCraftCount(text));
+    }
+
+    [TestMethod]
+    [DataRow("x61", 61)]
+    [DataRow("X1", 1)]
+    [DataRow("× 30", 30)]
+    [DataRow("28", 28)]
+    [DataRow("获得物品", null)]
+    public void StaminaCraftingParsesObtainedCountText(string text, int? expected)
+    {
+        Assert.AreEqual(expected, StaminaCraftingRunner.TryParseObtainedCount(text));
+    }
 }

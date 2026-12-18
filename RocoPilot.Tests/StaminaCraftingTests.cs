@@ -8,6 +8,8 @@ using RocoPilot.Models.Input;
 using RocoPilot.Models.Runtime;
 using RocoPilot.Services.ImageMatching;
 using RocoPilot.Services.IndependentTasks;
+using RocoPilot.Services.TextRecognition;
+using RocoPilot.Services.TextRecognition.Backends;
 
 namespace RocoPilot.Tests;
 
@@ -68,11 +70,124 @@ public class StaminaCraftingTests
         var result = await runner.RunAsync(new(window, new(), new(), DateTimeOffset.Now),
             IndependentTaskSettings.CreateDefault(), _ => { }, CancellationToken.None);
         Assert.AreEqual("done", replay.Stage);
-        Assert.AreEqual(insufficient ? "跳过：体力不足" : "成功：已制造赛季球", result);
+        Assert.AreEqual(insufficient ? "注意：普通体力不足，未制造赛季球" : "成功：已制造赛季球", result);
     }
 
     [TestMethod]
-    [DataRow("convert-purifying-potion", 1600, "跳过：蜂蜜或体力不足")]
+    [DataRow(2048)]
+    [DataRow(1600)]
+    [DataRow(1280)]
+    [DataRow(960)]
+    public async Task SeasonPurpleStaminaFallbackSkipsCraftingWithAttention(int width)
+    {
+        var replay = new Replay("map-garden", width, insufficient: false, useReportedRecipe: false, purpleFallback: true);
+        var runner = new StaminaCraftingRunner(replay, new ImageMatchingService(), replay, replay);
+        var window = new CaptureTargetWindow { Hwnd = 1, ClientWidth = width, ClientHeight = width * 9 / 16, ClientOffsetX = 12, ClientOffsetY = 30 };
+        var result = await runner.RunAsync(new(window, new(), new(), DateTimeOffset.Now),
+            IndependentTaskSettings.CreateDefault(), _ => { }, CancellationToken.None);
+        Assert.AreEqual("done", replay.Stage);
+        Assert.AreEqual("注意：普通体力不足，未制造赛季球", result);
+        Assert.AreEqual(DailyTaskOutcomeKind.Attention, DailyTaskOutcome.Classify(result));
+    }
+
+    [TestMethod]
+    [DataRow(2048)]
+    [DataRow(1600)]
+    [DataRow(1280)]
+    [DataRow(960)]
+    public void DetectsBlueAndPurpleSeasonStaminaAcrossResolutions(int width)
+    {
+        var images = new ImageMatchingService();
+        var window = new CaptureTargetWindow { Hwnd = 1, ClientWidth = width, ClientHeight = width * 9 / 16, ClientOffsetX = 12, ClientOffsetY = 30 };
+        (string RelativePath, StaminaCraftingRunner.SeasonStaminaKind Expected)[] cases =
+        [
+            (Path.Combine("2026-12-19", "stamina-crafting", "season-blue-stamina.jpg"), StaminaCraftingRunner.SeasonStaminaKind.Blue),
+            (Path.Combine("2026-12-19", "stamina-crafting", "season-purple-stamina-fallback.jpg"), StaminaCraftingRunner.SeasonStaminaKind.Purple),
+            (Path.Combine("2026-12-19", "stamina-crafting", "season-recipe-switch-dialog.jpg"), StaminaCraftingRunner.SeasonStaminaKind.Unknown),
+            (Path.Combine("2026-11-07", "stamina-crafting", "season-selected.png"), StaminaCraftingRunner.SeasonStaminaKind.Blue),
+            (Path.Combine("2026-11-07", "stamina-crafting", "slider-maximum.png"), StaminaCraftingRunner.SeasonStaminaKind.Blue),
+            (Path.Combine("2026-11-08", "stamina-crafting", "season-insufficient-stamina.png"), StaminaCraftingRunner.SeasonStaminaKind.Blue),
+            (Path.Combine("2026-11-25", "stamina-crafting", "basic-alchemy.png"), StaminaCraftingRunner.SeasonStaminaKind.Purple),
+            (Path.Combine("2026-11-29", "stamina-crafting", "convert-mark-selected-max-one.png"), StaminaCraftingRunner.SeasonStaminaKind.Blue)
+        ];
+
+        foreach (var (relativePath, expected) in cases)
+        {
+            var path = Path.Combine(SourceDirectory(), "LocalScreenshots", relativePath);
+            if (!File.Exists(path)) Assert.Inconclusive($"缺少本地回放图：{path}");
+            using var frame = FlowerSeedScreenRecognizerTests.LoadFixture(path, width, width * 9 / 16, 12, 30);
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.AreEqual(expected, StaminaCraftingRunner.DetectSeasonStaminaKind(frame, screen), $"{relativePath} @ {width}");
+        }
+    }
+
+    [TestMethod]
+    [DataRow(2048)]
+    [DataRow(1600)]
+    [DataRow(1280)]
+    [DataRow(960)]
+    public async Task ReadsCraftAndObtainedCountsWithOnnxOcrAcrossResolutions(int width)
+    {
+        var images = new ImageMatchingService();
+        using var singleLine = new OnnxOcrSingleLineTextRecognitionBackend();
+        var ocr = new TextRecognitionService([new OnnxOcrTextRecognitionBackend(singleLine)]);
+        var window = new CaptureTargetWindow { Hwnd = 1, ClientWidth = width, ClientHeight = width * 9 / 16, ClientOffsetX = 12, ClientOffsetY = 30 };
+
+        async Task AssertCraftCountAsync(string relativePath, bool isCondensedMark, int expected)
+        {
+            var path = Path.Combine(SourceDirectory(), "LocalScreenshots", relativePath);
+            if (!File.Exists(path)) Assert.Inconclusive($"缺少本地回放图：{path}");
+            using var frame = FlowerSeedScreenRecognizerTests.LoadFixture(path, width, width * 9 / 16, 12, 30);
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsFalse(StaminaCraftingRunner.HasCraftResultBanner(frame, screen), $"{relativePath} 不应误判为结算界面");
+            Assert.AreEqual(expected, await StaminaCraftingRunner.ReadCraftCountAsync(ocr, frame, screen, isCondensedMark, CancellationToken.None), $"{relativePath} @ {width}");
+        }
+
+        await AssertCraftCountAsync(Path.Combine("2026-11-07", "stamina-crafting", "slider-maximum.png"), isCondensedMark: false, 30);
+        await AssertCraftCountAsync(Path.Combine("2026-12-19", "stamina-crafting", "season-blue-stamina.jpg"), isCondensedMark: false, 1);
+        await AssertCraftCountAsync(Path.Combine("2026-11-29", "stamina-crafting", "convert-mark-selected-max-one.png"), isCondensedMark: true, 1);
+
+        var resultOnePath = Path.Combine(SourceDirectory(), "LocalScreenshots", "2026-11-07", "stamina-crafting", "craft-result.png");
+        var resultBonusPath = Path.Combine(SourceDirectory(), "LocalScreenshots", "2026-11-08", "stamina-crafting", "craft-result-bonus-61.png");
+        if (!File.Exists(resultOnePath) || !File.Exists(resultBonusPath)) Assert.Inconclusive("缺少结算结果本地回放图。");
+
+        using (var frame = FlowerSeedScreenRecognizerTests.LoadFixture(resultOnePath, width, width * 9 / 16, 12, 30))
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsTrue(StaminaCraftingRunner.HasCraftResultBanner(frame, screen), $"craft-result @ {width}");
+            Assert.AreEqual(1, await StaminaCraftingRunner.ReadObtainedCountAsync(ocr, frame, screen, 1, CancellationToken.None), $"craft-result @ {width}");
+            Assert.IsNull(await StaminaCraftingRunner.ReadObtainedCountAsync(ocr, frame, screen, 30, CancellationToken.None), "低于制造次数的结算读数应忽略");
+        }
+
+        using (var frame = FlowerSeedScreenRecognizerTests.LoadFixture(resultBonusPath, width, width * 9 / 16, 12, 30))
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsTrue(StaminaCraftingRunner.HasCraftResultBanner(frame, screen), $"craft-result-bonus-61 @ {width}");
+            Assert.AreEqual(61, await StaminaCraftingRunner.ReadObtainedCountAsync(ocr, frame, screen, 30, CancellationToken.None), $"craft-result-bonus-61 @ {width}");
+        }
+    }
+
+    [TestMethod]
+    [DataRow("map-academy", 1280, null, "成功：消耗 120 体力，合成 61 个赛季球（制造 30 次）")]
+    [DataRow("map-continent", 2048, null, "成功：消耗 120 体力，制造 30 次赛季球")]
+    [DataRow("map-continent", 1600, "convert-mark-selected-max-one", "成功：消耗 40 体力，合成 1 个凝练印记")]
+    public async Task DailyCraftsReportsStaminaAndCountWithRealOcr(string initialMap, int width, string? firstMarkRecipe, string expected)
+    {
+        var replay = new Replay(initialMap, width, insufficient: false, useReportedRecipe: false, firstMarkRecipe: firstMarkRecipe);
+        using var singleLine = new OnnxOcrSingleLineTextRecognitionBackend();
+        var ocr = new TextRecognitionService([new OnnxOcrTextRecognitionBackend(singleLine)]);
+        var runner = new StaminaCraftingRunner(replay, new ImageMatchingService(), replay, replay, ocr);
+        var window = new CaptureTargetWindow { Hwnd = 1, ClientWidth = width, ClientHeight = width * 9 / 16, ClientOffsetX = 12, ClientOffsetY = 30 };
+        var settings = firstMarkRecipe is null
+            ? IndependentTaskSettings.CreateDefault()
+            : new IndependentTaskSettings { StaminaCraftingProduct = StaminaCraftingProductKind.CondensedMark };
+        var result = await runner.RunAsync(new(window, new(), new(), DateTimeOffset.Now), settings, _ => { }, CancellationToken.None);
+        Assert.AreEqual("done", replay.Stage);
+        Assert.AreEqual(expected, result);
+    }
+
+    [TestMethod]
+    [DataRow("convert-purifying-potion", 1600, "注意：蜂蜜或体力不足，未制造凝练印记")]
     [DataRow("convert-mark-selected-max-one", 2048, "成功：已制造凝练印记")]
     [DataRow("convert-bright-mark-dust-selected", 1080, "成功：已制造凝练印记")]
     public async Task ConvertsOnlySelectedAvailableMark(string firstRecipe, int width, string expected)
@@ -86,7 +201,10 @@ public class StaminaCraftingTests
         Assert.AreEqual("done", replay.Stage);
     }
 
-    private sealed class Replay(string initialMap, int width, bool insufficient, bool useReportedRecipe, string? firstMarkRecipe = null) : IScreenCaptureService, IMouseInputService, IKeyboardInputService
+    private static string SourceDirectory([System.Runtime.CompilerServices.CallerFilePath] string path = "")
+        => Path.GetDirectoryName(path)!;
+
+    private sealed class Replay(string initialMap, int width, bool insufficient, bool useReportedRecipe, string? firstMarkRecipe = null, bool purpleFallback = false) : IScreenCaptureService, IMouseInputService, IKeyboardInputService
     {
         public string Stage = "start";
         private int _frames;
@@ -124,6 +242,8 @@ public class StaminaCraftingTests
                 path = Path.Combine(SourceDirectory(), "LocalScreenshots", "2026-11-18", "stamina-crafting", name + ".png");
             if (name == "season-selected" && insufficient)
                 path = Path.Combine(SourceDirectory(), "LocalScreenshots", "2026-11-08", "stamina-crafting", "season-insufficient-stamina.png");
+            if (name == "season-selected" && purpleFallback)
+                path = Path.Combine(SourceDirectory(), "LocalScreenshots", "2026-12-19", "stamina-crafting", "season-purple-stamina-fallback.jpg");
             if (name == "craft-result" && initialMap != "map-continent")
                 path = Path.Combine(SourceDirectory(), "LocalScreenshots", "2026-11-08", "stamina-crafting", "craft-result-bonus-61.png");
             if (name == "basic-alchemy")
@@ -155,9 +275,6 @@ public class StaminaCraftingTests
             if (initialMap == "map-garden" && Stage == "craft-result") _staticResult = frame.AddReference();
             return frame;
         }
-
-        private static string SourceDirectory([System.Runtime.CompilerServices.CallerFilePath] string path = "")
-            => Path.GetDirectoryName(path)!;
 
         public Task SendSequenceAsync(nint hwnd, string key, KeyboardInputOptions? options = null, CancellationToken cancellationToken = default)
         {
@@ -210,7 +327,7 @@ public class StaminaCraftingTests
                 "recipe-list-marked" when initialMap == "map-academy" => ("season-selected", 345, 219),
                 "recipe-list-marked" => ("season-selected", 658, 528),
                 "slider-maximum" => ("skip-craft", 1800, 1080),
-                "season-selected" when insufficient => ("exit-dialogue", 1900, 59),
+                "season-selected" when insufficient || purpleFallback => ("exit-dialogue", 1900, 59),
                 "exit-recipe" => ("exit-dialogue", 1900, 59),
                 _ => throw new AssertFailedException($"{Stage} 意外点击")
             };
@@ -223,7 +340,7 @@ public class StaminaCraftingTests
         public Task MoveVerticallyAsync(nint hwnd, int distance, KeyboardInputMethod method, CancellationToken token) => throw new NotSupportedException();
         public Task DragAsync(nint hwnd, int x, int y, int endX, int endY, KeyboardInputMethod method, CancellationToken cancellationToken)
         {
-            Assert.IsFalse(insufficient, "制造按钮置灰时不应拖动滑块。");
+            Assert.IsFalse(insufficient || purpleFallback, "普通体力不足或自动切到紫星体力时不应拖动滑块。");
             Assert.AreEqual("season-selected", Stage);
             Assert.IsTrue(_frames > 1);
             CheckPoint(x, y, 1239, 1021);

@@ -19,11 +19,13 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
     private const int MoveSettleMs = 260;
     // 按下 F 播种后约 200ms 出现铲除图标，短等后再核对是否种上。
     private const int PlantSettleMs = 380;
-    // 连续行走单帧保底时长，避免低性能设备掉帧时长时间盲走越格。
-    private const int WalkFrameDeadlineMs = 550;
-    // 距离目标地块中心超过该格数时连续行走，以内松键并视停步位置短步微调。
-    internal const double SowContinuousWalkThreshold = 0.48;
-    internal const double ObserveContinuousWalkThreshold = 0.55;
+    // 连续行走单帧保底时长：即使低配电脑整帧卡死，400ms 内也会自动松键（最多多走约 0.54 格）。
+    private const int WalkFrameDeadlineMs = 400;
+    // 距离目标地块中心超过该格数时连续行走，以内松键并由短步稳落中心；
+    // 横向 0.68 / 前后 0.78 留足约 1 格缓冲（含惯性与掉帧余量），保证跨配置不越格往返。
+    internal const double SowColumnContinuousWalkThreshold = 0.68;
+    internal const double SowRowContinuousWalkThreshold = 0.78;
+    internal const double ObserveContinuousWalkThreshold = 0.70;
     private const int WalkPollMs = 60;
     private const int FieldPollMs = 180;
     private const int CarePollMs = 1200;
@@ -229,13 +231,13 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                 }
                 var vision = new GardenVision(frame, window);
                 var pos = vision.Locate();
-                // 从南侧入口直行，提前约 0.6 格松键，停稳后再微调到收菜位置。
-                if (loop.Step == Step.Approach && (pos == null || pos.Value.Row > 3.1))
+                // 从南侧入口直行，提前一行松键，停稳后再微调到收菜位置，避免惯性或掉帧偏前。
+                if (loop.Step == Step.Approach && (pos == null || pos.Value.Row > 3.5))
                 {
                     await walk.AdvanceAsync(frame.CapturedAt);
                     return null;
                 }
-                // 地块间移动：距当前轴目标中心超过半格时连续行走，接近后松键由减速惯性落入目标格，必要时短步微调。
+                // 地块间移动：距当前轴目标中心超过阈值时连续行走，接近后松键并视停步位置短步微调。
                 if (loop.Step == Step.Sow && pos is { } sowing)
                 {
                     if (sowing.Column is >= 0 and < 5 && sowing.Row is >= 0 and < 3)
@@ -244,7 +246,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                     var targetColumn = nextPlotId % 5 + .5;
                     var targetRow = nextPlotId / 5 + .5;
                     if (sowing.DirectionTo(targetColumn, targetRow) is { } sowDirection &&
-                        ShouldContinuousWalk(sowing, targetColumn, targetRow, sowDirection, SowContinuousWalkThreshold))
+                        ShouldContinuousWalk(sowing, targetColumn, targetRow, sowDirection, SowContinuousWalkThresholdFor(sowDirection)))
                     {
                         atPlot = false;
                         stable = 0;
@@ -338,7 +340,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                                 var nextRow = nextId / 5 + .5;
                                 if (location.DirectionTo(nextColumn, nextRow) is { } nextDirection)
                                 {
-                                    if (ShouldContinuousWalk(location, nextColumn, nextRow, nextDirection, SowContinuousWalkThreshold))
+                                    if (ShouldContinuousWalk(location, nextColumn, nextRow, nextDirection, SowContinuousWalkThresholdFor(nextDirection)))
                                         await walk.AdvanceAsync(frame.CapturedAt, nextDirection);
                                     else
                                         await Key(nextDirection, 100, MoveSettleMs);
@@ -389,6 +391,9 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
             };
         }
     }
+
+    internal static double SowContinuousWalkThresholdFor(string direction)
+        => direction is "A" or "D" ? SowColumnContinuousWalkThreshold : SowRowContinuousWalkThreshold;
 
     internal static bool ShouldContinuousWalk(GardenPosition location, double targetColumn, double targetRow, string direction, double threshold)
     {

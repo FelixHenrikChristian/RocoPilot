@@ -119,8 +119,9 @@ internal static class GardenPrompts
 
     public static async Task<bool> HasHarvestPrompt(this DailyTaskScreen screen, CancellationToken token)
     {
-        foreach (var size in new[] { 1d, .77, 1.27, 1.58 })
-            if (await screen.Find("gardening/harvest", 260, 150, 1650, 660, token, .92, size) != null) return true;
+        // 已按近中远多档透视尺度枚举，不再对每档重复 5 组微缩放搜索，将空田耗时压到原来的 1/4 左右。
+        foreach (var size in new[] { 1d, .77, .88, 1.13, 1.27, 1.58 })
+            if (await screen.Find("gardening/harvest", 260, 150, 1650, 660, token, .92, size, scaleTolerance: 0) != null) return true;
         return false;
     }
 

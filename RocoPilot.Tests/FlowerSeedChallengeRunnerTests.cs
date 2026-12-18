@@ -1260,6 +1260,16 @@ public sealed class FlowerSeedChallengeRunnerTests
         await keyboard.Released.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
+    [TestMethod]
+    public async Task CustomFrameDeadlineReleasesKeyPromptlyWhenFramesStall()
+    {
+        var keyboard = new Keyboard { SimulateHold = true };
+        await using var walk = new ForwardWalk(keyboard, 1, KeyboardInputMethod.SendInput, CancellationToken.None, frameDeadlineMs: 250);
+        await walk.AdvanceAsync(DateTimeOffset.UtcNow, "D");
+        Assert.HasCount(1, keyboard.Keys);
+        await keyboard.Released.Task.WaitAsync(TimeSpan.FromSeconds(1.5));
+    }
+
     private sealed class Keyboard : IKeyboardInputService
     {
         public bool SimulateHold;

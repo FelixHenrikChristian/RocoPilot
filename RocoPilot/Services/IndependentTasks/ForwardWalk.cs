@@ -6,9 +6,10 @@ namespace RocoPilot.Services.IndependentTasks;
 // Only a fresh movement decision extends the hold. The keyboard service releases the key
 // in its finally block even when capture or recognition stops responding.
 internal sealed class ForwardWalk(IKeyboardInputService keyboard, nint hwnd, KeyboardInputMethod method,
-    CancellationToken token) : IAsyncDisposable
+    CancellationToken token, int frameDeadlineMs = ForwardWalk.DefaultFrameDeadlineMs) : IAsyncDisposable
 {
-    private const int FrameDeadlineMs = 3000;
+    public const int DefaultFrameDeadlineMs = 3000;
+    private readonly int _frameDeadlineMs = Math.Max(100, frameDeadlineMs);
     private CancellationTokenSource? _hold;
     private Task _walking = Task.CompletedTask;
     private string? _direction;
@@ -17,7 +18,7 @@ internal sealed class ForwardWalk(IKeyboardInputService keyboard, nint hwnd, Key
 
     public async Task AdvanceAsync(DateTimeOffset capturedAt, string direction = "W")
     {
-        var remaining = FrameDeadlineMs - (int)Math.Clamp((DateTimeOffset.UtcNow - capturedAt).TotalMilliseconds, 0, FrameDeadlineMs);
+        var remaining = _frameDeadlineMs - (int)Math.Clamp((DateTimeOffset.UtcNow - capturedAt).TotalMilliseconds, 0, _frameDeadlineMs);
         if (remaining == 0 || !keyboard.IsWindowForeground(hwnd))
         {
             await StopAsync();

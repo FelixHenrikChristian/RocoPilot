@@ -136,6 +136,62 @@ public sealed class ImageMatchingServiceTests
         }
     }
 
+    [TestMethod]
+    public async Task OpaqueTemplateMatchesAccuratelyAndIgnoresPureBlackRegions()
+    {
+        var fixture = CreateFixture([(4, 2)]);
+        try
+        {
+            // 用全不透明模板覆写模板文件，并把模板像素写入帧中 (4, 2)，验证无掩膜快速路径结果一致且免疫纯黑区域。
+            using (var opaque = new Mat(3, 4, MatType.CV_8UC3))
+            {
+                for (var y = 0; y < 3; y++)
+                {
+                    for (var x = 0; x < 4; x++)
+                    {
+                        var color = new Vec3b((byte)(30 + x * 45), (byte)(50 + y * 65), (byte)(220 - x * 35));
+                        opaque.Set(y, x, color);
+                        var frameOffset = (((2 + y) * fixture.Frame.Width) + 4 + x) * 4;
+                        fixture.Frame.Pixels[frameOffset] = color.Item0;
+                        fixture.Frame.Pixels[frameOffset + 1] = color.Item1;
+                        fixture.Frame.Pixels[frameOffset + 2] = color.Item2;
+                        fixture.Frame.Pixels[frameOffset + 3] = 255;
+                    }
+                }
+
+                Cv2.ImWrite(fixture.TemplatePath, opaque);
+            }
+
+            for (var y = 6; y < fixture.Frame.Height; y++)
+            {
+                for (var x = 0; x < fixture.Frame.Width; x++)
+                {
+                    var offset = ((y * fixture.Frame.Width) + x) * 4;
+                    fixture.Frame.Pixels[offset] = 0;
+                    fixture.Frame.Pixels[offset + 1] = 0;
+                    fixture.Frame.Pixels[offset + 2] = 0;
+                    fixture.Frame.Pixels[offset + 3] = 255;
+                }
+            }
+
+            var service = new ImageMatchingService();
+            var result = await service.MatchAsync(
+                fixture.Frame,
+                fixture.Region,
+                fixture.TemplatePath,
+                new ImageMatchOptions { MinimumScore = 0.99 });
+
+            Assert.IsTrue(result.IsMatch);
+            Assert.AreEqual(4, result.X);
+            Assert.AreEqual(2, result.Y);
+            Assert.IsGreaterThanOrEqualTo(0.999, result.Score);
+        }
+        finally
+        {
+            fixture.Dispose();
+        }
+    }
+
     private static ImageMatchingFixture CreateFixture(IReadOnlyList<(int X, int Y)> origins)
     {
         const int templateWidth = 4;

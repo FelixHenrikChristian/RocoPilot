@@ -52,14 +52,21 @@ internal sealed class DailyTaskScreen
     }
 
     public Task<ImageMatchResult?> Find(string template, int left, int top, int right, int bottom,
-        CancellationToken token, double threshold = .94, double templateScale = 1, RecognitionAnchor anchor = RecognitionAnchor.Auto)
-        => Find(template, Region(left, top, right, bottom, anchor), token, threshold, templateScale);
+        CancellationToken token, double threshold = .94, double templateScale = 1, RecognitionAnchor anchor = RecognitionAnchor.Auto,
+        double scaleTolerance = .04)
+        => Find(template, Region(left, top, right, bottom, anchor), token, threshold, templateScale, scaleTolerance);
 
     public async Task<ImageMatchResult?> Find(string template, RecognitionRegion region, CancellationToken token,
-        double threshold = .94, double templateScale = 1)
+        double threshold = .94, double templateScale = 1, double scaleTolerance = .04)
     {
         var result = await _images.MatchAsync(_frame, region, $"2048x1152/{template}.png",
-            new ImageMatchOptions { MinimumScore = threshold, TemplateScaleX = Scale * templateScale, TemplateScaleY = Scale * templateScale }, token);
+            new ImageMatchOptions
+            {
+                MinimumScore = threshold,
+                ScaleTolerance = scaleTolerance,
+                TemplateScaleX = Scale * templateScale,
+                TemplateScaleY = Scale * templateScale
+            }, token);
         return result.IsMatch ? result : null;
     }
 

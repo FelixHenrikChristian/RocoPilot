@@ -21,6 +21,23 @@ public sealed class GardeningTests
     }
 
     [TestMethod]
+    public void SowContinuousWalkStopsNearTargetCenterForMicroStepSettle()
+    {
+        // 从第 1 块地中心 (0.5, 2.5) 走向第 2 块地中心 (1.5, 2.5)：距离 1.0 格应连续走，进入 0.48 格内松键。
+        var start = new GardenPosition(0.5, 2.5);
+        Assert.AreEqual("D", start.DirectionTo(1.5, 2.5));
+        Assert.IsTrue(GardeningRunner.ShouldContinuousWalk(start, 1.5, 2.5, "D", GardeningRunner.SowContinuousWalkThreshold));
+
+        var nearEdge = new GardenPosition(1.05, 2.5);
+        Assert.AreEqual("D", nearEdge.DirectionTo(1.5, 2.5));
+        Assert.IsFalse(GardeningRunner.ShouldContinuousWalk(nearEdge, 1.5, 2.5, "D", GardeningRunner.SowContinuousWalkThreshold));
+
+        // 换行向上：从 (4.5, 2.5) 到 (4.5, 1.5) 先连续走 W，距离 <= 0.48 时松键。
+        Assert.IsTrue(GardeningRunner.ShouldContinuousWalk(new GardenPosition(4.5, 2.5), 4.5, 1.5, "W", GardeningRunner.SowContinuousWalkThreshold));
+        Assert.IsFalse(GardeningRunner.ShouldContinuousWalk(new GardenPosition(4.5, 1.95), 4.5, 1.5, "W", GardeningRunner.SowContinuousWalkThreshold));
+    }
+
+    [TestMethod]
     [DataRow("2026-11-09", "selected-corner", 0, 2, true)]
     [DataRow("2026-11-09", "empty-field", 2, 2, true)]
     [DataRow("2026-11-14", "planted", 4, 0, false)]

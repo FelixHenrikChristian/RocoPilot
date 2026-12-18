@@ -162,13 +162,24 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
                     || template.Width > searchArea.Width || template.Height > searchArea.Height) continue;
 
                 var templateHandle = GCHandle.Alloc(template.BgrPixels, GCHandleType.Pinned);
-                var maskHandle = GCHandle.Alloc(template.MaskPixels, GCHandleType.Pinned);
+                GCHandle maskHandle = default;
+                var hasMaskHandle = false;
                 try
                 {
                     using var templateBgr = Mat.FromPixelData(template.Height, template.Width, MatType.CV_8UC3, templateHandle.AddrOfPinnedObject());
-                    using var mask = Mat.FromPixelData(template.Height, template.Width, MatType.CV_8UC1, maskHandle.AddrOfPinnedObject());
                     using var result = new Mat();
-                    Cv2.MatchTemplate(searchBgr, templateBgr, result, TemplateMatchModes.SqDiffNormed, mask);
+                    if (template.MaskPixels is { } maskPixels)
+                    {
+                        maskHandle = GCHandle.Alloc(maskPixels, GCHandleType.Pinned);
+                        hasMaskHandle = true;
+                        using var mask = Mat.FromPixelData(template.Height, template.Width, MatType.CV_8UC1, maskHandle.AddrOfPinnedObject());
+                        Cv2.MatchTemplate(searchBgr, templateBgr, result, TemplateMatchModes.SqDiffNormed, mask);
+                    }
+                    else
+                    {
+                        // 全不透明模板跳过全 255 掩膜，直接走 OpenCV 快速路径（与全白掩膜数学等价）。
+                        Cv2.MatchTemplate(searchBgr, templateBgr, result, TemplateMatchModes.SqDiffNormed);
+                    }
                     cancellationToken.ThrowIfCancellationRequested();
                     SanitizeNonFiniteSqDiffValues(result);
                     Cv2.MinMaxLoc(result, out var minimum, out _, out var location, out _);
@@ -199,7 +210,7 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
                 }
                 finally
                 {
-                    maskHandle.Free();
+                    if (hasMaskHandle) maskHandle.Free();
                     templateHandle.Free();
                 }
             }
@@ -421,7 +432,7 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
             int width,
             int height,
             byte[] bgrPixels,
-            byte[] maskPixels)
+            byte[]? maskPixels)
         {
             Width = width;
             Height = height;
@@ -444,7 +455,7 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
             get;
         }
 
-        public byte[] MaskPixels
+        public byte[]? MaskPixels
         {
             get;
         }
@@ -463,6 +474,7 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
             }
 
             var hasVisiblePixels = false;
+            var hasTransparentPixels = false;
             var bgrPixels = new byte[checked(width * height * 3)];
             var maskPixels = new byte[checked(width * height)];
 
@@ -479,6 +491,7 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
                     var alpha = pixels[offset + 3];
                     if (alpha <= alphaThreshold)
                     {
+                        hasTransparentPixels = true;
                         continue;
                     }
 
@@ -496,7 +509,7 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
                 width,
                 height,
                 bgrPixels,
-                maskPixels);
+                hasTransparentPixels ? maskPixels : null);
         }
     }
 

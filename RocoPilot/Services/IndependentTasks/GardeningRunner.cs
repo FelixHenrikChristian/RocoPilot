@@ -13,10 +13,20 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
 {
     private enum Step { Map, Garden, Entrance, Teleport, OpenPocket, PickSeed, EquipSeed, WaitForGarden, Approach, Harvest, Recall, RestoreView, Sow, Observe, Care }
 
-    // 田里的操作要等角色和镜头停稳：按键后隔这么久再识别（原先的操作等待加一次轮询）。
+    // 田里的长动画操作等待时长。
     private const int FieldSettleMs = 1300;
-    // 格间移动只等一次定位，下一轮仍重新定位。
-    private const int MoveSettleMs = 450;
+    // 格间微调移动只需等角色停稳（实测短步约 250~300ms 停步）。
+    private const int MoveSettleMs = 260;
+    // 按下 F 播种后约 200ms 出现铲除图标，短等后再核对是否种上。
+    private const int PlantSettleMs = 380;
+    // 连续行走单帧保底时长，避免低性能设备掉帧时长时间盲走越格。
+    private const int WalkFrameDeadlineMs = 550;
+    // 距离目标地块中心超过该格数时连续行走，以内松键并视停步位置短步微调。
+    internal const double SowContinuousWalkThreshold = 0.48;
+    internal const double ObserveContinuousWalkThreshold = 0.55;
+    private const int WalkPollMs = 60;
+    private const int FieldPollMs = 180;
+    private const int CarePollMs = 1200;
 
     public async Task<string> RunAsync(RuntimeTaskState state, IndependentTaskSettings settings,
         Action<IndependentTaskProgress> progress, CancellationToken token, int previouslySown = 0)
@@ -24,7 +34,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
         var window = state.TargetWindow;
         var method = state.Options.AutoBattleSettings.KeyboardInputMethod;
         keyboard.EnsureReady(method);
-        await using var walk = new ForwardWalk(keyboard, window.Hwnd, method, token);
+        await using var walk = new ForwardWalk(keyboard, window.Hwnd, method, token, WalkFrameDeadlineMs);
         var harvestCamera = new GardenHarvestCamera(mouse, window.Hwnd, method);
         var route = Enumerable.Range(0, 15).Select(i =>
             (2 - i / 5) * 5 + (i / 5 == 1 ? 4 - i % 5 : i % 5)).ToArray();
@@ -40,8 +50,8 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
         var loop = new TaskLoop<Step>("自动种菜", state, capture, keyboard, mouse, progress, _ => "打开家园地图", Step.Map, token, logger)
         {
             Timeout = step => TimeSpan.FromSeconds(step == Step.Care ? 600 : 60),
-            // 地图和口袋是静止界面，按引擎的节奏识别；田里靠连续几帧做判断，保持原来的间隔并且每帧只算一次。
-            Poll = step => step == Step.Care ? 2200 : step < Step.Approach ? TaskPacing.PollMs : walk.Active ? 120 : 350,
+            // 地图和口袋是静止界面，按引擎节奏识别；田里行走时高频定位及时停步，定点确认每帧只算一次。
+            Poll = step => step == Step.Care ? CarePollMs : step < Step.Approach ? TaskPacing.PollMs : walk.Active ? WalkPollMs : FieldPollMs,
             DistinctFrames = step => step >= Step.Approach,
             Paused = async () =>
             {
@@ -189,9 +199,9 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                     return null;
                 }
 
-                if (loop.Step == Step.Sow && await Find("gardening/pet-panel", 1650, 0, 1980, 145, .89) != null)
+                if (loop.Step == Step.Sow && !walk.Active && await Find("gardening/pet-panel", 1650, 0, 1980, 145, .89) != null)
                 {
-                    if (!await Key("Esc")) return null;
+                    if (!await Key("Esc", settleMs: 450)) return null;
                     stable = 0;
                     if (planted) pendingSows.Remove(plots.Peek());
                     planted = false;
@@ -219,16 +229,33 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                 }
                 var vision = new GardenVision(frame, window);
                 var pos = vision.Locate();
-                // 从南侧入口直行，提前一行松键，停稳后再微调到收菜位置。
-                if (loop.Step == Step.Approach && (pos == null || pos.Value.Row > 3.5))
+                // 从南侧入口直行，提前约 0.6 格松键，停稳后再微调到收菜位置。
+                if (loop.Step == Step.Approach && (pos == null || pos.Value.Row > 3.1))
                 {
                     await walk.AdvanceAsync(frame.CapturedAt);
                     return null;
                 }
-                // 退到观察点时连续走，距离当前轴目标一格内松键，再沿用短步定位。
+                // 地块间移动：距当前轴目标中心超过半格时连续行走，接近后松键由减速惯性落入目标格，必要时短步微调。
+                if (loop.Step == Step.Sow && pos is { } sowing)
+                {
+                    if (sowing.Column is >= 0 and < 5 && sowing.Row is >= 0 and < 3)
+                        ReportPlot((int)sowing.Row * 5 + (int)sowing.Column);
+                    var nextPlotId = plots.Peek();
+                    var targetColumn = nextPlotId % 5 + .5;
+                    var targetRow = nextPlotId / 5 + .5;
+                    if (sowing.DirectionTo(targetColumn, targetRow) is { } sowDirection &&
+                        ShouldContinuousWalk(sowing, targetColumn, targetRow, sowDirection, SowContinuousWalkThreshold))
+                    {
+                        atPlot = false;
+                        stable = 0;
+                        await walk.AdvanceAsync(frame.CapturedAt, sowDirection);
+                        return null;
+                    }
+                }
+                // 退到观察点时连续走，接近当前轴目标后松键，再沿用短步定位。
                 if (loop.Step == Step.Observe && pos is { } observing &&
                     observing.DirectionTo(2.5, 4.3) is { } awayDirection &&
-                    (awayDirection is "A" or "D" ? Math.Abs(observing.Column - 2.5) : Math.Abs(observing.Row - 4.3)) > 1)
+                    ShouldContinuousWalk(observing, 2.5, 4.3, awayDirection, ObserveContinuousWalkThreshold))
                 {
                     await walk.AdvanceAsync(frame.CapturedAt, awayDirection);
                     return null;
@@ -245,7 +272,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                     case Step.Approach:
                         if (location.DirectionTo(2.5, 2.5) is { } approach)
                         {
-                            await Key(approach, 160);
+                            await Key(approach, 150, MoveSettleMs);
                             break;
                         }
                         if (await screen.HasHarvestPrompt(token))
@@ -290,7 +317,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                         {
                             atPlot = false;
                             stable = 0;
-                            // 缩短移动后的等待；下一轮仍重新定位，到格后沿用原有播种确认节奏。
+                            // 距目标中心半格以内短步微调，避免越格。
                             await Key(direction, 100, MoveSettleMs);
                             break;
                         }
@@ -298,18 +325,30 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                         {
                             atPlot = true;
                             loop.KeepAlive();
-                            break;
                         }
                         var canPlant = await screen.CanPlant(token);
                         if (!canPlant && (await Find("gardening/shovel", 1610, 950, 1850, 1130, .90) != null ||
                             await Find("gardening/growth", 775, 160, 1240, 555, .94) != null))
                         {
                             NextPlot(true);
+                            if (plots.Count > 0)
+                            {
+                                var nextId = plots.Peek();
+                                var nextColumn = nextId % 5 + .5;
+                                var nextRow = nextId / 5 + .5;
+                                if (location.DirectionTo(nextColumn, nextRow) is { } nextDirection)
+                                {
+                                    if (ShouldContinuousWalk(location, nextColumn, nextRow, nextDirection, SowContinuousWalkThreshold))
+                                        await walk.AdvanceAsync(frame.CapturedAt, nextDirection);
+                                    else
+                                        await Key(nextDirection, 100, MoveSettleMs);
+                                }
+                            }
                             break;
                         }
                         if (canPlant && !planted)
                         {
-                            if (++stable >= 2 && await Key("F"))
+                            if (++stable >= 2 && await Key("F", settleMs: PlantSettleMs))
                             {
                                 pendingSows.Add(id);
                                 planted = true;
@@ -322,7 +361,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                         if (loop.StepElapsed.TotalSeconds > 7) NextPlot(false);
                         break;
                     case Step.Observe:
-                        if (location.DirectionTo(2.5, 4.3) is { } away) await Key(away, 150);
+                        if (location.DirectionTo(2.5, 4.3) is { } away) await Key(away, 130, MoveSettleMs);
                         else Advance(Step.Care, "等待整田浇水施肥");
                         break;
                     case Step.Care:
@@ -349,6 +388,14 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                 CompletedRuns = newlySown
             };
         }
+    }
+
+    internal static bool ShouldContinuousWalk(GardenPosition location, double targetColumn, double targetRow, string direction, double threshold)
+    {
+        var axisDistance = direction is "A" or "D"
+            ? Math.Abs(location.Column - targetColumn)
+            : Math.Abs(location.Row - targetRow);
+        return axisDistance > threshold;
     }
 
     internal static string FormatOutcome(int totalSown, int unconfirmed)

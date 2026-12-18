@@ -48,52 +48,40 @@ public static class UiMotionHelper
     /// <summary>
     /// 页面切入时的克制淡入与 8px 上浮过渡（约 220ms，Fluent 减速曲线）。
     /// </summary>
-    public static void AnimatePageEntrance(UIElement element)
-    {
-        var visual = ElementCompositionPreview.GetElementVisual(element);
-        if (!IsMotionEnabled())
-        {
-            visual.StopAnimation("Opacity");
-            visual.StopAnimation("Translation.Y");
-            visual.Opacity = 1f;
-            return;
-        }
-
-        ElementCompositionPreview.SetIsTranslationEnabled(element, true);
-        var compositor = visual.Compositor;
-        var decelerate = compositor.CreateCubicBezierEasingFunction(
-            new Vector2(0.1f, 0.9f),
-            new Vector2(0.2f, 1.0f));
-
-        var opacityAnimation = compositor.CreateScalarKeyFrameAnimation();
-        opacityAnimation.InsertKeyFrame(0f, 0f);
-        opacityAnimation.InsertKeyFrame(1f, 1f, decelerate);
-        opacityAnimation.Duration = TimeSpan.FromMilliseconds(210);
-
-        var offsetAnimation = compositor.CreateScalarKeyFrameAnimation();
-        offsetAnimation.InsertKeyFrame(0f, 8f);
-        offsetAnimation.InsertKeyFrame(1f, 0f, decelerate);
-        offsetAnimation.Duration = TimeSpan.FromMilliseconds(230);
-
-        visual.StartAnimation("Opacity", opacityAnimation);
-        visual.StartAnimation("Translation.Y", offsetAnimation);
-    }
+    public static void AnimatePageEntrance(UIElement element) =>
+        AnimateEntrance(element, "Translation.Y", startOffset: 8f, opacityDurationMs: 210, offsetDurationMs: 230);
 
     /// <summary>
     /// 顶部悬浮通知入场时的轻缓淡入与 6px 下滑过渡（约 180ms，Fluent 减速曲线）。
     /// </summary>
-    public static void AnimateToastEntrance(UIElement element)
+    public static void AnimateToastEntrance(UIElement element) =>
+        AnimateEntrance(element, "Translation.Y", startOffset: -6f, opacityDurationMs: 170, offsetDurationMs: 190);
+
+    /// <summary>
+    /// 侧边详情抽屉入场时的淡入与 16px 左滑过渡（约 220ms，Fluent 减速曲线）。
+    /// </summary>
+    public static void AnimateDrawerEntrance(UIElement element) =>
+        AnimateEntrance(element, "Translation.X", startOffset: 16f, opacityDurationMs: 190, offsetDurationMs: 220);
+
+    private static void AnimateEntrance(
+        UIElement element,
+        string translationProperty,
+        float startOffset,
+        int opacityDurationMs,
+        int offsetDurationMs)
     {
+        // Visual 默认没有 Translation 属性，必须先启用再调用 StopAnimation / StartAnimation。
+        ElementCompositionPreview.SetIsTranslationEnabled(element, true);
         var visual = ElementCompositionPreview.GetElementVisual(element);
         if (!IsMotionEnabled())
         {
             visual.StopAnimation("Opacity");
-            visual.StopAnimation("Translation.Y");
+            visual.StopAnimation(translationProperty);
             visual.Opacity = 1f;
+            visual.Properties.InsertVector3("Translation", Vector3.Zero);
             return;
         }
 
-        ElementCompositionPreview.SetIsTranslationEnabled(element, true);
         var compositor = visual.Compositor;
         var decelerate = compositor.CreateCubicBezierEasingFunction(
             new Vector2(0.1f, 0.9f),
@@ -102,15 +90,15 @@ public static class UiMotionHelper
         var opacityAnimation = compositor.CreateScalarKeyFrameAnimation();
         opacityAnimation.InsertKeyFrame(0f, 0f);
         opacityAnimation.InsertKeyFrame(1f, 1f, decelerate);
-        opacityAnimation.Duration = TimeSpan.FromMilliseconds(170);
+        opacityAnimation.Duration = TimeSpan.FromMilliseconds(opacityDurationMs);
 
         var offsetAnimation = compositor.CreateScalarKeyFrameAnimation();
-        offsetAnimation.InsertKeyFrame(0f, -6f);
+        offsetAnimation.InsertKeyFrame(0f, startOffset);
         offsetAnimation.InsertKeyFrame(1f, 0f, decelerate);
-        offsetAnimation.Duration = TimeSpan.FromMilliseconds(190);
+        offsetAnimation.Duration = TimeSpan.FromMilliseconds(offsetDurationMs);
 
         visual.StartAnimation("Opacity", opacityAnimation);
-        visual.StartAnimation("Translation.Y", offsetAnimation);
+        visual.StartAnimation(translationProperty, offsetAnimation);
     }
 
     /// <summary>

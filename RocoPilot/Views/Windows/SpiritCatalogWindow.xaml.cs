@@ -1,11 +1,9 @@
 using System.Collections.ObjectModel;
-using System.Numerics;
 
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
-using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 
@@ -393,7 +391,7 @@ public sealed partial class SpiritCatalogWindow : WindowEx
         DetailPanelHost.Visibility = Visibility.Visible;
         if (animateOpen && wasCollapsed)
         {
-            AnimateDrawerEntrance(DetailPanelHost);
+            UiMotionHelper.AnimateDrawerEntrance(DetailPanelHost);
         }
     }
 
@@ -681,37 +679,6 @@ public sealed partial class SpiritCatalogWindow : WindowEx
                 return;
             }
         }
-    }
-
-    private static void AnimateDrawerEntrance(UIElement element)
-    {
-        var visual = ElementCompositionPreview.GetElementVisual(element);
-        if (!UiMotionHelper.IsMotionEnabled())
-        {
-            visual.StopAnimation("Opacity");
-            visual.StopAnimation("Translation.X");
-            visual.Opacity = 1f;
-            return;
-        }
-
-        ElementCompositionPreview.SetIsTranslationEnabled(element, true);
-        var compositor = visual.Compositor;
-        var decelerate = compositor.CreateCubicBezierEasingFunction(
-            new Vector2(0.1f, 0.9f),
-            new Vector2(0.2f, 1.0f));
-
-        var opacityAnimation = compositor.CreateScalarKeyFrameAnimation();
-        opacityAnimation.InsertKeyFrame(0f, 0f);
-        opacityAnimation.InsertKeyFrame(1f, 1f, decelerate);
-        opacityAnimation.Duration = TimeSpan.FromMilliseconds(190);
-
-        var slideAnimation = compositor.CreateScalarKeyFrameAnimation();
-        slideAnimation.InsertKeyFrame(0f, 16f);
-        slideAnimation.InsertKeyFrame(1f, 0f, decelerate);
-        slideAnimation.Duration = TimeSpan.FromMilliseconds(220);
-
-        visual.StartAnimation("Opacity", opacityAnimation);
-        visual.StartAnimation("Translation.X", slideAnimation);
     }
 
     private static List<string> BuildEvolutionChainIds(

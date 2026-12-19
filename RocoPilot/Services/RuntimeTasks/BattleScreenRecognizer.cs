@@ -7,7 +7,7 @@ using RocoPilot.Services.Recognition;
 
 namespace RocoPilot.Services.RuntimeTasks;
 
-public enum BattleScreen { SkillSelection, PetSwitching, Chat, Unknown, PetSwitchConfirmation }
+public enum BattleScreen { SkillSelection, PetSwitching, Chat, Unknown }
 
 public sealed class BattleScreenRecognizer(RuntimeFrameRecognizer recognizer)
 {

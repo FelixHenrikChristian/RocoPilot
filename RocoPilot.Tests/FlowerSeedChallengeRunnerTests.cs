@@ -102,8 +102,8 @@ public sealed class FlowerSeedChallengeRunnerTests
         {
             await run;
             var expected = switchPet
-                ? new[] { "W", "F", "Esc", "4", "1", "Space", "2", "Space", "Space", "2", "Esc", "1, Space",
-                    "Esc", "4", "1", "Space", "2", "Space", "Space", "2", "Esc", "1, Space" }
+                ? new[] { "W", "F", "Esc", "4", "1", "Space", "2", "Space", "2", "Esc", "1, Space",
+                    "Esc", "4", "1", "Space", "2", "Space", "2", "Esc", "1, Space" }
                 : new[] { "W", "F", "Esc", "4", "Esc", "1, Space", "Esc", "4", "Esc", "1, Space" };
             CollectionAssert.AreEqual(directTeleport ? expected.Skip(1).ToArray() : expected,
                 keyboard.Keys.Select(key => key.Key).ToArray());
@@ -131,7 +131,6 @@ public sealed class FlowerSeedChallengeRunnerTests
         bool directTeleport = false, bool underfilled = false) : IScreenCaptureService
     {
         private string _selectedSlot = "";
-        private int _confirmAttempts;
         private int _uncertainFrames;
         private bool _lastFrameUncertain;
         private bool _hideHelperButton;
@@ -182,16 +181,14 @@ public sealed class FlowerSeedChallengeRunnerTests
             {
                 Assert.IsTrue(sequence is "1" or "2");
                 _selectedSlot = sequence;
-                _confirmAttempts = 0;
                 Scene = "pet-confirmation";
                 return;
             }
             if (Scene == "pet-confirmation")
             {
                 Assert.AreEqual("Space", sequence);
-                // 第一只无法出战；第二只的第一次确认被吞掉，必须重试 Space 而非重新选择。
-                if (_selectedSlot == "1") Scene = "pet-switching";
-                else if (++_confirmAttempts == 2) Scene = "battle";
+                // 第一只无法出战；第二只按 Space 确认后离开切换界面。
+                Scene = _selectedSlot == "1" ? "pet-switching" : "battle";
                 return;
             }
             if (Scene == "capture" && sequence == "1, Space") Captures++;
@@ -624,6 +621,27 @@ public sealed class FlowerSeedChallengeRunnerTests
     }
 
     [TestMethod]
+    public async Task FlowerSeedChallengeSwitchesPetAfterDefeatAndContinuesConfiguredSkillOrder()
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+        var capture = new ChallengeCapture(skillTurns: 2, switchPetAfterFirstSkill: true);
+        var state = CreateState();
+        state.Options.AutoBattleSettings.FlowerSeedReleaseSequence =
+            [AutoBattleReleaseStep.CreateSkill("4"), AutoBattleReleaseStep.CreateSkill("2")];
+        var keyboard = new Keyboard { DuringSequence = capture.OnKey };
+        var runner = CreateRunner(capture, new Images(), keyboard, new Mouse { DuringClick = capture.OnClick },
+            ocr: new InteractionOcr { ReadText = frame => frame.Pixels[0] == 3 ? "挑战" : string.Empty });
+
+        await runner.RunAsync(state, new FlowerSeedOption(1, "友爱星飞"), 1,
+            false, false, state.Options.AutoBattleSettings, _ => { }, cancellation.Token);
+
+        CollectionAssert.AreEqual(new[] { "F", "4", "1", "Space", "2", "1, Space" },
+            keyboard.Keys.Select(key => key.Key).ToArray());
+        Assert.AreEqual(1, capture.BattlesStarted);
+        Assert.AreEqual(1, capture.Exits);
+    }
+
+    [TestMethod]
     public async Task FailedClickRetriesTheOriginalButtonAtItsNewPositionWithoutRequiringThePageHeader()
     {
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
@@ -1004,12 +1022,13 @@ public sealed class FlowerSeedChallengeRunnerTests
 
     // 捕捉后的过渡画面会短暂命中大世界与交互 HUD。
     private sealed class ChallengeCapture(bool medalConfirmation = false, bool failFirstBattle = false, int skillTurns = 1,
-        bool staticReward = false, bool atTargetLocation = false) : IScreenCaptureService
+        bool staticReward = false, bool atTargetLocation = false, bool switchPetAfterFirstSkill = false) : IScreenCaptureService
     {
         private byte _scene = atTargetLocation ? (byte)3 : (byte)6;
         private CapturedFrame? _rewardFrame;
         private int _animationFramesLeft;
         private int _skillsUsed;
+        private bool _petSwitched;
         private DateTimeOffset _captureStartedAt;
         public byte Scene => _scene;
         public int BattlesStarted;
@@ -1030,7 +1049,9 @@ public sealed class FlowerSeedChallengeRunnerTests
             if (scene == 2)
             {
                 AnimationFrames++;
-                if (--_animationFramesLeft == 0) _scene = _skillsUsed >= skillTurns ? (byte)15 : (byte)12;
+                if (--_animationFramesLeft == 0)
+                    _scene = _skillsUsed >= skillTurns ? (byte)15
+                        : switchPetAfterFirstSkill && !_petSwitched ? (byte)14 : (byte)12;
                 if (_skillsUsed < skillTurns) scene = 13;
             }
             else if (scene is 18 or 19)
@@ -1062,6 +1083,13 @@ public sealed class FlowerSeedChallengeRunnerTests
                         _scene = 2;
                         _animationFramesLeft = 2;
                     }
+                    break;
+                case (14, "1"):
+                    _scene = 141;
+                    break;
+                case (141, "Space"):
+                    _petSwitched = true;
+                    _scene = 12;
                     break;
                 case (15, "1, Space"):
                     _captureStartedAt = DateTimeOffset.UtcNow;
@@ -1174,6 +1202,7 @@ public sealed class FlowerSeedChallengeRunnerTests
                 (11, "medal-confirmation" or "start") => true,
                 (12, "battle-button-skill") => true,
                 (13, "battle-chat") => true,
+                (14 or 141, "battle-button-skill-inactive" or "battle-chat") => true,
                 (15, "capture-exclusive" or "capture-button") => true,
                 (0 or 15, "condensed-selected" or "condensed-insufficient") => MarkMatches?.Invoke(Path.GetFileNameWithoutExtension(templatePath)) == true,
                 (16, "rewards") => RewardHeaderVisible,

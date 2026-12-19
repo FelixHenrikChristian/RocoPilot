@@ -160,7 +160,7 @@ public sealed class ManualChallengeRunner(
                 }
                 AutoBattlePlan? plan = null;
                 var switchingPet = decision.Action == ManualChallengeAction.Battle
-                    && screen.BattleScreen is BattleScreen.PetSwitching or BattleScreen.PetSwitchConfirmation;
+                    && screen.BattleScreen == BattleScreen.PetSwitching;
                 if (decision.Action == ManualChallengeAction.Battle && screen.BattleScreen == BattleScreen.SkillSelection)
                 {
                     var now = DateTimeOffset.UtcNow;
@@ -451,7 +451,7 @@ public sealed class ManualChallengeRunner(
                                 await SendKey("F", settings.KeyboardHoldDurationMs);
                                 break;
                             case ManualChallengeAction.Battle when switchingPet:
-                                await SwitchPetAsync(screen.BattleScreen!.Value);
+                                await SwitchPetAsync();
                                 break;
                             case ManualChallengeAction.Battle:
                             case ManualChallengeAction.Capture:
@@ -606,41 +606,34 @@ public sealed class ManualChallengeRunner(
                 (int)Math.Round(nativeHeight * .9), inputMethod, token);
         }
 
-        async Task SwitchPetAsync(BattleScreen phase)
+        async Task SwitchPetAsync()
         {
             for (var slot = 1; slot <= 6; slot++)
             {
                 if (!keyboard.IsWindowForeground(window.Hwnd)) return;
-                if (phase == BattleScreen.PetSwitching)
-                {
-                    Publish(lastProgress with { Operation = $"切换精灵 · 第 {slot} 只", IsBattleWaiting = false });
-                    await SendKey(slot.ToString(), settings.KeyboardHoldDurationMs);
-                    minimumFrameAt = DateTimeOffset.UtcNow;
-                    await Task.Delay(1500, token);
-                    phase = await ReadSwitchScreenAsync();
-                    if (phase is not (BattleScreen.PetSwitching or BattleScreen.PetSwitchConfirmation)) return;
-                }
-                var timer = Stopwatch.StartNew();
-                do
-                {
-                    Publish(lastProgress with { Operation = "切换精灵 · 确认", IsBattleWaiting = false });
-                    await SendKey("Space", settings.KeyboardHoldDurationMs);
-                    minimumFrameAt = DateTimeOffset.UtcNow;
-                    logger.LogDebug("挑战换精灵：已发送 Space，等待确认界面消失");
-                    await Task.Delay(1500, token);
-                    phase = await ReadSwitchScreenAsync(timer);
-                } while (phase == BattleScreen.PetSwitchConfirmation);
-                if (phase != BattleScreen.PetSwitching) return;
+                Publish(lastProgress with { Operation = $"切换精灵 · 第 {slot} 只", IsBattleWaiting = false });
+                await SendKey(slot.ToString(), settings.KeyboardHoldDurationMs);
+                minimumFrameAt = DateTimeOffset.UtcNow;
+                await Task.Delay(1500, token);
+                if (await ReadSwitchScreenAsync() != BattleScreen.PetSwitching) return;
+
+                if (!keyboard.IsWindowForeground(window.Hwnd)) return;
+                Publish(lastProgress with { Operation = "切换精灵 · 确认", IsBattleWaiting = false });
+                await SendKey("Space", settings.KeyboardHoldDurationMs);
+                minimumFrameAt = DateTimeOffset.UtcNow;
+                logger.LogDebug("挑战换精灵：已发送 Space，等待切换界面消失");
+                await Task.Delay(1500, token);
+                if (await ReadSwitchScreenAsync() != BattleScreen.PetSwitching) return;
             }
             throw new InvalidOperationException("换精灵失败：已尝试 1-6 并按 Space 确认，仍处于切换界面。");
 
-            async Task<BattleScreen> ReadSwitchScreenAsync(Stopwatch? timer = null)
+            async Task<BattleScreen> ReadSwitchScreenAsync()
             {
-                using var next = await CaptureNextFrameAsync(timer, "换精灵确认");
+                using var next = await CaptureNextFrameAsync();
                 _ = RecognitionRegionImageHelper.TryGetClientAreaInCapturedFrame(next, window,
                     out var x, out var y, out var w, out var h);
                 var nextScreen = await recognizer.ReadAsync(next, x, y, w, h, token, legendary: legendary);
-                if (nextScreen.BattleScreen is not (BattleScreen.PetSwitching or BattleScreen.PetSwitchConfirmation))
+                if (nextScreen.BattleScreen != BattleScreen.PetSwitching)
                     pendingFrame = next.AddReference();
                 return nextScreen.BattleScreen ?? BattleScreen.Unknown;
             }

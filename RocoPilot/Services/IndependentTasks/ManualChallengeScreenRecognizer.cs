@@ -188,27 +188,33 @@ public sealed class ManualChallengeScreenRecognizer(IImageMatchingService images
             var hud = await MatchWorldHudAsync(frame, clientX, clientY, width, height, cancellationToken);
             if (hud.IsMatch) return await ReadWorldAsync(hud);
         }
-        // 传说挑战倒下后仍显示“技能”按钮；用左侧候选精灵血条外框和战斗聊天共同确认。
-        // 血条模板遮掉填充部分，不依赖候选精灵的剩余生命值。
-        if (legendary && (await Match("legendary-pet-health", .10, .25, .25, .80)
-                ?? await Match("legendary-pet-health-selected", .10, .25, .25, .80)) is { } petHealth
-            && (await images.MatchAsync(frame, Area(.92, .62, 1, .75), "2048x1152/battle-chat.png",
-                options, cancellationToken)).IsMatch)
+        // 战斗子状态统一按右下角大按钮识别：
+        // 1. 亮起“技能 (R)” → 技能选择；
+        // 2. 亮起“更换 (E)” → 换精灵；
+        // 3. 命中战斗聊天且右下为暗色“技能 (R)”（花种/传说挑战倒下换宠与确认界面均显示该按钮，动画与等待期间整组按钮隐藏）→ 换精灵；
+        // 4. 仅命中战斗聊天 → 战斗动画或等待行动。
+        var skillButton = await images.MatchAsync(frame, Area(.68, .62, 1, 1),
+            "2048x1152/battle-button-skill.png", options, cancellationToken);
+        if (skillButton.IsMatch)
+            return new(ManualChallengeScene.Battle, [], skillButton, BattleScreen: BattleScreen.SkillSelection);
+
+        var changeButton = await images.MatchAsync(frame, Area(.68, .62, 1, 1),
+            "2048x1152/battle-button-change.png", options, cancellationToken);
+        if (changeButton.IsMatch)
+            return new(ManualChallengeScene.Battle, [], changeButton, BattleScreen: BattleScreen.PetSwitching);
+
+        var battleChat = await images.MatchAsync(frame, Area(.92, .62, 1, .75),
+            "2048x1152/battle-chat.png", options, cancellationToken);
+        if (battleChat.IsMatch)
         {
-            var confirm = await Match("legendary-pet-confirmation", .45, .6, .72, .88);
-            return new(ManualChallengeScene.Battle, [], confirm ?? petHealth,
-                BattleScreen: confirm is null ? BattleScreen.PetSwitching : BattleScreen.PetSwitchConfirmation);
-        }
-        foreach (var (template, screen) in new[]
-        {
-            ("battle-button-skill", BattleScreen.SkillSelection),
-            ("battle-button-change", BattleScreen.PetSwitching),
-            ("battle-chat", BattleScreen.Chat)
-        })
-        {
-            var region = screen == BattleScreen.Chat ? Area(.92, .62, 1, .75) : Area(.68, .62, 1, 1);
-            var battle = await images.MatchAsync(frame, region, "2048x1152/" + template + ".png", options, cancellationToken);
-            if (battle.IsMatch) return new(ManualChallengeScene.Battle, [], battle, BattleScreen: screen);
+            // 暗色“技能 (R)”为半透明深灰底 + 实色米白星形，跨亮雪地与极暗场地实测得分 0.949–0.998，负样本 ≤ 0.755，阈值取 0.90。
+            options.MinimumScore = .90;
+            var inactiveSkillButton = await images.MatchAsync(frame, Area(.88, .82, 1, 1, anchor: RecognitionAnchor.BottomRight),
+                "2048x1152/battle-button-skill-inactive.png", options, cancellationToken);
+            options.MinimumScore = .94;
+            if (inactiveSkillButton.IsMatch)
+                return new(ManualChallengeScene.Battle, [], inactiveSkillButton, BattleScreen: BattleScreen.PetSwitching);
+            return new(ManualChallengeScene.Battle, [], battleChat, BattleScreen: BattleScreen.Chat);
         }
         // 奖励弹窗放在正向匹配之后兜底，避免雪地等低纹理画面误判。
         if (!legendary && await Button("rewards") is { } rewardHeader)

@@ -161,7 +161,7 @@ public sealed class FlowerSeedScreenRecognizerTests
                 Assert.AreEqual(fixture != "message", screen.HasChallengeOption, diagnostic);
             if (fixture == "battle") Assert.AreEqual(BattleScreen.SkillSelection, screen.BattleScreen, diagnostic);
             if (fixture == "pet-switching") Assert.AreEqual(BattleScreen.PetSwitching, screen.BattleScreen, diagnostic);
-            if (fixture == "pet-confirmation") Assert.AreEqual(BattleScreen.PetSwitchConfirmation, screen.BattleScreen, diagnostic);
+            if (fixture == "pet-confirmation") Assert.AreEqual(BattleScreen.PetSwitching, screen.BattleScreen, diagnostic);
             if (fixture == "confirmation") Assert.HasCount(0, texts, diagnostic);
             if (screen.Scene == ManualChallengeScene.LegendaryConfirmation)
             {
@@ -341,21 +341,145 @@ public sealed class FlowerSeedScreenRecognizerTests
         Assert.AreEqual(2, screen.Rows.Count);
     }
 
+    private static readonly (int Width, int Height)[] StandardSixteenByNineSizes =
+    [
+        (960, 540), (1024, 576), (1280, 720), (1600, 900),
+        (1920, 1080), (2048, 1152), (2560, 1440)
+    ];
+
+    private static string TestProjectDirectory([System.Runtime.CompilerServices.CallerFilePath] string filePath = "")
+        => Path.GetDirectoryName(filePath)!;
+
     [TestMethod]
-    public async Task LegendaryPetHealthTemplateDoesNotRequireFullHealth()
+    [TestCategory("LocalScreenshots")]
+    public async Task ForcedPetSwitchingAndConfirmationUseInactiveSkillButtonAcrossArenasAndResolutions()
     {
-        using var frame = LoadFixture("legendary-pet-switching.png");
-        // 清空第一只候选精灵血条的填充，保留 UI 外框。
-        for (var y = 387; y <= 393; y++)
-            for (var x = 330; x < 402; x++)
+        var recognizer = new ManualChallengeScreenRecognizer(new ImageMatchingService(), new NameOcr(), new Catalog(), new Seasons(.55));
+        var localSamples = new[]
+        {
+            ("legendary-pet-switching", Path.Combine(AppContext.BaseDirectory, "Fixtures", "legendary-pet-switching.png")),
+            ("legendary-pet-confirmation", Path.Combine(AppContext.BaseDirectory, "Fixtures", "legendary-pet-confirmation.png")),
+            ("flower-seed-stalled-2026-12-19", Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2026-12-19", "flower-seed", "flower-seed-pet-switching-stalled.jpg")),
+            ("flower-defeated-switch-2026-12-20", Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2026-12-20", "pet-switching", "flower-defeated-switch.png")),
+            ("flower-defeated-confirm-2026-12-20", Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2026-12-20", "pet-switching", "flower-defeated-confirm.png")),
+            ("legendary-defeated-switch-2026-12-20", Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2026-12-20", "pet-switching", "legendary-defeated-switch.png")),
+            ("legendary-defeated-confirm-2026-12-20", Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2026-12-20", "pet-switching", "legendary-defeated-confirm.png"))
+        };
+        var testedCount = 0;
+        foreach (var (label, path) in localSamples)
+        {
+            if (!File.Exists(path)) continue;
+            testedCount++;
+            foreach (var (width, height) in StandardSixteenByNineSizes)
             {
-                var offset = (y * frame.Width + x) * 4;
-                frame.Pixels[offset] = frame.Pixels[offset + 1] = frame.Pixels[offset + 2] = 30;
+                using var frame = LoadFixture(path, width, height, 12, 30);
+                foreach (var legendary in new[] { false, true })
+                {
+                    var screen = await recognizer.ReadAsync(frame, 12, 30, width, height, CancellationToken.None, legendary: legendary);
+                    Assert.AreEqual(ManualChallengeScene.Battle, screen.Scene, $"{label} {width}x{height} legendary={legendary}");
+                    Assert.AreEqual(BattleScreen.PetSwitching, screen.BattleScreen, $"{label} {width}x{height} legendary={legendary}");
+                }
+
+                using var withoutChat = LoadFixture(path, width, height, 12, 30, source =>
+                    Cv2.Rectangle(source, new Rect((int)(source.Width * .90), (int)(source.Height * .60),
+                        source.Width - (int)(source.Width * .90), (int)(source.Height * .18)), Scalar.Black, -1));
+                foreach (var legendary in new[] { false, true })
+                {
+                    var blocked = await recognizer.ReadAsync(withoutChat, 12, 30, width, height, CancellationToken.None, legendary: legendary);
+                    Assert.AreNotEqual(BattleScreen.PetSwitching, blocked.BattleScreen,
+                        $"遮去战斗聊天后不得绕过联合判断：{label} {width}x{height} legendary={legendary}");
+                }
             }
-        var match = await new ImageMatchingService().MatchAsync(frame,
-            new RecognitionRegion { X = 320, Y = 375, Width = 100, Height = 32 },
-            "2048x1152/legendary/pet-health.png", new ImageMatchOptions { MinimumScore = .94 });
-        Assert.IsTrue(match.IsMatch, $"血条外框匹配分数：{match.Score}");
+        }
+        if (testedCount == 0)
+            Assert.Inconclusive("缺少强制换宠本地截图素材。");
+    }
+
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    public async Task NormalFlowerSeedBattleAndCaptureAreNotForcedPetSwitching()
+    {
+        var recognizer = new ManualChallengeScreenRecognizer(new ImageMatchingService(), new NameOcr(), new Catalog(), new Seasons(.55));
+        foreach (var (file, legendary, expectedScene, expectedBattle) in new[]
+        {
+            ("flower-seed-battle.png", false, ManualChallengeScene.Battle, (BattleScreen?)BattleScreen.SkillSelection),
+            ("flower-seed-battle-detail.png", false, ManualChallengeScene.Battle, (BattleScreen?)BattleScreen.SkillSelection),
+            ("legendary-battle.png", true, ManualChallengeScene.Battle, (BattleScreen?)BattleScreen.SkillSelection),
+            ("flower-seed-capture.png", false, ManualChallengeScene.Capture, (BattleScreen?)null),
+            ("flower-seed-capture-duck.png", false, ManualChallengeScene.Capture, (BattleScreen?)null)
+        })
+        foreach (var (width, height) in StandardSixteenByNineSizes)
+        {
+            using var frame = LoadFixture(file, width, height, 12, 30);
+            var screen = await recognizer.ReadAsync(frame, 12, 30, width, height, CancellationToken.None, legendary: legendary);
+            Assert.AreEqual(expectedScene, screen.Scene, $"{file} {width}x{height}");
+            Assert.AreEqual(expectedBattle, screen.BattleScreen, $"{file} {width}x{height}");
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    public async Task DesktopScreenshotWithOccludedChatDoesNotBypassThePetSwitchGuard()
+    {
+        var images = new ImageMatchingService();
+        var recognizer = new ManualChallengeScreenRecognizer(images, new NameOcr(), new Catalog(), new Seasons(.55));
+        foreach (var (width, height) in StandardSixteenByNineSizes)
+        {
+            using var frame = LoadFixture("flower-seed-forced-pet-switching.png", width, height, 12, 30);
+            var scale = Math.Min(width / 2048d, height / 1152d);
+            var buttonArea = RocoPilot.Services.Recognition.RecognitionRegionImageHelper.MapReferenceArea(
+                12, 30, width, height, 2048, 1152, .88 * 2048, .82 * 1152, .12 * 2048, .18 * 1152, RecognitionAnchor.BottomRight);
+            var inactiveSkill = await images.MatchAsync(frame, buttonArea, "2048x1152/battle-button-skill-inactive.png",
+                new ImageMatchOptions { MinimumScore = .90, TemplateScaleX = scale, TemplateScaleY = scale });
+            Assert.IsTrue(inactiveSkill.IsMatch, $"暗色技能按钮应命中 {width}x{height}，实际得分：{inactiveSkill.Score:F4}");
+
+            var screen = await recognizer.ReadAsync(frame, 12, 30, width, height, CancellationToken.None, legendary: false);
+            Assert.AreNotEqual(BattleScreen.PetSwitching, screen.BattleScreen,
+                $"聊天按钮被遮挡时不得绕过联合判断 {width}x{height}");
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    public async Task WildBattleDefeatedAndSkillRetreatUseChangeButtonTemplate()
+    {
+        var wildSamples = new[]
+        {
+            Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2026-12-20", "pet-switching", "wild-defeated-switch.png"),
+            Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2026-12-20", "pet-switching", "wild-retreat-switch.png")
+        };
+        if (wildSamples.Any(path => !File.Exists(path)))
+            Assert.Inconclusive("缺少大世界野战换宠本地截图素材。");
+
+        var config = System.Text.Json.JsonSerializer.Deserialize<RecognitionRegionConfig>(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Configuration/RecognitionRegions/2048x1152.json")),
+            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+        var battleRecognizer = new BattleScreenRecognizer(new RuntimeFrameRecognizer(
+            new ImageMatchingService(), null!, new NoOpOverlay()));
+        foreach (var path in wildSamples)
+        foreach (var (width, height) in new[] { (1280, 720), (1536, 864), (2048, 1152) })
+        {
+            using var frame = LoadFixture(path, width, height, 12, 30);
+            var state = new RocoPilot.Models.Runtime.RuntimeTaskState(
+                new RocoPilot.Models.Capture.CaptureTargetWindow
+                {
+                    ClientWidth = width, ClientHeight = height, ClientOffsetX = 12, ClientOffsetY = 30
+                },
+                config,
+                new RocoPilot.Models.Runtime.RuntimeTaskStartOptions(),
+                DateTimeOffset.UtcNow);
+            Assert.AreEqual(BattleScreen.PetSwitching,
+                await battleRecognizer.RecognizeAsync(state, frame, CancellationToken.None),
+                $"{Path.GetFileName(path)} {width}x{height}");
+        }
+    }
+
+    private sealed class NoOpOverlay : RocoPilot.Contracts.Services.IRecognitionOverlayService
+    {
+        public void Show(RocoPilot.Models.Runtime.RuntimeTaskState state, RecognitionRegionConfig? regionConfig = null) { }
+        public void ShowOcrResult(string regionId, string text) { }
+        public void ShowImageMatchResult(string regionId, double score) { }
+        public void Hide() { }
     }
 
     [TestMethod]

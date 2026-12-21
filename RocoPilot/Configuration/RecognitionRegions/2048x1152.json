@@ -83,14 +83,6 @@
       "enabled": true
     },
     {
-      "id": "battle-skill-second-badge",
-      "x": 1035,
-      "y": 135,
-      "width": 75,
-      "height": 58,
-      "enabled": true
-    },
-    {
       "id": "battle-skill-queue-anchor",
       "x": 910,
       "y": 105,
@@ -104,14 +96,6 @@
       "y": 158,
       "width": 85,
       "height": 58,
-      "enabled": true
-    },
-    {
-      "id": "battle-skill-player-badge",
-      "x": 900,
-      "y": 90,
-      "width": 100,
-      "height": 110,
       "enabled": true
     },
     {

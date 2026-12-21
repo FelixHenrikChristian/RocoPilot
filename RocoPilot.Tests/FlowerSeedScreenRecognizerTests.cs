@@ -474,6 +474,43 @@ public sealed class FlowerSeedScreenRecognizerTests
         }
     }
 
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    public async Task CaptureTemplatesMatchAcrossBrightAndDarkArenasWithoutBallMissingFalsePositive()
+    {
+        var recognizer = new ManualChallengeScreenRecognizer(new ImageMatchingService(), new NameOcr(), new Catalog(), new Seasons(.55));
+        var captureSamples = new[]
+        {
+            ("flower-seed-capture", Path.Combine(AppContext.BaseDirectory, "Fixtures", "flower-seed-capture.png"), false),
+            ("flower-seed-capture-duck", Path.Combine(AppContext.BaseDirectory, "Fixtures", "flower-seed-capture-duck.png"), false),
+            ("legendary-capture", Path.Combine(AppContext.BaseDirectory, "Fixtures", "legendary-capture.png"), true),
+            ("legendary-circus-capture", Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2026-12-21", "capture", "legendary-circus-capture.png"), true)
+        };
+        var testedCount = 0;
+        foreach (var (label, path, legendary) in captureSamples)
+        {
+            if (!File.Exists(path)) continue;
+            testedCount++;
+            foreach (var (width, height) in StandardSixteenByNineSizes)
+            {
+                using var frame = LoadFixture(path, width, height, 12, 30);
+                var screen = await recognizer.ReadAsync(frame, 12, 30, width, height, CancellationToken.None, legendary: legendary);
+                Assert.AreEqual(ManualChallengeScene.Capture, screen.Scene, $"{label} {width}x{height}");
+                Assert.IsNotNull(screen.Button, $"{label} {width}x{height}");
+
+                // 遮去“本次专属”角标后仍须稳定命中捕捉按钮并判为 CaptureBallMissing，验证暗底捕捉按钮独立可靠。
+                using var withoutExclusive = LoadFixture(path, width, height, 12, 30, source =>
+                    Cv2.Rectangle(source, new Rect((int)(source.Width * .08), (int)(source.Height * .20),
+                        (int)(source.Width * .16), (int)(source.Height * .20)), Scalar.Black, -1));
+                var missingBall = await recognizer.ReadAsync(withoutExclusive, 12, 30, width, height, CancellationToken.None, legendary: legendary);
+                Assert.AreEqual(ManualChallengeScene.CaptureBallMissing, missingBall.Scene,
+                    $"遮去专属角标后应识别为 CaptureBallMissing：{label} {width}x{height}");
+            }
+        }
+        if (testedCount == 0)
+            Assert.Inconclusive("缺少挑战捕捉本地截图素材。");
+    }
+
     private sealed class NoOpOverlay : RocoPilot.Contracts.Services.IRecognitionOverlayService
     {
         public void Show(RocoPilot.Models.Runtime.RuntimeTaskState state, RecognitionRegionConfig? regionConfig = null) { }

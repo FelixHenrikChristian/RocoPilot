@@ -192,6 +192,7 @@ public sealed class RuntimeFrameRecognizer(
     {
         return new ImageMatchOptions
         {
+            Algorithm = options.Algorithm,
             MinimumScore = options.MinimumScore,
             ScaleTolerance = options.ScaleTolerance,
             AlphaThreshold = options.AlphaThreshold,

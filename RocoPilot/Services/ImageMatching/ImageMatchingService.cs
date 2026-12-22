@@ -105,6 +105,7 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
     {
         var normalized = new ImageMatchOptions
         {
+            Algorithm = options?.Algorithm ?? ImageMatchAlgorithm.OpenCvSqDiffNormalized,
             MinimumScore = options?.MinimumScore ?? 0.9,
             ScaleTolerance = options?.ScaleTolerance ?? .04,
             AlphaThreshold = options?.AlphaThreshold ?? 16,
@@ -148,6 +149,12 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
             using var searchBgra = new Mat(frameBgra, new Rect(searchArea.X, searchArea.Y, searchArea.Width, searchArea.Height));
             using var searchBgr = new Mat();
             Cv2.CvtColor(searchBgra, searchBgr, ColorConversionCodes.BGRA2BGR);
+            var isGradient = options.Algorithm is ImageMatchAlgorithm.GradientOrientationSigned
+                or ImageMatchAlgorithm.GradientOrientationUnsigned;
+            var unsignedGradient = options.Algorithm == ImageMatchAlgorithm.GradientOrientationUnsigned;
+            using var searchGradient = isGradient
+                ? GradientOrientationMatcher.BuildSearchFeatures(searchBgr, unsignedGradient)
+                : null;
             var candidates = new List<ImageMatchResult>();
             var sizes = new HashSet<(int, int)>();
             double[] factors = options.ScaleTolerance == 0 ? [1] :
@@ -161,57 +168,86 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
                 if (!sizes.Add((template.Width, template.Height))
                     || template.Width > searchArea.Width || template.Height > searchArea.Height) continue;
 
-                var templateHandle = GCHandle.Alloc(template.BgrPixels, GCHandleType.Pinned);
-                GCHandle maskHandle = default;
-                var hasMaskHandle = false;
-                try
+                using var result = new Mat();
+                double score;
+                Point location;
+                var isLowerBetter = options.Algorithm == ImageMatchAlgorithm.OpenCvSqDiffNormalized;
+                if (isGradient)
                 {
-                    using var templateBgr = Mat.FromPixelData(template.Height, template.Width, MatType.CV_8UC3, templateHandle.AddrOfPinnedObject());
-                    using var result = new Mat();
-                    if (template.MaskPixels is { } maskPixels)
-                    {
-                        maskHandle = GCHandle.Alloc(maskPixels, GCHandleType.Pinned);
-                        hasMaskHandle = true;
-                        using var mask = Mat.FromPixelData(template.Height, template.Width, MatType.CV_8UC1, maskHandle.AddrOfPinnedObject());
-                        Cv2.MatchTemplate(searchBgr, templateBgr, result, TemplateMatchModes.SqDiffNormed, mask);
-                    }
-                    else
-                    {
-                        // 全不透明模板跳过全 255 掩膜，直接走 OpenCV 快速路径（与全白掩膜数学等价）。
-                        Cv2.MatchTemplate(searchBgr, templateBgr, result, TemplateMatchModes.SqDiffNormed);
-                    }
+                    var templateFeatures = template.GetGradientFeatures(unsignedGradient);
+                    GradientOrientationMatcher.Match(searchGradient!, templateFeatures, result);
                     cancellationToken.ThrowIfCancellationRequested();
-                    SanitizeNonFiniteSqDiffValues(result);
-                    Cv2.MinMaxLoc(result, out var minimum, out _, out var location, out _);
-                    var score = SqDiffValueToScore(minimum);
-                    var match = new ImageMatchResult(score >= options.MinimumScore, score,
-                        searchArea.X + location.X, searchArea.Y + location.Y, template.Width, template.Height, templatePath);
-                    if (best.Width == 0 || match.Score > best.Score) best = match;
-                    if (singleMatch)
+                    SanitizeNonFiniteCorrelationValues(result);
+                    Cv2.MinMaxLoc(result, out _, out var maximum, out _, out location);
+                    score = CorrelationValueToScore(maximum);
+                }
+                else
+                {
+                    var templateHandle = GCHandle.Alloc(template.BgrPixels, GCHandleType.Pinned);
+                    GCHandle maskHandle = default;
+                    var hasMaskHandle = false;
+                    try
                     {
-                        // 基准尺度已可靠命中时不额外搜索；未命中才比较周边尺度。
-                        if (factor == 1 && match.IsMatch) return ([match], match);
-                        continue;
-                    }
-
-                    var rows = result.Rows;
-                    var columns = result.Cols;
-                    for (var y = 0; y < rows; y += options.SearchStep)
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        for (var x = 0; x < columns; x += options.SearchStep)
+                        using var templateBgr = Mat.FromPixelData(template.Height, template.Width, MatType.CV_8UC3, templateHandle.AddrOfPinnedObject());
+                        var matchMode = options.Algorithm == ImageMatchAlgorithm.OpenCvCCoeffNormalized
+                            ? TemplateMatchModes.CCoeffNormed
+                            : TemplateMatchModes.SqDiffNormed;
+                        if (template.MaskPixels is { } maskPixels)
                         {
-                            var candidateScore = SqDiffValueToScore(result.At<float>(y, x));
-                            if (candidateScore < options.MinimumScore) continue;
-                            candidates.Add(new ImageMatchResult(true, candidateScore, searchArea.X + x, searchArea.Y + y,
-                                template.Width, template.Height, templatePath));
+                            maskHandle = GCHandle.Alloc(maskPixels, GCHandleType.Pinned);
+                            hasMaskHandle = true;
+                            using var mask = Mat.FromPixelData(template.Height, template.Width, MatType.CV_8UC1, maskHandle.AddrOfPinnedObject());
+                            Cv2.MatchTemplate(searchBgr, templateBgr, result, matchMode, mask);
+                        }
+                        else
+                        {
+                            // 全不透明模板跳过全 255 掩膜，直接走 OpenCV 快速路径（与全白掩膜数学等价）。
+                            Cv2.MatchTemplate(searchBgr, templateBgr, result, matchMode);
+                        }
+                        cancellationToken.ThrowIfCancellationRequested();
+                        if (isLowerBetter)
+                        {
+                            SanitizeNonFiniteSqDiffValues(result);
+                            Cv2.MinMaxLoc(result, out var minimum, out _, out location, out _);
+                            score = SqDiffValueToScore(minimum);
+                        }
+                        else
+                        {
+                            SanitizeNonFiniteCorrelationValues(result);
+                            Cv2.MinMaxLoc(result, out _, out var maximum, out _, out location);
+                            score = CorrelationValueToScore(maximum);
                         }
                     }
+                    finally
+                    {
+                        if (hasMaskHandle) maskHandle.Free();
+                        templateHandle.Free();
+                    }
                 }
-                finally
+
+                var match = new ImageMatchResult(score >= options.MinimumScore, score,
+                    searchArea.X + location.X, searchArea.Y + location.Y, template.Width, template.Height, templatePath);
+                if (best.Width == 0 || match.Score > best.Score) best = match;
+                if (singleMatch)
                 {
-                    if (hasMaskHandle) maskHandle.Free();
-                    templateHandle.Free();
+                    // 基准尺度已可靠命中时不额外搜索；未命中才比较周边尺度。
+                    if (factor == 1 && match.IsMatch) return ([match], match);
+                    continue;
+                }
+
+                var rows = result.Rows;
+                var columns = result.Cols;
+                for (var y = 0; y < rows; y += options.SearchStep)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    for (var x = 0; x < columns; x += options.SearchStep)
+                    {
+                        var raw = result.At<float>(y, x);
+                        var candidateScore = isLowerBetter ? SqDiffValueToScore(raw) : CorrelationValueToScore(raw);
+                        if (candidateScore < options.MinimumScore) continue;
+                        candidates.Add(new ImageMatchResult(true, candidateScore, searchArea.X + x, searchArea.Y + y,
+                            template.Width, template.Height, templatePath));
+                    }
                 }
             }
 
@@ -243,10 +279,26 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
         result.SetTo(new Scalar(1.0), invalidMask);
     }
 
+    private static void SanitizeNonFiniteCorrelationValues(Mat result)
+    {
+        Cv2.PatchNaNs(result, 0.0);
+        using var invalidMask = new Mat();
+        Cv2.InRange(result, new Scalar(-1.05), new Scalar(1.05), invalidMask);
+        Cv2.BitwiseNot(invalidMask, invalidMask);
+        result.SetTo(new Scalar(0.0), invalidMask);
+    }
+
     private static double SqDiffValueToScore(double value)
     {
         return double.IsFinite(value)
             ? Math.Clamp(1 - value, 0, 1)
+            : 0;
+    }
+
+    private static double CorrelationValueToScore(double value)
+    {
+        return double.IsFinite(value)
+            ? Math.Clamp(value, 0, 1)
             : 0;
     }
 
@@ -428,6 +480,9 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
 
     private sealed class ImageTemplate
     {
+        private readonly Lazy<GradientOrientationMatcher.TemplateGradientFeatures> _signedGradient;
+        private readonly Lazy<GradientOrientationMatcher.TemplateGradientFeatures> _unsignedGradient;
+
         private ImageTemplate(
             int width,
             int height,
@@ -438,6 +493,17 @@ public sealed class ImageMatchingService(RecognitionDiagnostics? diagnostics = n
             Height = height;
             BgrPixels = bgrPixels;
             MaskPixels = maskPixels;
+            _signedGradient = new Lazy<GradientOrientationMatcher.TemplateGradientFeatures>(
+                () => GradientOrientationMatcher.BuildTemplateFeatures(Width, Height, BgrPixels, MaskPixels, unsignedDoubleAngle: false),
+                LazyThreadSafetyMode.ExecutionAndPublication);
+            _unsignedGradient = new Lazy<GradientOrientationMatcher.TemplateGradientFeatures>(
+                () => GradientOrientationMatcher.BuildTemplateFeatures(Width, Height, BgrPixels, MaskPixels, unsignedDoubleAngle: true),
+                LazyThreadSafetyMode.ExecutionAndPublication);
+        }
+
+        public GradientOrientationMatcher.TemplateGradientFeatures GetGradientFeatures(bool unsignedDoubleAngle)
+        {
+            return unsignedDoubleAngle ? _unsignedGradient.Value : _signedGradient.Value;
         }
 
         public int Width

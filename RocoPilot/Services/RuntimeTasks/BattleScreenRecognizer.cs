@@ -34,8 +34,11 @@ public sealed class BattleScreenRecognizer(RuntimeFrameRecognizer recognizer)
     private const string BattleSkillTurnArrowTemplateName = "battle-skill-turn-arrow.png";
     private static readonly ImageMatchOptions BattleSkillTurnArrowMatchOptions = new()
     {
-        // 模板只保留箭头及周围背景，避免混入技能图标的黄色边框。
-        MinimumScore = 0.85,
+        // 采用无符号主色通道倍角梯度方向匹配：自动忽略模板周边蓝天背景，
+        // 兼容亮雪地与暗红马戏团等任意场地背景，同时免疫纯色块误命中。
+        // 跨 960x540~2560x1440 实测正样本 ≥ 0.765、负样本及纯色陷阱 ≤ 0.355，阈值取 0.65。
+        Algorithm = ImageMatchAlgorithm.GradientOrientationUnsigned,
+        MinimumScore = 0.65,
         AlphaThreshold = 16,
         SearchStep = 1
     };

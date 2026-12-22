@@ -107,6 +107,42 @@ public sealed class ChallengeRecognitionResolutionTests
     }
 
     [TestMethod]
+    [DataRow(960, 540, 0, 0)]
+    [DataRow(1280, 720, 12, 30)]
+    [DataRow(1600, 900, 0, 0)]
+    [DataRow(1920, 1080, 12, 30)]
+    [DataRow(2048, 1152, 0, 0)]
+    [DataRow(2560, 1440, 0, 0)]
+    public async Task SkipTurnSecondArrowMatchesDarkCircusArenaAndRejectsSolidYellow(int width, int height, int x, int y)
+    {
+        var repoRoot = FindRepoRoot();
+        var path = Path.Combine(repoRoot, "RocoPilot.Tests", "LocalScreenshots",
+            "2026-12-20", "pet-switching", "legendary-defeated-switch.png");
+        if (!File.Exists(path)) Assert.Inconclusive("缺少本地暗红马戏团截屏素材：legendary-defeated-switch.png。");
+
+        var recognizer = CreateBattleRecognizer();
+        var state = CreateState(width, height, x, y);
+        using (var circus = LoadAbsoluteFrame(path, width, height, x, y))
+        {
+            Assert.IsTrue(await recognizer.IsMyTurnAsync(state, circus, 1, CancellationToken.None),
+                $"暗红马戏团第 2 格箭头在 {width}x{height} 下未命中。");
+        }
+
+        // 纯黄背景块不应误命中。
+        var pixels = new byte[(width + x) * (height + y) * 4];
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            pixels[i] = 40;
+            pixels[i + 1] = 210;
+            pixels[i + 2] = 250;
+            pixels[i + 3] = 255;
+        }
+        using var solidYellow = new CapturedFrame(width + x, height + y, pixels);
+        Assert.IsFalse(await recognizer.IsMyTurnAsync(state, solidYellow, 1, CancellationToken.None),
+            $"纯黄色块在 {width}x{height} 下不应误命中。");
+    }
+
+    [TestMethod]
     [DataRow("flower-seed-skip-turn-first-4x3.png", false)]
     [DataRow("flower-seed-skip-turn-second-4x3.png", true)]
     public async Task NativeFourByThreeArrowUsesItsOwnConfiguration(string file, bool expected)
@@ -183,5 +219,35 @@ public sealed class ChallengeRecognitionResolutionTests
         var pixels = new byte[bgra.Width * bgra.Height * 4];
         Marshal.Copy(bgra.Data, pixels, 0, pixels.Length);
         return new(bgra.Width, bgra.Height, pixels);
+    }
+
+    private static CapturedFrame LoadAbsoluteFrame(string path, int width, int height, int x, int y)
+    {
+        using var source = Cv2.ImRead(path);
+        Assert.IsFalse(source.Empty(), path);
+        using var resized = new Mat();
+        Cv2.Resize(source, resized, new Size(width, height),
+            interpolation: width < source.Width ? InterpolationFlags.Area : InterpolationFlags.Cubic);
+        using var canvas = new Mat(height + y, width + x, MatType.CV_8UC3, Scalar.Black);
+        using (var destination = new Mat(canvas, new Rect(x, y, width, height)))
+            resized.CopyTo(destination);
+        using var bgra = new Mat();
+        Cv2.CvtColor(canvas, bgra, ColorConversionCodes.BGR2BGRA);
+        var pixels = new byte[bgra.Width * bgra.Height * 4];
+        Marshal.Copy(bgra.Data, pixels, 0, pixels.Length);
+        return new(bgra.Width, bgra.Height, pixels);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "RocoPilot.slnx")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+
+        throw new InvalidOperationException("Cannot locate repository root.");
     }
 }

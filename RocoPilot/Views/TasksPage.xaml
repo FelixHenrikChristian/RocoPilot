@@ -192,10 +192,10 @@
                             </Grid.ColumnDefinitions>
                             <FontIcon
                                 VerticalAlignment="Center"
-                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontFamily="{StaticResource AppIconFont}"
                                 FontSize="18"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Glyph="&#xE707;" />
+                                Glyph="{StaticResource LocationGlyph}" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="跳过导航与传送" />
                                 <TextBlock
@@ -229,10 +229,10 @@
                             </Grid.ColumnDefinitions>
                             <FontIcon
                                 VerticalAlignment="Center"
-                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontFamily="{StaticResource AppIconFont}"
                                 FontSize="18"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Glyph="&#xE735;" />
+                                Glyph="{StaticResource StarGlyph}" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="优先使用凝练印记" />
                                 <TextBlock
@@ -491,10 +491,10 @@
                             </Grid.ColumnDefinitions>
                             <FontIcon
                                 VerticalAlignment="Center"
-                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontFamily="{StaticResource AppIconFont}"
                                 FontSize="18"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Glyph="&#xE707;" />
+                                Glyph="{StaticResource LocationGlyph}" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="跳过导航与传送" />
                                 <TextBlock

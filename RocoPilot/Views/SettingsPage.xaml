@@ -120,10 +120,10 @@
                         <FontIcon
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontFamily="{StaticResource AppIconFont}"
                             FontSize="18"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE9F9;" />
+                            Glyph="{StaticResource NavLogGlyph}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="日志目录" TextWrapping="Wrap" />
                             <TextBlock
@@ -160,10 +160,10 @@
                         <FontIcon
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontFamily="{StaticResource AppIconFont}"
                             FontSize="18"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE722;" />
+                            Glyph="{StaticResource CameraGlyph}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="截图目录" TextWrapping="Wrap" />
                             <TextBlock
@@ -322,10 +322,10 @@
                                 <FontIcon
                                     Margin="0,0,12,0"
                                     VerticalAlignment="Center"
-                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontFamily="{StaticResource AppIconFont}"
                                     FontSize="18"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Glyph="&#xE77B;" />
+                                    Glyph="{StaticResource PersonGlyph}" />
                                 <TextBlock
                                     VerticalAlignment="Center"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -354,10 +354,10 @@
                                 <FontIcon
                                     Margin="0,0,12,0"
                                     VerticalAlignment="Center"
-                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontFamily="{StaticResource AppIconFont}"
                                     FontSize="18"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Glyph="&#xE943;" />
+                                    Glyph="{StaticResource CodeGlyph}" />
                                 <TextBlock
                                     VerticalAlignment="Center"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -386,10 +386,10 @@
                                 <FontIcon
                                     Margin="0,0,12,0"
                                     VerticalAlignment="Center"
-                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontFamily="{StaticResource AppIconFont}"
                                     FontSize="18"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Glyph="&#xE8A1;" />
+                                    Glyph="{StaticResource BookOpenGlyph}" />
                                 <TextBlock
                                     VerticalAlignment="Center"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -418,10 +418,10 @@
                                 <FontIcon
                                     Margin="0,0,12,0"
                                     VerticalAlignment="Center"
-                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontFamily="{StaticResource AppIconFont}"
                                     FontSize="18"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Glyph="&#xE8F2;" />
+                                    Glyph="{StaticResource ChatGlyph}" />
                                 <TextBlock
                                     VerticalAlignment="Center"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"

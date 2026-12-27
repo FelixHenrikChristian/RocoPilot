@@ -73,10 +73,10 @@
                         <FontIcon
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontFamily="{StaticResource AppIconFont}"
                             FontSize="18"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE995;" />
+                            Glyph="{StaticResource SpeakerGlyph}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="通知提示音" TextWrapping="Wrap" />
                             <TextBlock
@@ -110,10 +110,10 @@
                         <FontIcon
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontFamily="{StaticResource AppIconFont}"
                             FontSize="18"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE7C1;" />
+                            Glyph="{StaticResource FlagGlyph}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="测试通知" TextWrapping="Wrap" />
                             <TextBlock
@@ -131,9 +131,10 @@
                             IsEnabled="{x:Bind ViewModel.NotificationEnabled, Mode=OneWay}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon
-                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                    FontSize="14"
-                                    Glyph="&#xE724;" />
+                                    VerticalAlignment="Center"
+                                    FontFamily="{StaticResource AppIconFont}"
+                                    FontSize="15"
+                                    Glyph="{StaticResource SendGlyph}" />
                                 <TextBlock Text="发送" />
                             </StackPanel>
                         </Button>

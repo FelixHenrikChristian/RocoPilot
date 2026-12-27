@@ -480,10 +480,10 @@
                         <FontIcon
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontFamily="{StaticResource AppIconFont}"
                             FontSize="18"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE8B9;" />
+                            Glyph="{StaticResource ScreenshotGlyph}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="截图方式" TextWrapping="Wrap" />
                             <TextBlock
@@ -516,10 +516,10 @@
                         <FontIcon
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontFamily="{StaticResource AppIconFont}"
                             FontSize="18"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE765;" />
+                            Glyph="{StaticResource NavHotkeyGlyph}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="按键输入方式" TextWrapping="Wrap" />
                             <TextBlock
@@ -556,10 +556,10 @@
                         <FontIcon
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontFamily="{StaticResource AppIconFont}"
                             FontSize="18"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE890;" />
+                            Glyph="{StaticResource EyeGlyph}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="显示识别区域" TextWrapping="Wrap" />
                             <TextBlock
@@ -636,10 +636,10 @@
                         <FontIcon
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontFamily="{StaticResource AppIconFont}"
                             FontSize="18"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE8A0;" />
+                            Glyph="{StaticResource PanelLeftGlyph}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="奇遇计数面板" TextWrapping="Wrap" />
                             <TextBlock
@@ -678,10 +678,10 @@
                         <FontIcon
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontFamily="{StaticResource AppIconFont}"
                             FontSize="18"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE7C2;" />
+                            Glyph="{StaticResource MoveGlyph}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="锁定位置" TextWrapping="Wrap" />
                             <TextBlock
@@ -717,10 +717,10 @@
                         <FontIcon
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontFamily="{StaticResource AppIconFont}"
                             FontSize="18"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE790;" />
+                            Glyph="{StaticResource AccentPaletteGlyph}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="外观材质" TextWrapping="Wrap" />
                             <TextBlock
@@ -754,10 +754,10 @@
                             <FontIcon
                                 Grid.Column="0"
                                 VerticalAlignment="Center"
-                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontFamily="{StaticResource AppIconFont}"
                                 FontSize="18"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Glyph="&#xE81E;" />
+                                Glyph="{StaticResource LayerGlyph}" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="背景浓度" TextWrapping="Wrap" />
                                 <TextBlock
@@ -808,10 +808,10 @@
                             <FontIcon
                                 Grid.Column="0"
                                 VerticalAlignment="Center"
-                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontFamily="{StaticResource AppIconFont}"
                                 FontSize="18"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Glyph="&#xE81E;" />
+                                Glyph="{StaticResource LayerGlyph}" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="着色浓度" TextWrapping="Wrap" />
                                 <TextBlock
@@ -860,10 +860,10 @@
                             <FontIcon
                                 Grid.Column="0"
                                 VerticalAlignment="Center"
-                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontFamily="{StaticResource AppIconFont}"
                                 FontSize="18"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Glyph="&#xE793;" />
+                                Glyph="{StaticResource BlurGlyph}" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="柔焦程度" TextWrapping="Wrap" />
                                 <TextBlock
@@ -913,10 +913,10 @@
                         <FontIcon
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontFamily="{StaticResource AppIconFont}"
                             FontSize="18"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Glyph="&#xE777;" />
+                            Glyph="{StaticResource ResetSettingsGlyph}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="重置参数" TextWrapping="Wrap" />
                             <TextBlock
@@ -932,9 +932,10 @@
                             Command="{x:Bind ViewModel.ResetInfoOverlayParametersCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon
-                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                    FontSize="14"
-                                    Glyph="&#xE777;" />
+                                    VerticalAlignment="Center"
+                                    FontFamily="{StaticResource AppIconFont}"
+                                    FontSize="15"
+                                    Glyph="{StaticResource ResetSettingsGlyph}" />
                                 <TextBlock Text="重置" />
                             </StackPanel>
                         </Button>

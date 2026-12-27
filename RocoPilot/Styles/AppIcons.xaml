@@ -70,4 +70,18 @@
     <x:String x:Key="NoOptionsGlyph">&#xF587;</x:String>
     <x:String x:Key="GiftGlyph">&#xF455;</x:String>
     <x:String x:Key="CopyGlyph">&#xF32B;</x:String>
+    <x:String x:Key="LocationGlyph">&#xF4F8;</x:String>
+    <x:String x:Key="EyeGlyph">&#xE5F2;</x:String>
+    <x:String x:Key="PanelLeftGlyph">&#xE8B0;</x:String>
+    <x:String x:Key="MoveGlyph">&#xF8E5;</x:String>
+    <x:String x:Key="LayerGlyph">&#xF4CB;</x:String>
+    <x:String x:Key="BlurGlyph">&#xF8FA;</x:String>
+    <x:String x:Key="SpeakerGlyph">&#xEB42;</x:String>
+    <x:String x:Key="FlagGlyph">&#xF40B;</x:String>
+    <x:String x:Key="SendGlyph">&#xF699;</x:String>
+    <x:String x:Key="CameraGlyph">&#xF254;</x:String>
+    <x:String x:Key="PersonGlyph">&#xF5BD;</x:String>
+    <x:String x:Key="CodeGlyph">&#xF2EF;</x:String>
+    <x:String x:Key="BookOpenGlyph">&#xE178;</x:String>
+    <x:String x:Key="ChatGlyph">&#xF286;</x:String>
 </ResourceDictionary>

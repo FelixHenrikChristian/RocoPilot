@@ -6,9 +6,10 @@
     xmlns:vm="using:RocoPilot.ViewModels">
 
     <Page.Resources>
-        <!-- 配置行右侧控件的宽度：下拉框整宽，数字框加单位后与之左对齐。 -->
-        <x:Double x:Key="DailyOptionWidth">168</x:Double>
-        <x:Double x:Key="DailyNumberWidth">146</x:Double>
+        <!-- 配置行右侧控件的宽度：下拉框与全站统一为 180，带 32px 扫描按钮或数字单位后整体左右齐平。 -->
+        <x:Double x:Key="DailyOptionWidth">180</x:Double>
+        <x:Double x:Key="DailyOptionWithActionWidth">140</x:Double>
+        <x:Double x:Key="DailyNumberWidth">158</x:Double>
 
         <Style x:Key="DailyDividerStyle" TargetType="Border">
             <Setter Property="BorderBrush" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
@@ -44,7 +45,10 @@
         </Style>
     </Page.Resources>
 
-    <Grid Padding="24,20,12,20" ColumnSpacing="16">
+    <Grid
+        MaxWidth="1080"
+        Padding="32,24,20,24"
+        ColumnSpacing="16">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="264" />
             <ColumnDefinition Width="*" />
@@ -104,7 +108,8 @@
                     AllowDrop="True"
                     CanDragItems="{x:Bind ViewModel.CanReorder, Mode=OneWay}"
                     CanReorderItems="{x:Bind ViewModel.CanReorder, Mode=OneWay}"
-                    IsItemClickEnabled="False"
+                    IsItemClickEnabled="True"
+                    ItemClick="DailyList_ItemClick"
                     ItemsSource="{x:Bind ViewModel.Items}"
                     SelectionMode="None">
                     <ListView.ItemContainerStyle>
@@ -212,367 +217,483 @@
             </Grid>
         </Border>
 
-        <!-- 右：已启用任务的配置，每个任务一张卡片。右侧留出滚动条的位置。 -->
-        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+        <!-- 右：已启用任务的配置，顺序与启用状态实时和左侧清单同步。右侧留出滚动条的位置。 -->
+        <ScrollViewer x:Name="ConfigScrollViewer" Grid.Column="1" VerticalScrollBarVisibility="Auto">
             <Grid Margin="0,0,12,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" MaxWidth="720" />
+                    <ColumnDefinition Width="*" MaxWidth="760" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Spacing="12">
+                <StackPanel x:Name="ConfigCardsPanel" Spacing="{StaticResource CardStackSpacing}">
 
-                    <Border
-                        Padding="0"
-                        Style="{StaticResource CardStyle}"
+                    <Grid
+                        x:Name="StaminaCraftingCard"
+                        Tag="StaminaCrafting"
                         Visibility="{x:Bind ViewModel.StaminaCraftingTask.IsEnabled, Mode=OneWay, FallbackValue=Collapsed}">
-                        <StackPanel>
-                            <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
-                                <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.StaminaCraftingTask.Glyph, Mode=OneWay}" />
-                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="体力合成" />
-                            </StackPanel>
-                            <Border Style="{StaticResource DailyDividerStyle}" />
-                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource ChallengeTargetGlyph}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="合成目标" />
-                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="赛季球或者凝练印记" />
+                        <Border Padding="0" Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.StaminaCraftingTask.Glyph, Mode=OneWay}" />
+                                    <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="体力合成" />
                                 </StackPanel>
-                                <ComboBox
-                                    Grid.Column="2"
-                                    Width="{StaticResource DailyOptionWidth}"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.Name="体力合成目标"
-                                    IsEnabled="{x:Bind ViewModel.CanReorder, Mode=OneWay}"
-                                    SelectedIndex="{x:Bind ViewModel.StaminaCraftingTargetIndex, Mode=TwoWay}">
-                                    <ComboBoxItem Content="赛季球" />
-                                    <ComboBoxItem Content="凝练印记" />
-                                </ComboBox>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <Border
-                        Padding="0"
-                        Style="{StaticResource CardStyle}"
-                        Visibility="{x:Bind ViewModel.FlowerSeedTask.IsEnabled, Mode=OneWay, FallbackValue=Collapsed}">
-                        <StackPanel>
-                            <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
-                                <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.FlowerSeedTask.Glyph, Mode=OneWay}" />
-                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="花种挑战" />
-                            </StackPanel>
-                            <Border Style="{StaticResource DailyDividerStyle}" />
-                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource ChallengeTargetGlyph}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="挑战目标" />
-                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="从已扫描的花种中选择" />
-                                </StackPanel>
-                                <ComboBox
-                                    Grid.Column="2"
-                                    Width="{StaticResource DailyOptionWidth}"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.Name="花种挑战目标"
-                                    DisplayMemberPath="DisplayName"
-                                    IsEnabled="{x:Bind Challenges.IsFlowerSeedConfigurationEnabled, Mode=OneWay}"
-                                    ItemsSource="{x:Bind Challenges.FlowerSeedOptions}"
-                                    PlaceholderText="请先在任务页扫描"
-                                    SelectedItem="{x:Bind ViewModel.SelectedFlowerSeed, Mode=TwoWay}" />
-                            </Grid>
-                            <Border Style="{StaticResource DailyDividerStyle}" />
-                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource BattleCountGlyph}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="战斗次数" />
-                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="每成功捕捉一次计一场" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
-                                    <NumberBox
-                                        Width="{StaticResource DailyNumberWidth}"
+                                <Border Style="{StaticResource DailyDividerStyle}" />
+                                <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource ChallengeTargetGlyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="合成目标" />
+                                        <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="赛季球或者凝练印记" />
+                                    </StackPanel>
+                                    <ComboBox
+                                        Grid.Column="2"
+                                        Width="{StaticResource DailyOptionWidth}"
                                         VerticalAlignment="Center"
-                                        AutomationProperties.Name="花种挑战战斗次数"
-                                        IsEnabled="{x:Bind Challenges.IsFlowerSeedConfigurationEnabled, Mode=OneWay}"
-                                        Maximum="99"
-                                        Minimum="1"
-                                        SmallChange="1"
-                                        SpinButtonPlacementMode="Compact"
-                                        Value="{x:Bind ViewModel.FlowerSeedRunCount, Mode=TwoWay}" />
-                                    <TextBlock Style="{StaticResource DailyUnitTextStyle}" Text="次" />
-                                </StackPanel>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <Border
-                        Padding="0"
-                        Style="{StaticResource CardStyle}"
-                        Visibility="{x:Bind ViewModel.LegendaryTask.IsEnabled, Mode=OneWay, FallbackValue=Collapsed}">
-                        <StackPanel>
-                            <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
-                                <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.LegendaryTask.Glyph, Mode=OneWay}" />
-                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="传说精灵挑战" />
-                            </StackPanel>
-                            <Border Style="{StaticResource DailyDividerStyle}" />
-                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource ChallengeTargetGlyph}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="挑战目标" />
-                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="选择本轮挑战的传说精灵" />
-                                </StackPanel>
-                                <ComboBox
-                                    Grid.Column="2"
-                                    Width="{StaticResource DailyOptionWidth}"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.Name="传说精灵挑战目标"
-                                    IsEnabled="{x:Bind Challenges.IsLegendaryChallengeConfigurationEnabled, Mode=OneWay}"
-                                    ItemsSource="{x:Bind Challenges.LegendaryTargets}"
-                                    PlaceholderText="请选择传说精灵"
-                                    SelectedItem="{x:Bind ViewModel.SelectedLegendaryTarget, Mode=TwoWay}" />
-                            </Grid>
-                            <Border Style="{StaticResource DailyDividerStyle}" />
-                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource ChallengeDifficultyGlyph}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="难度" />
-                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="进入挑战时使用此难度" />
-                                </StackPanel>
-                                <ComboBox
-                                    Grid.Column="2"
-                                    Width="{StaticResource DailyOptionWidth}"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.Name="传说精灵挑战难度"
-                                    IsEnabled="{x:Bind Challenges.IsLegendaryChallengeConfigurationEnabled, Mode=OneWay}"
-                                    ItemsSource="{x:Bind Challenges.LegendaryDifficulties}"
-                                    SelectedIndex="{x:Bind ViewModel.SelectedLegendaryDifficultyIndex, Mode=TwoWay}" />
-                            </Grid>
-                            <Border Style="{StaticResource DailyDividerStyle}" />
-                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource BattleCountGlyph}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="战斗次数" />
-                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="每成功捕捉一次计一场" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
-                                    <NumberBox
-                                        Width="{StaticResource DailyNumberWidth}"
-                                        VerticalAlignment="Center"
-                                        AutomationProperties.Name="传说精灵挑战战斗次数"
-                                        IsEnabled="{x:Bind Challenges.IsLegendaryChallengeConfigurationEnabled, Mode=OneWay}"
-                                        Maximum="99"
-                                        Minimum="1"
-                                        SmallChange="1"
-                                        SpinButtonPlacementMode="Compact"
-                                        Value="{x:Bind ViewModel.LegendaryChallengeRunCount, Mode=TwoWay}" />
-                                    <TextBlock Style="{StaticResource DailyUnitTextStyle}" Text="次" />
-                                </StackPanel>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <Border
-                        Padding="0"
-                        Style="{StaticResource CardStyle}"
-                        Visibility="{x:Bind ViewModel.GardeningTask.IsEnabled, Mode=OneWay, FallbackValue=Collapsed}">
-                        <StackPanel>
-                            <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
-                                <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.GardeningTask.Glyph, Mode=OneWay}" />
-                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="自动种菜" />
-                            </StackPanel>
-                            <Border Style="{StaticResource DailyDividerStyle}" />
-                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource ReuseLastGlyph}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="沿用上次设置" />
-                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="不重新选种，直接用游戏里已装备的种子" />
-                                </StackPanel>
-                                <ToggleSwitch
-                                    Grid.Column="2"
-                                    Width="44"
-                                    MinWidth="44"
-                                    Padding="0"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.Name="自动种菜沿用上次设置"
-                                    IsEnabled="{x:Bind ViewModel.CanReorder, Mode=OneWay}"
-                                    IsOn="{x:Bind ViewModel.ReuseEquippedSeed, Mode=TwoWay}"
-                                    OffContent=""
-                                    OnContent="" />
-                            </Grid>
-                            <Border Style="{StaticResource DailyDividerStyle}" />
-                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource GardenSeedGlyph}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="种子" />
-                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="要装备并播种的种子" />
-                                </StackPanel>
-                                <ComboBox
-                                    Grid.Column="2"
-                                    Width="{StaticResource DailyOptionWidth}"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.Name="自动种菜种子"
-                                    IsEnabled="{x:Bind ViewModel.CanSelectGardenSeed, Mode=OneWay}"
-                                    ItemsSource="{x:Bind ViewModel.SaleFlowers}"
-                                    SelectedItem="{x:Bind ViewModel.GardenSeed, Mode=TwoWay}" />
-                            </Grid>
-                            <Border Style="{StaticResource DailyDividerStyle}" />
-                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource GardenPlotGlyph}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="每格颗数" />
-                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="每格田地播下的种子数" />
-                                </StackPanel>
-                                <ComboBox
-                                    Grid.Column="2"
-                                    Width="{StaticResource DailyOptionWidth}"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.Name="自动种菜每格颗数"
-                                    IsEnabled="{x:Bind ViewModel.CanSelectGardenSeed, Mode=OneWay}"
-                                    SelectedIndex="{x:Bind ViewModel.SeedCountIndex, Mode=TwoWay}">
-                                    <ComboBoxItem Content="1 颗" />
-                                    <ComboBoxItem Content="2 颗" />
-                                    <ComboBoxItem Content="3 颗" />
-                                </ComboBox>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <Border
-                        Padding="0"
-                        Style="{StaticResource CardStyle}"
-                        Visibility="{x:Bind ViewModel.SaleTask.IsEnabled, Mode=OneWay, FallbackValue=Collapsed}">
-                        <StackPanel>
-                            <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
-                                <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.SaleTask.Glyph, Mode=OneWay}" />
-                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="自动出售" />
-                            </StackPanel>
-                            <Border Style="{StaticResource DailyDividerStyle}" />
-                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource SaleItemGlyph}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="出售的花" />
-                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="在农作物出售站卖出的品种" />
-                                </StackPanel>
-                                <ComboBox
-                                    Grid.Column="2"
-                                    Width="{StaticResource DailyOptionWidth}"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.Name="自动出售的花"
-                                    IsEnabled="{x:Bind ViewModel.CanReorder, Mode=OneWay}"
-                                    ItemsSource="{x:Bind ViewModel.SaleFlowers}"
-                                    SelectedItem="{x:Bind ViewModel.SelectedSaleFlower, Mode=TwoWay}" />
-                            </Grid>
-                            <Border Style="{StaticResource DailyDividerStyle}" />
-                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource BattleCountGlyph}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="出售数量" />
-                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="每次运行卖出的数量" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
-                                    <NumberBox
-                                        Width="{StaticResource DailyNumberWidth}"
-                                        VerticalAlignment="Center"
-                                        AutomationProperties.Name="自动出售数量"
+                                        AutomationProperties.Name="体力合成目标"
                                         IsEnabled="{x:Bind ViewModel.CanReorder, Mode=OneWay}"
-                                        Maximum="2147483647"
-                                        Minimum="1"
-                                        SmallChange="1"
-                                        SpinButtonPlacementMode="Compact"
-                                        Value="{x:Bind ViewModel.SaleQuantity, Mode=TwoWay}" />
-                                    <TextBlock Style="{StaticResource DailyUnitTextStyle}" Text="朵" />
-                                </StackPanel>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <Border
-                        Padding="0"
-                        Style="{StaticResource CardStyle}"
-                        Visibility="{x:Bind ViewModel.EveningRestTask.IsEnabled, Mode=OneWay, FallbackValue=Collapsed}">
-                        <StackPanel>
-                            <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
-                                <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.EveningRestTask.Glyph, Mode=OneWay}" />
-                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="晚风小憩" />
+                                        SelectedIndex="{x:Bind ViewModel.StaminaCraftingTargetIndex, Mode=TwoWay}">
+                                        <ComboBoxItem Content="赛季球" />
+                                        <ComboBoxItem Content="凝练印记" />
+                                    </ComboBox>
+                                </Grid>
                             </StackPanel>
-                            <Border Style="{StaticResource DailyDividerStyle}" />
-                            <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource StarGlyph}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="星光阈值" />
-                                    <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="本日星光达到或超过此值即提前结束挂机（0-1200），并尝试领取许愿星" />
+                        </Border>
+                        <Border
+                            Tag="FocusHighlight"
+                            BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                            BorderThickness="1.5"
+                            CornerRadius="{StaticResource CardCornerRadius}"
+                            IsHitTestVisible="False"
+                            Opacity="0">
+                            <Border.OpacityTransition>
+                                <ScalarTransition Duration="0:0:0.22" />
+                            </Border.OpacityTransition>
+                        </Border>
+                    </Grid>
+
+                    <Grid
+                        x:Name="FlowerSeedCard"
+                        Tag="FlowerSeedChallenge"
+                        Visibility="{x:Bind ViewModel.FlowerSeedTask.IsEnabled, Mode=OneWay, FallbackValue=Collapsed}">
+                        <Border Padding="0" Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.FlowerSeedTask.Glyph, Mode=OneWay}" />
+                                    <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="花种挑战" />
                                 </StackPanel>
-                                <NumberBox
-                                    Grid.Column="2"
-                                    Width="{StaticResource DailyOptionWidth}"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.Name="晚风小憩星光阈值"
-                                    IsEnabled="{x:Bind ViewModel.CanReorder, Mode=OneWay}"
-                                    Maximum="1200"
-                                    Minimum="0"
-                                    SmallChange="100"
-                                    SpinButtonPlacementMode="Compact"
-                                    Value="{x:Bind ViewModel.EveningRestStarlightThreshold, Mode=TwoWay}" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
+                                <Border Style="{StaticResource DailyDividerStyle}" />
+                                <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource ChallengeTargetGlyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="挑战目标" />
+                                        <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="扫描当前花种后，选择要挑战的目标" />
+                                    </StackPanel>
+                                    <StackPanel
+                                        Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        Spacing="8">
+                                        <ComboBox
+                                            Width="{StaticResource DailyOptionWithActionWidth}"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.Name="花种挑战目标"
+                                            DisplayMemberPath="DisplayName"
+                                            IsEnabled="{x:Bind Challenges.IsFlowerSeedConfigurationEnabled, Mode=OneWay}"
+                                            ItemsSource="{x:Bind Challenges.FlowerSeedOptions}"
+                                            PlaceholderText="请先扫描花种"
+                                            SelectedItem="{x:Bind ViewModel.SelectedFlowerSeed, Mode=TwoWay}" />
+                                        <Button
+                                            Width="32"
+                                            Height="32"
+                                            Padding="0"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.Name="{x:Bind Challenges.FlowerSeedScanButtonLabel, Mode=OneWay}"
+                                            Command="{x:Bind Challenges.ToggleFlowerSeedScanCommand}"
+                                            IsEnabled="{x:Bind Challenges.CanScanFlowerSeed, Mode=OneWay}"
+                                            ToolTipService.ToolTip="{x:Bind Challenges.FlowerSeedScanButtonLabel, Mode=OneWay}">
+                                            <FontIcon
+                                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                                FontSize="14"
+                                                Glyph="{x:Bind Challenges.FlowerSeedScanButtonGlyph, Mode=OneWay}" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                                <Border Style="{StaticResource DailyDividerStyle}" />
+                                <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource BattleCountGlyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="战斗次数" />
+                                        <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="每成功捕捉一次计一场" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                                        <NumberBox
+                                            Width="{StaticResource DailyNumberWidth}"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.Name="花种挑战战斗次数"
+                                            IsEnabled="{x:Bind Challenges.IsFlowerSeedConfigurationEnabled, Mode=OneWay}"
+                                            Maximum="99"
+                                            Minimum="1"
+                                            SmallChange="1"
+                                            SpinButtonPlacementMode="Compact"
+                                            Value="{x:Bind ViewModel.FlowerSeedRunCount, Mode=TwoWay}" />
+                                        <TextBlock Style="{StaticResource DailyUnitTextStyle}" Text="次" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border
+                            Tag="FocusHighlight"
+                            BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                            BorderThickness="1.5"
+                            CornerRadius="{StaticResource CardCornerRadius}"
+                            IsHitTestVisible="False"
+                            Opacity="0">
+                            <Border.OpacityTransition>
+                                <ScalarTransition Duration="0:0:0.22" />
+                            </Border.OpacityTransition>
+                        </Border>
+                    </Grid>
+
+                    <Grid
+                        x:Name="LegendaryCard"
+                        Tag="LegendaryChallenge"
+                        Visibility="{x:Bind ViewModel.LegendaryTask.IsEnabled, Mode=OneWay, FallbackValue=Collapsed}">
+                        <Border Padding="0" Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.LegendaryTask.Glyph, Mode=OneWay}" />
+                                    <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="传说精灵挑战" />
+                                </StackPanel>
+                                <Border Style="{StaticResource DailyDividerStyle}" />
+                                <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource ChallengeTargetGlyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="挑战目标" />
+                                        <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="选择本轮挑战的传说精灵" />
+                                    </StackPanel>
+                                    <StackPanel
+                                        Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        Spacing="8">
+                                        <ComboBox
+                                            Width="{StaticResource DailyOptionWithActionWidth}"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.Name="传说精灵挑战目标"
+                                            IsEnabled="{x:Bind Challenges.IsLegendaryChallengeConfigurationEnabled, Mode=OneWay}"
+                                            ItemsSource="{x:Bind Challenges.LegendaryTargets}"
+                                            PlaceholderText="请选择传说精灵"
+                                            SelectedItem="{x:Bind ViewModel.SelectedLegendaryTarget, Mode=TwoWay}" />
+                                        <Button
+                                            Width="32"
+                                            Height="32"
+                                            Padding="0"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.Name="{x:Bind Challenges.LegendaryScanButtonLabel, Mode=OneWay}"
+                                            Command="{x:Bind Challenges.ToggleLegendaryScanCommand}"
+                                            IsEnabled="{x:Bind Challenges.CanScanLegendary, Mode=OneWay}"
+                                            ToolTipService.ToolTip="{x:Bind Challenges.LegendaryScanButtonLabel, Mode=OneWay}">
+                                            <FontIcon
+                                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                                FontSize="14"
+                                                Glyph="{x:Bind Challenges.LegendaryScanButtonGlyph, Mode=OneWay}" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                                <Border Style="{StaticResource DailyDividerStyle}" />
+                                <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource ChallengeDifficultyGlyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="难度" />
+                                        <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="进入挑战时使用此难度" />
+                                    </StackPanel>
+                                    <ComboBox
+                                        Grid.Column="2"
+                                        Width="{StaticResource DailyOptionWidth}"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.Name="传说精灵挑战难度"
+                                        IsEnabled="{x:Bind Challenges.IsLegendaryChallengeConfigurationEnabled, Mode=OneWay}"
+                                        ItemsSource="{x:Bind Challenges.LegendaryDifficulties}"
+                                        SelectedIndex="{x:Bind ViewModel.SelectedLegendaryDifficultyIndex, Mode=TwoWay}" />
+                                </Grid>
+                                <Border Style="{StaticResource DailyDividerStyle}" />
+                                <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource BattleCountGlyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="战斗次数" />
+                                        <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="每成功捕捉一次计一场" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                                        <NumberBox
+                                            Width="{StaticResource DailyNumberWidth}"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.Name="传说精灵挑战战斗次数"
+                                            IsEnabled="{x:Bind Challenges.IsLegendaryChallengeConfigurationEnabled, Mode=OneWay}"
+                                            Maximum="99"
+                                            Minimum="1"
+                                            SmallChange="1"
+                                            SpinButtonPlacementMode="Compact"
+                                            Value="{x:Bind ViewModel.LegendaryChallengeRunCount, Mode=TwoWay}" />
+                                        <TextBlock Style="{StaticResource DailyUnitTextStyle}" Text="次" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border
+                            Tag="FocusHighlight"
+                            BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                            BorderThickness="1.5"
+                            CornerRadius="{StaticResource CardCornerRadius}"
+                            IsHitTestVisible="False"
+                            Opacity="0">
+                            <Border.OpacityTransition>
+                                <ScalarTransition Duration="0:0:0.22" />
+                            </Border.OpacityTransition>
+                        </Border>
+                    </Grid>
+
+                    <Grid
+                        x:Name="GardeningCard"
+                        Tag="Gardening"
+                        Visibility="{x:Bind ViewModel.GardeningTask.IsEnabled, Mode=OneWay, FallbackValue=Collapsed}">
+                        <Border Padding="0" Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.GardeningTask.Glyph, Mode=OneWay}" />
+                                    <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="自动种菜" />
+                                </StackPanel>
+                                <Border Style="{StaticResource DailyDividerStyle}" />
+                                <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource ReuseLastGlyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="沿用上次设置" />
+                                        <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="不重新选种，直接用游戏里已装备的种子" />
+                                    </StackPanel>
+                                    <ToggleSwitch
+                                        Grid.Column="2"
+                                        Width="44"
+                                        MinWidth="44"
+                                        Padding="0"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.Name="自动种菜沿用上次设置"
+                                        IsEnabled="{x:Bind ViewModel.CanReorder, Mode=OneWay}"
+                                        IsOn="{x:Bind ViewModel.ReuseEquippedSeed, Mode=TwoWay}"
+                                        OffContent=""
+                                        OnContent="" />
+                                </Grid>
+                                <Border Style="{StaticResource DailyDividerStyle}" />
+                                <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource GardenSeedGlyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="种子" />
+                                        <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="要装备并播种的种子" />
+                                    </StackPanel>
+                                    <ComboBox
+                                        Grid.Column="2"
+                                        Width="{StaticResource DailyOptionWidth}"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.Name="自动种菜种子"
+                                        IsEnabled="{x:Bind ViewModel.CanSelectGardenSeed, Mode=OneWay}"
+                                        ItemsSource="{x:Bind ViewModel.SaleFlowers}"
+                                        SelectedItem="{x:Bind ViewModel.GardenSeed, Mode=TwoWay}" />
+                                </Grid>
+                                <Border Style="{StaticResource DailyDividerStyle}" />
+                                <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource GardenPlotGlyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="每格颗数" />
+                                        <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="每格田地播下的种子数" />
+                                    </StackPanel>
+                                    <ComboBox
+                                        Grid.Column="2"
+                                        Width="{StaticResource DailyOptionWidth}"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.Name="自动种菜每格颗数"
+                                        IsEnabled="{x:Bind ViewModel.CanSelectGardenSeed, Mode=OneWay}"
+                                        SelectedIndex="{x:Bind ViewModel.SeedCountIndex, Mode=TwoWay}">
+                                        <ComboBoxItem Content="1 颗" />
+                                        <ComboBoxItem Content="2 颗" />
+                                        <ComboBoxItem Content="3 颗" />
+                                    </ComboBox>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border
+                            Tag="FocusHighlight"
+                            BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                            BorderThickness="1.5"
+                            CornerRadius="{StaticResource CardCornerRadius}"
+                            IsHitTestVisible="False"
+                            Opacity="0">
+                            <Border.OpacityTransition>
+                                <ScalarTransition Duration="0:0:0.22" />
+                            </Border.OpacityTransition>
+                        </Border>
+                    </Grid>
+
+                    <Grid
+                        x:Name="SaleCard"
+                        Tag="Sell"
+                        Visibility="{x:Bind ViewModel.SaleTask.IsEnabled, Mode=OneWay, FallbackValue=Collapsed}">
+                        <Border Padding="0" Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.SaleTask.Glyph, Mode=OneWay}" />
+                                    <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="自动出售" />
+                                </StackPanel>
+                                <Border Style="{StaticResource DailyDividerStyle}" />
+                                <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource SaleItemGlyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="出售的花" />
+                                        <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="在农作物出售站卖出的品种" />
+                                    </StackPanel>
+                                    <ComboBox
+                                        Grid.Column="2"
+                                        Width="{StaticResource DailyOptionWidth}"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.Name="自动出售的花"
+                                        IsEnabled="{x:Bind ViewModel.CanReorder, Mode=OneWay}"
+                                        ItemsSource="{x:Bind ViewModel.SaleFlowers}"
+                                        SelectedItem="{x:Bind ViewModel.SelectedSaleFlower, Mode=TwoWay}" />
+                                </Grid>
+                                <Border Style="{StaticResource DailyDividerStyle}" />
+                                <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource BattleCountGlyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="出售数量" />
+                                        <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="每次运行卖出的数量" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                                        <NumberBox
+                                            Width="{StaticResource DailyNumberWidth}"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.Name="自动出售数量"
+                                            IsEnabled="{x:Bind ViewModel.CanReorder, Mode=OneWay}"
+                                            Maximum="2147483647"
+                                            Minimum="1"
+                                            SmallChange="1"
+                                            SpinButtonPlacementMode="Compact"
+                                            Value="{x:Bind ViewModel.SaleQuantity, Mode=TwoWay}" />
+                                        <TextBlock Style="{StaticResource DailyUnitTextStyle}" Text="朵" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border
+                            Tag="FocusHighlight"
+                            BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                            BorderThickness="1.5"
+                            CornerRadius="{StaticResource CardCornerRadius}"
+                            IsHitTestVisible="False"
+                            Opacity="0">
+                            <Border.OpacityTransition>
+                                <ScalarTransition Duration="0:0:0.22" />
+                            </Border.OpacityTransition>
+                        </Border>
+                    </Grid>
+
+                    <Grid
+                        x:Name="EveningRestCard"
+                        Tag="EveningRest"
+                        Visibility="{x:Bind ViewModel.EveningRestTask.IsEnabled, Mode=OneWay, FallbackValue=Collapsed}">
+                        <Border Padding="0" Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <StackPanel Padding="16,12" Orientation="Horizontal" Spacing="12">
+                                    <FontIcon Style="{StaticResource DailyGroupIconStyle}" Glyph="{x:Bind ViewModel.EveningRestTask.Glyph, Mode=OneWay}" />
+                                    <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="晚风小憩" />
+                                </StackPanel>
+                                <Border Style="{StaticResource DailyDividerStyle}" />
+                                <Grid ColumnSpacing="12" Style="{StaticResource CardRowStyle}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Style="{StaticResource DailyRowIconStyle}" Glyph="{StaticResource StarGlyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="星光阈值" />
+                                        <TextBlock Style="{StaticResource DailyRowHintStyle}" Text="本日星光达到或超过此值即提前结束挂机（0-1200），并尝试领取许愿星" />
+                                    </StackPanel>
+                                    <NumberBox
+                                        Grid.Column="2"
+                                        Width="{StaticResource DailyOptionWidth}"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.Name="晚风小憩星光阈值"
+                                        IsEnabled="{x:Bind ViewModel.CanReorder, Mode=OneWay}"
+                                        Maximum="1200"
+                                        Minimum="0"
+                                        SmallChange="100"
+                                        SpinButtonPlacementMode="Compact"
+                                        Value="{x:Bind ViewModel.EveningRestStarlightThreshold, Mode=TwoWay}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border
+                            Tag="FocusHighlight"
+                            BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                            BorderThickness="1.5"
+                            CornerRadius="{StaticResource CardCornerRadius}"
+                            IsHitTestVisible="False"
+                            Opacity="0">
+                            <Border.OpacityTransition>
+                                <ScalarTransition Duration="0:0:0.22" />
+                            </Border.OpacityTransition>
+                        </Border>
+                    </Grid>
                 </StackPanel>
             </Grid>
         </ScrollViewer>

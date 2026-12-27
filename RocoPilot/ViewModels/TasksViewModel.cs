@@ -46,12 +46,14 @@ public partial class TasksViewModel : ObservableRecipient
     [NotifyPropertyChangedFor(nameof(FlowerSeedScanButtonLabel))]
     [NotifyPropertyChangedFor(nameof(FlowerSeedScanButtonGlyph))]
     [NotifyPropertyChangedFor(nameof(IsFlowerSeedScanButtonEnabled))]
+    [NotifyPropertyChangedFor(nameof(CanScanFlowerSeed))]
     public partial bool IsFlowerSeedScanning { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LegendaryScanButtonLabel))]
     [NotifyPropertyChangedFor(nameof(LegendaryScanButtonGlyph))]
     [NotifyPropertyChangedFor(nameof(IsLegendaryScanButtonEnabled))]
+    [NotifyPropertyChangedFor(nameof(CanScanLegendary))]
     public partial bool IsLegendaryScanning { get; set; }
 
     [ObservableProperty]
@@ -59,10 +61,12 @@ public partial class TasksViewModel : ObservableRecipient
     [NotifyPropertyChangedFor(nameof(IsFlowerSeedTargetSelectionEnabled))]
     [NotifyPropertyChangedFor(nameof(IsFlowerSeedChallengeButtonEnabled))]
     [NotifyPropertyChangedFor(nameof(IsFlowerSeedScanButtonEnabled))]
+    [NotifyPropertyChangedFor(nameof(CanScanFlowerSeed))]
     [NotifyPropertyChangedFor(nameof(IsLegendaryChallengeConfigurationEnabled))]
     [NotifyPropertyChangedFor(nameof(IsLegendaryTargetSelectionEnabled))]
     [NotifyPropertyChangedFor(nameof(IsLegendaryChallengeButtonEnabled))]
     [NotifyPropertyChangedFor(nameof(IsLegendaryScanButtonEnabled))]
+    [NotifyPropertyChangedFor(nameof(CanScanLegendary))]
     public partial bool IsIndependentTaskRunning { get; set; }
 
     [ObservableProperty]
@@ -140,11 +144,17 @@ public partial class TasksViewModel : ObservableRecipient
 
     public bool IsFlowerSeedScanButtonEnabled => IsFlowerSeedScanning || IsFlowerSeedTargetSelectionEnabled;
 
+    /// <summary>每日页复用扫描入口时不受独立任务页“跳过导航与传送”开关影响。</summary>
+    public bool CanScanFlowerSeed => IsFlowerSeedScanning || IsFlowerSeedConfigurationEnabled;
+
     public string LegendaryScanButtonLabel => IsLegendaryScanning ? "停止扫描" : "扫描传说精灵（仅本次启动有效）";
 
     public string LegendaryScanButtonGlyph => IsLegendaryScanning ? StopButtonGlyph : "\uE72C";
 
     public bool IsLegendaryScanButtonEnabled => IsLegendaryScanning || IsLegendaryTargetSelectionEnabled;
+
+    /// <summary>每日页复用扫描入口时不受独立任务页“跳过导航与传送”开关影响。</summary>
+    public bool CanScanLegendary => IsLegendaryScanning || IsLegendaryChallengeConfigurationEnabled;
 
     public TasksViewModel(
         IIndependentTaskService independentTaskService,

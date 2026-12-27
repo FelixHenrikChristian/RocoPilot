@@ -97,6 +97,27 @@ public partial class DailyViewModel : ObservableObject
     public partial double EveningRestStarlightThreshold { get; set; }
 
     public event EventHandler<string>? NoticeRequested;
+    public event EventHandler? ConfigurationOrderChanged;
+
+    public static bool HasConfiguration(DailyTaskKind kind) => kind is
+        DailyTaskKind.StaminaCrafting
+        or DailyTaskKind.FlowerSeedChallenge
+        or DailyTaskKind.LegendaryChallenge
+        or DailyTaskKind.Gardening
+        or DailyTaskKind.Sell
+        or DailyTaskKind.EveningRest;
+
+    /// <summary>按左侧清单当前顺序排列的全部可配置任务，供右侧配置卡片同步排序。</summary>
+    public IReadOnlyList<DailyTaskKind> OrderedConfigurableKinds =>
+        Items.Where(item => HasConfiguration(item.Kind))
+            .Select(item => item.Kind)
+            .ToArray();
+
+    /// <summary>按左侧清单当前顺序排列且已启用的可配置任务。</summary>
+    public IReadOnlyList<DailyTaskKind> EnabledConfigurableKinds =>
+        Items.Where(item => item.IsEnabled && item.IsAvailable && HasConfiguration(item.Kind))
+            .Select(item => item.Kind)
+            .ToArray();
 
     public string StartButtonText => IsRunning ? "停止任务" : "开始每日";
     public string StartButtonLabel => IsRunning ? "停止" : "启动";
@@ -166,6 +187,7 @@ public partial class DailyViewModel : ObservableObject
         OnPropertyChanged(nameof(StaminaCraftingTask));
         OnPropertyChanged(nameof(EveningRestTask));
         _loaded = true;
+        ConfigurationOrderChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private bool CanReset() => _loaded && !_tasks.IsRunning;
@@ -234,6 +256,7 @@ public partial class DailyViewModel : ObservableObject
         // ListView 原生拖动排序先移除再插入；清单成员固定，加载后的插入即代表一次排序完成。
         if (!_loaded || e.Action is not (NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Move)) return;
         Refresh();
+        ConfigurationOrderChanged?.Invoke(this, EventArgs.Empty);
         _ = SaveAsync();
     }
 
@@ -278,6 +301,14 @@ public partial class DailyViewModel : ObservableObject
         {
             SelectedLegendaryTarget = string.Empty;
         }
+        if (_loaded && SelectedFlowerSeed is { } selectedFlowerSeed)
+        {
+            var matched = _tasks.Settings.FlowerSeedOptions.FirstOrDefault(o => o.Number == selectedFlowerSeed.Number);
+            if (!Equals(matched, selectedFlowerSeed))
+            {
+                SelectedFlowerSeed = matched;
+            }
+        }
         IsRunning = _tasks.IsDailyRunning;
         var enabledItems = Items.Where(item => item.IsEnabled && item.IsAvailable).ToList();
         var enabled = enabledItems.Count;
@@ -297,8 +328,6 @@ public partial class DailyViewModel : ObservableObject
             : _tasks.IsRunning ? "其他任务运行中"
             : enabled == 0 ? "未启用任务"
             : $"已启用 {enabled} 项";
-        IsConfigurationEmpty = _loaded && !enabledItems.Any(item => item.Kind is DailyTaskKind.StaminaCrafting
-            or DailyTaskKind.FlowerSeedChallenge or DailyTaskKind.LegendaryChallenge
-            or DailyTaskKind.Gardening or DailyTaskKind.Sell or DailyTaskKind.EveningRest);
+        IsConfigurationEmpty = _loaded && !enabledItems.Any(item => HasConfiguration(item.Kind));
     }
 }

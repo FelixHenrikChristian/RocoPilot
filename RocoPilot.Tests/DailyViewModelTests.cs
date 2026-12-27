@@ -203,4 +203,40 @@ public sealed class DailyViewModelTests
         tasks.Set(false, false, null);
         Assert.AreEqual(saves, store.Saves);
     }
+
+    [TestMethod]
+    public async Task ConfigurableCardOrderAndVisibilityFollowLeftChecklist()
+    {
+        var (vm, _, _) = await CreateAsync(
+            new(DailyTaskKind.Mail, true),
+            new(DailyTaskKind.EveningRest, true),
+            new(DailyTaskKind.Sell, false),
+            new(DailyTaskKind.Gardening, true),
+            new(DailyTaskKind.StaminaCrafting, true));
+
+        var orderChangedCount = 0;
+        vm.ConfigurationOrderChanged += (_, _) => orderChangedCount++;
+
+        CollectionAssert.AreEqual(
+            new[] { DailyTaskKind.EveningRest, DailyTaskKind.Gardening, DailyTaskKind.StaminaCrafting },
+            vm.EnabledConfigurableKinds.ToArray());
+
+        // 模拟 ListView 拖拽排序（先移出再插入到最前）：将自动出售启用并拖到最前面。
+        var sell = vm.Items.Single(i => i.Kind == DailyTaskKind.Sell);
+        sell.IsEnabled = true;
+        vm.Items.Remove(sell);
+        vm.Items.Insert(0, sell);
+
+        Assert.IsTrue(orderChangedCount > 0);
+        Assert.AreEqual(DailyTaskKind.Sell, vm.OrderedConfigurableKinds[0]);
+        CollectionAssert.AreEqual(
+            new[] { DailyTaskKind.Sell, DailyTaskKind.EveningRest, DailyTaskKind.Gardening, DailyTaskKind.StaminaCrafting },
+            vm.EnabledConfigurableKinds.ToArray());
+
+        // 禁用后不再出现在右侧启用的配置列表中。
+        vm.Items.Single(i => i.Kind == DailyTaskKind.EveningRest).IsEnabled = false;
+        CollectionAssert.AreEqual(
+            new[] { DailyTaskKind.Sell, DailyTaskKind.Gardening, DailyTaskKind.StaminaCrafting },
+            vm.EnabledConfigurableKinds.ToArray());
+    }
 }

@@ -400,7 +400,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
             session.Start(CaptureLoopAsync, RuntimeOcrLoopAsync);
 
             _logger.LogInformation(
-                "实时任务已启动：{Window}，{ClientWidth}×{ClientHeight}，自动战斗{AutoBattle}，奇遇统计{Statistics}",
+                "实时任务已启动：{Window}，{ClientWidth}×{ClientHeight}，自动战斗{AutoBattle}，奇遇计数{Statistics}",
                 targetWindow.DisplayName,
                 configResolutionWidth,
                 configResolutionHeight,

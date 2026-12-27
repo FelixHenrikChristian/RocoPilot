@@ -22,8 +22,8 @@ public sealed record HotkeyActionDescriptor(
                 "OverlayInfoGlyph"),
             new(
                 HotkeyAction.ToggleEncounterStatistics,
-                "奇遇统计",
-                "切换当前赛季奇遇统计识别。",
+                "奇遇计数",
+                "切换当前赛季奇遇计数识别。",
                 "EncounterCountGlyph"),
             new(
                 HotkeyAction.ToggleAutoBattle,

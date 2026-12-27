@@ -475,7 +475,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="24" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource CardOptionWideControlWidth}" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <FontIcon
                             Grid.Column="0"
@@ -495,7 +495,7 @@
                         </StackPanel>
                         <ComboBox
                             Grid.Column="2"
-                            HorizontalAlignment="Stretch"
+                            Width="{StaticResource CardOptionWideControlWidth}"
                             IsEnabled="{x:Bind ViewModel.IsLaunchConfigurationEnabled, Mode=OneWay}"
                             VerticalAlignment="Center"
                             DisplayMemberPath="Name"
@@ -511,7 +511,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="24" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource CardOptionWideControlWidth}" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <FontIcon
                             Grid.Column="0"
@@ -534,7 +534,7 @@
                         <ComboBox
                             x:Name="KeyboardInputMethodComboBox"
                             Grid.Column="2"
-                            HorizontalAlignment="Stretch"
+                            Width="{StaticResource CardOptionWideControlWidth}"
                             IsEnabled="{x:Bind ViewModel.IsLaunchConfigurationEnabled, Mode=OneWay}"
                             VerticalAlignment="Center"
                             DisplayMemberPath="Name"

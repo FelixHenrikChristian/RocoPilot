@@ -17,6 +17,8 @@ namespace RocoPilot.Views;
 public sealed partial class MainPage : Page
 {
     private const double CoverAspectRatio = 5.0 / 2.0;
+    private const double MinCoverHeight = 176.0;
+    private const double MaxCoverHeight = 272.0;
     private static readonly Uri LightCoverUri = new("ms-appx:///Assets/LaunchPageCover.png");
     private static readonly Uri DarkCoverUri = new("ms-appx:///Assets/LaunchPageCoverDark.png");
     private static readonly Color IdleStatusDotColor = Color.FromArgb(0xFF, 0x9C, 0xA3, 0xAF);
@@ -262,7 +264,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var targetHeight = e.NewSize.Width / CoverAspectRatio;
+        var targetHeight = Math.Clamp(e.NewSize.Width / CoverAspectRatio, MinCoverHeight, MaxCoverHeight);
         if (double.IsNaN(CoverContainer.Height) || Math.Abs(CoverContainer.Height - targetHeight) > 0.5)
         {
             CoverContainer.Height = targetHeight;

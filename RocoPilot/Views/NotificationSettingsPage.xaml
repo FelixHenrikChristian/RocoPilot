@@ -9,10 +9,13 @@
 
     <Grid>
     <ScrollViewer VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
-        <StackPanel Padding="{StaticResource NavigationViewPageContentPadding}" Spacing="16">
+        <StackPanel
+            MaxWidth="{StaticResource PageContentMaxWidth}"
+            Padding="{StaticResource NavigationViewPageContentPadding}"
+            Spacing="{StaticResource CardStackSpacing}">
 
             <!-- 页面标题：与热键、设置页同一种样式 -->
-            <Grid ColumnSpacing="12">
+            <Grid Margin="0,0,0,4" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -22,7 +25,7 @@
                     <FontIcon Style="{StaticResource PageHeaderIconGlyphStyle}" Glyph="{StaticResource NavNotificationGlyph}" />
                 </Border>
 
-                <StackPanel Grid.Column="1" Spacing="4">
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                     <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="通知" />
                     <TextBlock
                         Style="{StaticResource PageHeaderDescriptionStyle}"

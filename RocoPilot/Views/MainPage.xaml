@@ -242,11 +242,14 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
         <StackPanel
             x:Name="ContentArea"
+            MaxWidth="{StaticResource PageContentMaxWidth}"
             Padding="{StaticResource NavigationViewPageContentPadding}"
-            Spacing="16">
+            Spacing="{StaticResource CardStackSpacing}">
 
             <Border
                 x:Name="CoverContainer"
+                MinHeight="176"
+                MaxHeight="272"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
                 CornerRadius="{StaticResource CardCornerRadius}"
@@ -472,7 +475,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="24" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="{StaticResource CardOptionWideControlWidth}" />
                         </Grid.ColumnDefinitions>
                         <FontIcon
                             Grid.Column="0"
@@ -508,7 +511,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="24" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="{StaticResource CardOptionWideControlWidth}" />
                         </Grid.ColumnDefinitions>
                         <FontIcon
                             Grid.Column="0"
@@ -729,7 +732,7 @@
                         </StackPanel>
                         <ComboBox
                             Grid.Column="2"
-                            MinWidth="148"
+                            Width="{StaticResource CardOptionControlWidth}"
                             VerticalAlignment="Center"
                             AutomationProperties.Name="信息遮罩外观材质"
                             DisplayMemberPath="Name"
@@ -768,7 +771,7 @@
                                 Grid.Column="2"
                                 VerticalAlignment="Center"
                                 Orientation="Horizontal"
-                                Spacing="10">
+                                Spacing="8">
                                 <TextBlock
                                     MinWidth="40"
                                     VerticalAlignment="Center"
@@ -778,7 +781,7 @@
                                     TextAlignment="Right"
                                     Typography.NumeralAlignment="Tabular" />
                                 <Slider
-                                    Width="148"
+                                    Width="132"
                                     VerticalAlignment="Center"
                                     AutomationProperties.Name="信息遮罩窗口背景浓度"
                                     IsThumbToolTipEnabled="False"
@@ -822,7 +825,7 @@
                                 Grid.Column="2"
                                 VerticalAlignment="Center"
                                 Orientation="Horizontal"
-                                Spacing="10">
+                                Spacing="8">
                                 <TextBlock
                                     MinWidth="40"
                                     VerticalAlignment="Center"
@@ -832,7 +835,7 @@
                                     TextAlignment="Right"
                                     Typography.NumeralAlignment="Tabular" />
                                 <Slider
-                                    Width="148"
+                                    Width="132"
                                     VerticalAlignment="Center"
                                     AutomationProperties.Name="液态玻璃着色浓度"
                                     IsThumbToolTipEnabled="False"
@@ -874,7 +877,7 @@
                                 Grid.Column="2"
                                 VerticalAlignment="Center"
                                 Orientation="Horizontal"
-                                Spacing="10">
+                                Spacing="8">
                                 <TextBlock
                                     MinWidth="40"
                                     VerticalAlignment="Center"
@@ -884,7 +887,7 @@
                                     TextAlignment="Right"
                                     Typography.NumeralAlignment="Tabular" />
                                 <Slider
-                                    Width="148"
+                                    Width="132"
                                     VerticalAlignment="Center"
                                     AutomationProperties.Name="液态玻璃柔焦程度"
                                     IsThumbToolTipEnabled="False"

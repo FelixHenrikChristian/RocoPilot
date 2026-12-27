@@ -103,10 +103,11 @@
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
             <StackPanel
+                MaxWidth="{StaticResource PageContentMaxWidth}"
                 Padding="{StaticResource NavigationViewPageContentPadding}"
-                Spacing="16">
+                Spacing="{StaticResource CardStackSpacing}">
 
-                <Grid ColumnSpacing="12">
+                <Grid Margin="0,0,0,4" ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -116,7 +117,7 @@
                         <FontIcon Style="{StaticResource PageHeaderIconGlyphStyle}" Glyph="{StaticResource NavHotkeyGlyph}" />
                     </Border>
 
-                    <StackPanel Grid.Column="1" Spacing="4">
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                         <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="热键" />
                         <TextBlock
                             Style="{StaticResource PageHeaderDescriptionStyle}"

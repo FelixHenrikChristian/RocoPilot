@@ -10,9 +10,13 @@
 
     <Grid>
     <ScrollViewer VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
-        <StackPanel x:Name="ContentArea" Padding="{StaticResource NavigationViewPageContentPadding}">
+        <StackPanel
+            x:Name="ContentArea"
+            MaxWidth="{StaticResource PageContentMaxWidth}"
+            Padding="{StaticResource NavigationViewPageContentPadding}"
+            Spacing="{StaticResource CardStackSpacing}">
             <!-- 页面标题：与热键、通知页同一种样式 -->
-            <Grid Margin="0,0,0,16" ColumnSpacing="12">
+            <Grid Margin="0,0,0,4" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -22,7 +26,7 @@
                     <FontIcon Style="{StaticResource PageHeaderIconGlyphStyle}" Glyph="{StaticResource NavSettingsGlyph}" />
                 </Border>
 
-                <StackPanel Grid.Column="1" Spacing="4">
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                     <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="设置" />
                     <TextBlock
                         Style="{StaticResource PageHeaderDescriptionStyle}"
@@ -30,13 +34,13 @@
                 </StackPanel>
             </Grid>
 
-            <Border Margin="0,0,0,8" Padding="0" Style="{StaticResource CardStyle}">
+            <Border Padding="0" Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="0">
                     <Grid Padding="16,14" ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="{StaticResource CardOptionControlWidth}" />
                         </Grid.ColumnDefinitions>
                         <Border Grid.Column="0" Style="{StaticResource CardHeaderIconTileStyle}">
                             <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource ThemeSwitchGlyph}" />
@@ -49,7 +53,6 @@
                         </StackPanel>
                         <ComboBox
                             Grid.Column="2"
-                            MinWidth="120"
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Center"
                             AutomationProperties.Name="切换主题"
@@ -66,7 +69,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="{StaticResource CardOptionControlWidth}" />
                         </Grid.ColumnDefinitions>
                         <Border Grid.Column="0" Style="{StaticResource CardHeaderIconTileStyle}">
                             <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource AccentPaletteGlyph}" />
@@ -79,7 +82,6 @@
                         </StackPanel>
                         <ComboBox
                             Grid.Column="2"
-                            MinWidth="120"
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Center"
                             AutomationProperties.Name="主题色"
@@ -90,7 +92,7 @@
                 </StackPanel>
             </Border>
 
-            <Expander Margin="0,0,0,8" Style="{StaticResource CardExpanderStyle}">
+            <Expander Style="{StaticResource CardExpanderStyle}">
                 <Expander.Header>
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
@@ -191,7 +193,7 @@
                 </StackPanel>
             </Expander>
 
-            <Border Margin="0,0,0,8" Style="{StaticResource CardStyle}">
+            <Border Style="{StaticResource CardStyle}">
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -226,12 +228,11 @@
             </Border>
 
             <TextBlock
-                Margin="2,16,0,8"
+                Margin="2,8,0,0"
                 Style="{StaticResource SectionHeaderTextStyle}"
                 Text="关于" />
 
             <Border
-                Margin="0,0,0,8"
                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource BrandCardBorderBrush}"
                 BorderThickness="1"
@@ -245,7 +246,7 @@
                     <Border
                         Grid.Row="0"
                         Background="{ThemeResource BrandBannerGradientBrush}"
-                        CornerRadius="10,10,0,0">
+                        CornerRadius="9,9,0,0">
                         <Grid Padding="20,16" ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />

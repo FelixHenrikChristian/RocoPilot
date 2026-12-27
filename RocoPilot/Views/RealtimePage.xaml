@@ -8,10 +8,11 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
         <StackPanel
+            MaxWidth="{StaticResource PageContentMaxWidth}"
             Padding="{StaticResource NavigationViewPageContentPadding}"
-            Spacing="16">
+            Spacing="{StaticResource CardStackSpacing}">
 
-            <Grid ColumnSpacing="12">
+            <Grid Margin="0,0,0,4" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -92,7 +93,7 @@
                         </StackPanel>
                         <ComboBox
                             Grid.Column="2"
-                            MinWidth="220"
+                            MinWidth="{StaticResource CardOptionWideControlWidth}"
                             VerticalAlignment="Center"
                             DisplayMemberPath="Name"
                             ItemsSource="{x:Bind ViewModel.SpiritCatalogSources, Mode=OneWay}"
@@ -257,7 +258,7 @@
                         </StackPanel>
                         <ComboBox
                             Grid.Column="2"
-                            MinWidth="120"
+                            Width="{StaticResource CardOptionControlWidth}"
                             VerticalAlignment="Center"
                             DisplayMemberPath="Name"
                             ItemsSource="{x:Bind ViewModel.AutoBattleEncounterRelievedActionOptions, Mode=OneWay}"

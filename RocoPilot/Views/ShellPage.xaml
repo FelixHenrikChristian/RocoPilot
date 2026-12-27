@@ -34,7 +34,6 @@
             IsSettingsVisible="True"
             PaneDisplayMode="Left"
             OpenPaneLength="136"
-            ExpandedModeThresholdWidth="1280"
             DisplayModeChanged="NavigationViewControl_DisplayModeChanged">
             <NavigationView.Resources>
                 <!-- FluentSystemIcons 20_regular 自带内留白，设为 20 可 1:1 还原饱满图标比例。 -->

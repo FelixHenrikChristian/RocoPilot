@@ -10,10 +10,11 @@
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
             <StackPanel
+                MaxWidth="{StaticResource PageContentMaxWidth}"
                 Padding="{StaticResource NavigationViewPageContentPadding}"
-                Spacing="16">
+                Spacing="{StaticResource CardStackSpacing}">
 
-                <Grid ColumnSpacing="12">
+                <Grid Margin="0,0,0,4" ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -93,7 +94,7 @@
                                 Orientation="Horizontal"
                                 Spacing="8">
                                 <ComboBox
-                                    Width="200"
+                                    Width="{StaticResource CardOptionWithActionWidth}"
                                     VerticalAlignment="Center"
                                     DisplayMemberPath="DisplayName"
                                     IsEnabled="{x:Bind ViewModel.IsFlowerSeedTargetSelectionEnabled, Mode=OneWay}"
@@ -330,7 +331,7 @@
                                 Orientation="Horizontal"
                                 Spacing="8">
                                 <ComboBox
-                                    Width="160"
+                                    Width="{StaticResource CardOptionWithActionWidth}"
                                     VerticalAlignment="Center"
                                     PlaceholderText="请选择传说精灵"
                                     IsEnabled="{x:Bind ViewModel.IsLegendaryTargetSelectionEnabled, Mode=OneWay}"
@@ -362,7 +363,7 @@
                                 <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Text="开始挑战前选择指定难度。" TextWrapping="Wrap" />
                             </StackPanel>
-                            <ComboBox Grid.Column="2" Width="140" VerticalAlignment="Center"
+                            <ComboBox Grid.Column="2" Width="{StaticResource CardOptionWideControlWidth}" VerticalAlignment="Center"
                                 AutomationProperties.Name="传说精灵挑战难度"
                                 IsEnabled="{x:Bind ViewModel.IsLegendaryChallengeConfigurationEnabled, Mode=OneWay}"
                                 ItemsSource="{x:Bind ViewModel.LegendaryDifficulties}"

@@ -123,6 +123,7 @@ public sealed partial class ShellPage : Page
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        App.MainWindow.Activated -= MainWindow_Activated;
         _runtimeTaskService.StateChanged -= RuntimeTaskService_StateChanged;
     }
 
@@ -151,6 +152,14 @@ public sealed partial class ShellPage : Page
     private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
     {
         App.AppTitlebar = AppTitleBarText as UIElement;
+
+        var resourceKey = args.WindowActivationState == WindowActivationState.Deactivated
+            ? "WindowCaptionForegroundDisabled"
+            : "WindowCaptionForeground";
+        if (Application.Current.Resources.TryGetValue(resourceKey, out var brushObj) && brushObj is Brush brush)
+        {
+            AppTitleBarText.Foreground = brush;
+        }
     }
 
     private void NavigationViewControl_DisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)

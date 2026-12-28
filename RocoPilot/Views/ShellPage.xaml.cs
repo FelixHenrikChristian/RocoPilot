@@ -33,6 +33,8 @@ public sealed partial class ShellPage : Page
     private readonly IInAppToastService _inAppToastService;
     private readonly ILogger<ShellPage> _logger;
     private bool _areStartupChecksStarted;
+    private bool _isRedeemCodeStartupNotified;
+    private int _lastKnownUnreadRedeemCount;
 
     public ShellPage(
         ShellViewModel viewModel,
@@ -116,6 +118,8 @@ public sealed partial class ShellPage : Page
         TitleBarHelper.UpdateTitleBar(RequestedTheme);
         _runtimeTaskService.StateChanged -= RuntimeTaskService_StateChanged;
         _runtimeTaskService.StateChanged += RuntimeTaskService_StateChanged;
+        _redeemCodeService.StateChanged -= RedeemCodeService_StateChanged;
+        _redeemCodeService.StateChanged += RedeemCodeService_StateChanged;
 
         KeyboardAccelerators.Add(BuildKeyboardAccelerator(VirtualKey.Left, VirtualKeyModifiers.Menu));
         KeyboardAccelerators.Add(BuildKeyboardAccelerator(VirtualKey.GoBack));
@@ -125,6 +129,7 @@ public sealed partial class ShellPage : Page
     {
         App.MainWindow.Activated -= MainWindow_Activated;
         _runtimeTaskService.StateChanged -= RuntimeTaskService_StateChanged;
+        _redeemCodeService.StateChanged -= RedeemCodeService_StateChanged;
     }
 
     private void RuntimeTaskService_StateChanged(object? sender, RuntimeTaskStateChangedEventArgs e)
@@ -216,11 +221,45 @@ public sealed partial class ShellPage : Page
         try
         {
             await _redeemCodeService.InitializeAsync();
+            var unreadCount = _redeemCodeService.UnreadActiveCount;
+            Volatile.Write(ref _lastKnownUnreadRedeemCount, unreadCount);
+            Volatile.Write(ref _isRedeemCodeStartupNotified, true);
+            if (unreadCount > 0)
+            {
+                ShowUnreadRedeemCodesToast(unreadCount);
+            }
         }
         catch (Exception ex)
         {
             _logger.LogDebug(ex, "启动时拉取兑换码失败");
         }
+    }
+
+    private void RedeemCodeService_StateChanged(object? sender, EventArgs e)
+    {
+        if (!Volatile.Read(ref _isRedeemCodeStartupNotified))
+        {
+            return;
+        }
+
+        var unreadCount = _redeemCodeService.UnreadActiveCount;
+        var previousCount = Interlocked.Exchange(ref _lastKnownUnreadRedeemCount, unreadCount);
+        if (unreadCount > previousCount)
+        {
+            ShowUnreadRedeemCodesToast(unreadCount);
+        }
+    }
+
+    private void ShowUnreadRedeemCodesToast(int unreadCount)
+    {
+        var title = unreadCount == 1
+            ? "发现新兑换码"
+            : $"发现 {unreadCount} 个新兑换码";
+        _inAppToastService.Show(
+            InfoBarSeverity.Informational,
+            title,
+            "点击启动页封面右上角礼包图标可查看并一键兑换。",
+            TimeSpan.FromSeconds(5));
     }
 
     private async Task ShowHotkeyStartupWarningAsync()

@@ -259,7 +259,7 @@ public sealed partial class ShellPage : Page
             InfoBarSeverity.Informational,
             title,
             "点击启动页封面右上角礼包图标可查看并一键兑换。",
-            TimeSpan.FromSeconds(5));
+            TimeSpan.FromSeconds(8));
     }
 
     private async Task ShowHotkeyStartupWarningAsync()

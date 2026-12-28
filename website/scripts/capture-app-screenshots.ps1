@@ -444,8 +444,8 @@ try {
 
             # Launch page
             if (Should-Capture 'launch-overview' 'launch') {
-                # 等待启动期更新检查（3s）及新兑换码（5s）顶部提示条自动消失，避免遮挡封面顶部
-                Start-Sleep -Milliseconds 5600
+                # 等待启动期更新检查（3s）及新兑换码（8s）顶部提示条自动消失，避免遮挡封面顶部
+                Start-Sleep -Milliseconds 8600
                 Save-WindowShot $mainHwnd 'launch-overview.png'
             }
             if (Should-Capture 'launch-options' 'launch') {

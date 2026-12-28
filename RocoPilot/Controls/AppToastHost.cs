@@ -1,6 +1,9 @@
+using System.Diagnostics;
+
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Animation;
 
 using RocoPilot.Contracts.Services;
@@ -15,6 +18,7 @@ namespace RocoPilot.Controls;
 public sealed class AppToastHost : Grid
 {
     private const int DefaultMaxVisibleCount = 5;
+    private static readonly TimeSpan MinResumeDuration = TimeSpan.FromMilliseconds(1200);
 
     private readonly StackPanel _stackPanel;
     private readonly AppToastStack<ToastEntry> _stack = new(DefaultMaxVisibleCount);
@@ -192,8 +196,41 @@ public sealed class AppToastHost : Grid
                 RemoveEntry(entry);
             };
             entry.Timer = timer;
+            entry.RemainingDuration = duration;
+            entry.StartedTimestamp = Stopwatch.GetTimestamp();
+            entry.PointerEnteredHandler = (_, _) => PauseAutoClose(entry);
+            entry.PointerExitedHandler = (_, _) => ResumeAutoClose(entry);
+            infoBar.PointerEntered += entry.PointerEnteredHandler;
+            infoBar.PointerExited += entry.PointerExitedHandler;
             timer.Start();
         }
+    }
+
+    private static void PauseAutoClose(ToastEntry entry)
+    {
+        if (entry.IsPaused || entry.Timer is not { } timer)
+        {
+            return;
+        }
+
+        timer.Stop();
+        var elapsed = Stopwatch.GetElapsedTime(entry.StartedTimestamp);
+        var remaining = entry.RemainingDuration - elapsed;
+        entry.RemainingDuration = remaining > MinResumeDuration ? remaining : MinResumeDuration;
+        entry.IsPaused = true;
+    }
+
+    private static void ResumeAutoClose(ToastEntry entry)
+    {
+        if (!entry.IsPaused || entry.Timer is not { } timer)
+        {
+            return;
+        }
+
+        entry.IsPaused = false;
+        entry.StartedTimestamp = Stopwatch.GetTimestamp();
+        timer.Interval = entry.RemainingDuration;
+        timer.Start();
     }
 
     private void DismissCore(Guid id)
@@ -225,6 +262,18 @@ public sealed class AppToastHost : Grid
     {
         entry.Timer?.Stop();
         entry.Timer = null;
+        if (entry.PointerEnteredHandler is not null)
+        {
+            entry.InfoBar.PointerEntered -= entry.PointerEnteredHandler;
+            entry.PointerEnteredHandler = null;
+        }
+
+        if (entry.PointerExitedHandler is not null)
+        {
+            entry.InfoBar.PointerExited -= entry.PointerExitedHandler;
+            entry.PointerExitedHandler = null;
+        }
+
         entry.InfoBar.IsOpen = false;
         _stackPanel.Children.Remove(entry.InfoBar);
     }
@@ -253,5 +302,15 @@ public sealed class AppToastHost : Grid
         public InfoBar InfoBar { get; } = infoBar;
 
         public DispatcherQueueTimer? Timer { get; set; }
+
+        public TimeSpan RemainingDuration { get; set; }
+
+        public long StartedTimestamp { get; set; }
+
+        public bool IsPaused { get; set; }
+
+        public PointerEventHandler? PointerEnteredHandler { get; set; }
+
+        public PointerEventHandler? PointerExitedHandler { get; set; }
     }
 }

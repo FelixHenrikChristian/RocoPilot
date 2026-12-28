@@ -196,15 +196,22 @@
 
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
-            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#2E2E2E" />
+            <!-- 信息通知改为柔和暗靛蓝底 + 天蓝圆标，与日志页信息色及绿/琥珀/红三类通知保持同级辨识度。 -->
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#FF1D2D40" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityIconBackground" Color="#FF6DB5FA" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityIconForeground" Color="#FF0D1A26" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
-            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#F7F7F7" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#FFEDF5FD" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityIconBackground" Color="#FF0067C0" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityIconForeground" Color="#FFFFFFFF" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="HighContrast">
             <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityIconBackground" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityIconForeground" Color="{ThemeResource SystemColorHighlightTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

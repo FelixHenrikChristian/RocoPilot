@@ -49,8 +49,9 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
             using var frame = await loop.NextFrameAsync();
             if (frame is null) continue;
             var screen = new DailyTaskScreen(frame, window, images);
-            Task<ImageMatchResult?> Find(string name, int x, int y, int right, int bottom, double score = .94) =>
-                screen.Find($"crop-sale/{name}", x, y, right, bottom, token, score);
+            Task<ImageMatchResult?> Find(string name, int x, int y, int right, int bottom, double score = .94,
+                RecognitionAnchor anchor = RecognitionAnchor.Auto) =>
+                screen.Find($"crop-sale/{name}", x, y, right, bottom, token, score, anchor: anchor);
             // 原生 1600×900 的标题得分低于默认门槛；找花时还会校验空选提示和目标卡片。
             Task<ImageMatchResult?> Station() => Find("station", 75, 0, 408, 106, .90);
             Task<ImageMatchResult?> Dialogue() => Find("dialogue", 1440, 710, 1950, 925);
@@ -162,11 +163,11 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
                             loop.Advance(Step.FindFlower, $"查找{flower}");
                             break;
                         }
-                        if (await Find("sell", 90, 1020, 390, 1130, .98) is not { } sell) break;
+                        if (await Find("sell", 90, 1020, 390, 1130, .93) is not { } sell) break;
                         if (remaining > 0)
                         {
                             // 收入栏出现后卡片可能移位；校准一次，在同一点连点，失焦后再定位。
-                            if (await Find("minus", 98, 104, 740, 967, .965) is not { } minus) break;
+                            if (await Find("minus", 98, 104, 740, 967, .93) is not { } minus) break;
                             var cx = minus.X + minus.Width / 2d + 82 * screen.Scale;
                             var cy = minus.Y + minus.Height / 2d + 71 * screen.Scale;
                             while (remaining > 0)
@@ -179,15 +180,16 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
                         if (await loop.ClickAsync(screen, sell)) loop.Advance(Step.Confirm, "等待出售确认");
                         break;
                     case Step.Confirm:
-                        if (await Find("confirm-title", 755, 360, 1280, 508) != null &&
-                            await Find("confirm", 1030, 890, 1340, 1000, .98) is { } confirm &&
+                        // 确认弹窗标题与底部按钮统一居中锚定，避免 4:3 下标题与按钮错位。
+                        if (await Find("confirm-title", 755, 360, 1280, 508, anchor: RecognitionAnchor.Center) != null &&
+                            await Find("confirm", 1030, 890, 1340, 1000, .92, anchor: RecognitionAnchor.Center) is { } confirm &&
                             await loop.ClickAsync(screen, confirm))
                             loop.Advance(Step.Reward, "等待出售奖励");
                         break;
                     case Step.Reward:
                         // 确认框消失即视为已成交：之后即使卡在奖励界面，也不能重跑再卖一次。
-                        if (await Find("confirm-title", 755, 360, 1280, 508) == null) loop.CommittedOutcome = outcome;
-                        if (await Find("reward", 820, 370, 1240, 540) != null)
+                        if (await Find("confirm-title", 755, 360, 1280, 508, anchor: RecognitionAnchor.Center) == null) loop.CommittedOutcome = outcome;
+                        if (await Find("reward", 820, 370, 1240, 540, anchor: RecognitionAnchor.Center) != null)
                         {
                             loop.CommittedOutcome = outcome;
                             if (await loop.KeyAsync("Esc")) loop.Advance(Step.Exit, "退出农作物出售站");

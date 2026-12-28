@@ -67,7 +67,8 @@ public sealed class OnnxTextLocator(ITextRecognitionService ocr) : IDisposable
             Cv2.CvtColor(client, bgr, ColorConversionCodes.BGRA2BGR);
             var scale = Math.Min(1d, 960d / Math.Max(width, height));
             using var resized = new Mat();
-            Cv2.Resize(bgr, resized, new Size((int)Math.Round(width * scale), (int)Math.Round(height * scale)));
+            Cv2.Resize(bgr, resized, new Size((int)Math.Round(width * scale), (int)Math.Round(height * scale)),
+                interpolation: scale < 1d ? InterpolationFlags.Area : InterpolationFlags.Linear);
             using var padded = new Mat();
             Cv2.CopyMakeBorder(resized, padded, 0, (32 - resized.Height % 32) % 32,
                 0, (32 - resized.Width % 32) % 32, BorderTypes.Constant, Scalar.Black);

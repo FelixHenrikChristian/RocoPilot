@@ -42,21 +42,32 @@ public sealed class EveningRestRunner(IScreenCaptureService capture, IImageMatch
             using var frame = await loop.NextFrameAsync();
             if (frame is null) continue;
             var screen = new DailyTaskScreen(frame, window, images);
-            Task<ImageMatchResult?> Find(string name, int left, int top, int right, int bottom) =>
-                screen.Find($"evening-rest/{name}", left, top, right, bottom, token);
+            Task<ImageMatchResult?> Find(string name, int left, int top, int right, int bottom, double threshold = .94) =>
+                screen.Find($"evening-rest/{name}", left, top, right, bottom, token, threshold);
             Task<ImageMatchResult?> Explore() => Find("explore", 175, 34, 310, 105);
             // 晚间活动会更换标题，共用选中项的月亮图标。
-            Task<ImageMatchResult?> Event() => Find("event", 85, 118, 200, 1000);
+            Task<ImageMatchResult?> Event() => Find("event", 85, 118, 200, 1000, .90);
             async Task<int?> ReadStarlight()
             {
-                // 进度居中，末位固定是白色的 0。按右侧留白对称收窄，排除短读数左侧的水晶图标。
+                // 进度居中，末位固定是白色的 0。扫描中间带多行寻找右边界，避免低分辨率 1~2px 纵向偏移漏扫。
                 var region = screen.Region(1751, 848, 1921, 879);
-                var middleRow = (region.Y + region.Height / 2) * frame.Width;
+                var rowStart = Math.Clamp(region.Y + region.Height / 4, 0, Math.Max(0, frame.Height - 1));
+                var rowEnd = Math.Clamp(region.Y + region.Height * 3 / 4, rowStart, Math.Max(0, frame.Height - 1));
                 var margin = 0;
                 while (margin < region.Width / 2)
                 {
-                    var pixel = (middleRow + region.X + region.Width - 1 - margin) * 4;
-                    if (frame.Pixels[pixel] > 150 && frame.Pixels[pixel + 1] > 150 && frame.Pixels[pixel + 2] > 150) break;
+                    var col = region.X + region.Width - 1 - margin;
+                    var hasWhite = false;
+                    for (var row = rowStart; row <= rowEnd; row++)
+                    {
+                        var pixel = (row * frame.Width + col) * 4;
+                        if (frame.Pixels[pixel] > 150 && frame.Pixels[pixel + 1] > 150 && frame.Pixels[pixel + 2] > 150)
+                        {
+                            hasWhite = true;
+                            break;
+                        }
+                    }
+                    if (hasWhite) break;
                     margin++;
                 }
                 if (margin == region.Width / 2) return null;

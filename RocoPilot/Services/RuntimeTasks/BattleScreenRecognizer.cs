@@ -126,21 +126,29 @@ public sealed class BattleScreenRecognizer(RuntimeFrameRecognizer recognizer)
             BattleSkillTurnArrowMatchOptions,
             cancellationToken);
     }
+    // 与挑战任务共享的战斗界面模板匹配参数，避免两套路径出现识别不一致。
+    internal const ImageMatchAlgorithm BattleChatAlgorithm = ImageMatchAlgorithm.GradientOrientationSigned;
+    // 有符号梯度跨亮雪地/暗场地/原生低分辨率实测正样本 ≥ 0.772、非战斗界面 ≤ 0.212、遮挡聊天 ≤ 0.678。
+    internal const double BattleChatMinimumScore = 0.72;
+    internal const double BattleSkillMinimumScore = 0.90;
+    internal const double BattleChangeMinimumScore = 0.90;
+
     private static readonly ImageMatchOptions BattleChatMatchOptions = new()
     {
-        MinimumScore = 0.96,
+        Algorithm = BattleChatAlgorithm,
+        MinimumScore = BattleChatMinimumScore,
         AlphaThreshold = 16,
         SearchStep = 1
     };
     private static readonly ImageMatchOptions BattleSkillMatchOptions = new()
     {
-        MinimumScore = 0.88,
+        MinimumScore = BattleSkillMinimumScore,
         AlphaThreshold = 16,
         SearchStep = 1
     };
     private static readonly ImageMatchOptions BattleChangeMatchOptions = new()
     {
-        MinimumScore = 0.88,
+        MinimumScore = BattleChangeMinimumScore,
         AlphaThreshold = 16,
         SearchStep = 1
     };

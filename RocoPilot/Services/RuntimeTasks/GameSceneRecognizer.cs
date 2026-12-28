@@ -24,11 +24,12 @@ public sealed class GameSceneRecognizer(
     BattleScreenRecognizer battleScreen)
 {
     public const int MagicPointSlotCount = 6;
+    internal const double MagicPointMinimumScore = 0.94;
     private const string MagicPointTemplateName = "magic-point.png";
     private static readonly string[] MagicPointRegionIds = [RecognitionRegionIds.MagicPoint];
     private static readonly ImageMatchOptions MagicPointMatchOptions = new()
     {
-        MinimumScore = 0.96,
+        MinimumScore = MagicPointMinimumScore,
         AlphaThreshold = 16,
         SearchStep = 1
     };

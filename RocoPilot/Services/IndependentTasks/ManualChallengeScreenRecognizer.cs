@@ -150,12 +150,12 @@ public sealed class ManualChallengeScreenRecognizer(IImageMatchingService images
                     Difficulty: selectedDifficulty);
             }
         }
-        // 确认页两类花种都使用共有的“花种”标题字样。
-        var confirmation = legendary ? null : await Match("confirmation-header", .5, .25, .78, .5);
+        // 确认页两类花种都使用共有的“花种”标题字样；整张弹窗统一居中锚定，避免 4:3 下标题与底部按钮错位。
+        var confirmation = legendary ? null : await Match("confirmation-header", .5, .25, .78, .5, anchor: RecognitionAnchor.Center);
         if (confirmation is not null)
         {
             var challenge = await Button("confirmation-challenge");
-            var cancel = await Match("confirmation-cancel", .3, .74, .52, .94);
+            var cancel = await Match("confirmation-cancel", .3, .74, .52, .94, anchor: RecognitionAnchor.Center);
             return challenge is not null && cancel is not null
                 ? new(ManualChallengeScene.Confirmation, [], challenge) : new(ManualChallengeScene.Unknown, []);
         }
@@ -175,7 +175,7 @@ public sealed class ManualChallengeScreenRecognizer(IImageMatchingService images
             return new(ManualChallengeScene.MedalConfirmation, [], await Button("start"));
         var result = await ReadResultAsync(frame, clientX, clientY, width, height, cancellationToken, legendary);
         if (result is not null) return result;
-        var exclusive = await Match("capture-exclusive", .08, .2, .23, .4);
+        var exclusive = await Match("capture-exclusive", .08, .2, .23, .4, .90);
         var captureButton = await Match("capture-button", .88, .84, 1, 1);
         if (exclusive is not null && captureButton is not null)
             return new(ManualChallengeScene.Capture, [], captureButton);
@@ -188,30 +188,42 @@ public sealed class ManualChallengeScreenRecognizer(IImageMatchingService images
             var hud = await MatchWorldHudAsync(frame, clientX, clientY, width, height, cancellationToken);
             if (hud.IsMatch) return await ReadWorldAsync(hud);
         }
-        // 战斗子状态统一按右下角大按钮识别：
+        // 战斗子状态统一按右下角大按钮识别，并与实时任务共享阈值与算法：
         // 1. 亮起“技能 (R)” → 技能选择；
         // 2. 亮起“更换 (E)” → 换精灵；
         // 3. 命中战斗聊天且右下为暗色“技能 (R)”（花种/传说挑战倒下换宠与确认界面均显示该按钮，动画与等待期间整组按钮隐藏）→ 换精灵；
         // 4. 仅命中战斗聊天 → 战斗动画或等待行动。
-        var skillButton = await images.MatchAsync(frame, Area(.68, .62, 1, 1),
-            "2048x1152/battle-button-skill.png", options, cancellationToken);
+        var skillButton = await images.MatchAsync(frame, Area(.88, .82, 1, 1, anchor: RecognitionAnchor.BottomRight),
+            "2048x1152/battle-button-skill.png",
+            new ImageMatchOptions { MinimumScore = BattleScreenRecognizer.BattleSkillMinimumScore, TemplateScaleX = scale, TemplateScaleY = scale },
+            cancellationToken);
         if (skillButton.IsMatch)
             return new(ManualChallengeScene.Battle, [], skillButton, BattleScreen: BattleScreen.SkillSelection);
 
-        var changeButton = await images.MatchAsync(frame, Area(.68, .62, 1, 1),
-            "2048x1152/battle-button-change.png", options, cancellationToken);
+        var changeButton = await images.MatchAsync(frame, Area(.82, .82, 1, 1, anchor: RecognitionAnchor.BottomRight),
+            "2048x1152/battle-button-change.png",
+            new ImageMatchOptions { MinimumScore = BattleScreenRecognizer.BattleChangeMinimumScore, TemplateScaleX = scale, TemplateScaleY = scale },
+            cancellationToken);
         if (changeButton.IsMatch)
             return new(ManualChallengeScene.Battle, [], changeButton, BattleScreen: BattleScreen.PetSwitching);
 
-        var battleChat = await images.MatchAsync(frame, Area(.92, .62, 1, .75),
-            "2048x1152/battle-chat.png", options, cancellationToken);
+        var battleChat = await images.MatchAsync(frame, Area(.92, .62, 1, .75, anchor: RecognitionAnchor.BottomRight),
+            "2048x1152/battle-chat.png",
+            new ImageMatchOptions
+            {
+                Algorithm = BattleScreenRecognizer.BattleChatAlgorithm,
+                MinimumScore = BattleScreenRecognizer.BattleChatMinimumScore,
+                TemplateScaleX = scale,
+                TemplateScaleY = scale
+            },
+            cancellationToken);
         if (battleChat.IsMatch)
         {
             // 暗色“技能 (R)”为半透明深灰底 + 实色米白星形，跨亮雪地与极暗场地实测得分 0.949–0.998，负样本 ≤ 0.755，阈值取 0.90。
-            options.MinimumScore = .90;
             var inactiveSkillButton = await images.MatchAsync(frame, Area(.88, .82, 1, 1, anchor: RecognitionAnchor.BottomRight),
-                "2048x1152/battle-button-skill-inactive.png", options, cancellationToken);
-            options.MinimumScore = .94;
+                "2048x1152/battle-button-skill-inactive.png",
+                new ImageMatchOptions { MinimumScore = .90, TemplateScaleX = scale, TemplateScaleY = scale },
+                cancellationToken);
             if (inactiveSkillButton.IsMatch)
                 return new(ManualChallengeScene.Battle, [], inactiveSkillButton, BattleScreen: BattleScreen.PetSwitching);
             return new(ManualChallengeScene.Battle, [], battleChat, BattleScreen: BattleScreen.Chat);
@@ -223,8 +235,9 @@ public sealed class ManualChallengeScreenRecognizer(IImageMatchingService images
 
         async Task<ManualChallengeScreen> ReadWorldAsync(ImageMatchResult world)
         {
-            // F 键帽始终居中偏右出现（约 0.573 处），收紧横向范围可将带掩膜模板匹配面积缩小约 3 倍。
-            var prompt = await Match("interaction-f", .50, .26, .66, .86);
+            // F 键帽始终居中偏右出现（约 0.573 处），收紧横向范围并改用 CCoeffNormed 避免大世界亮背景误命中。
+            var prompt = await Match("interaction-f", .50, .26, .66, .86, .70,
+                algorithm: ImageMatchAlgorithm.OpenCvCCoeffNormalized);
             if (prompt is not null)
             {
                 var line = new RecognitionRegion
@@ -279,11 +292,19 @@ public sealed class ManualChallengeScreenRecognizer(IImageMatchingService images
             region.Id = id;
             return region;
         }
-        async Task<ImageMatchResult?> Match(string template, double left, double top, double right, double bottom, double score = .94)
+        async Task<ImageMatchResult?> Match(string template, double left, double top, double right, double bottom,
+            double score = .94, RecognitionAnchor anchor = RecognitionAnchor.Auto,
+            ImageMatchAlgorithm algorithm = ImageMatchAlgorithm.OpenCvSqDiffNormalized)
         {
-            options.MinimumScore = score;
-            var result = await images.MatchAsync(frame, Area(left, top, right, bottom), TemplatePath(template), options, cancellationToken);
-            options.MinimumScore = .94;
+            var matchOptions = new ImageMatchOptions
+            {
+                Algorithm = algorithm,
+                MinimumScore = score,
+                TemplateScaleX = scale,
+                TemplateScaleY = scale
+            };
+            var result = await images.MatchAsync(frame, Area(left, top, right, bottom, anchor: anchor),
+                TemplatePath(template), matchOptions, cancellationToken);
             return result.IsMatch ? result : null;
         }
         async Task<(string Name, string RawName)> ReadName(RecognitionRegion region)
@@ -424,9 +445,9 @@ public sealed class ManualChallengeScreenRecognizer(IImageMatchingService images
         int width, int height, CancellationToken token)
     {
         var scale = Math.Min(width / 2048d, height / 1152d);
-        return images.MatchAsync(frame, CreateArea(clientX, clientY, width, height, .08, .02, .2, .09),
+        return images.MatchAsync(frame, CreateArea(clientX, clientY, width, height, .08, .02, .2, .105, RecognitionAnchor.TopLeft),
             "2048x1152/magic-point.png",
-            new ImageMatchOptions { MinimumScore = .94, TemplateScaleX = scale, TemplateScaleY = scale }, token);
+            new ImageMatchOptions { MinimumScore = GameSceneRecognizer.MagicPointMinimumScore, TemplateScaleX = scale, TemplateScaleY = scale }, token);
     }
 
     private async Task<ImageMatchResult?> MatchButtonAsync(CapturedFrame frame, string template,
@@ -443,9 +464,17 @@ public sealed class ManualChallengeScreenRecognizer(IImageMatchingService images
             area.Height = Math.Max(0, end - y);
         }
         var scale = Math.Min(width / 2048d, height / 1152d);
+        // 奖励标题用有符号梯度匹配，兼顾跨分辨率文字渲染差异并彻底免疫亮雪地误判（实测正样本 ≥ 0.832、雪地负样本 ≤ 0.133）。
+        var isRewards = template == "rewards";
         var result = await images.MatchAsync(frame, area,
             TemplatePath(template),
-            new ImageMatchOptions { MinimumScore = template == "rewards" ? .98 : .94, TemplateScaleX = scale, TemplateScaleY = scale }, token);
+            new ImageMatchOptions
+            {
+                Algorithm = isRewards ? ImageMatchAlgorithm.GradientOrientationSigned : ImageMatchAlgorithm.OpenCvSqDiffNormalized,
+                MinimumScore = isRewards ? .72 : .94,
+                TemplateScaleX = scale,
+                TemplateScaleY = scale
+            }, token);
         return result.IsMatch ? result : null;
     }
 

@@ -157,12 +157,12 @@ public sealed partial class StaminaCraftingRunner(IScreenCaptureService capture,
                             loop.Advance(Step.SetAmount);
                             break;
                         }
-                        if (await Find("mark-card", 250, 140, 1050, 870, .97) is { } card)
+                        if (await Find("mark-card", 250, 140, 1050, 870, .93) is { } card)
                         {
                             if (await loop.ClickAsync(screen, card)) loop.Advance(Step.SetAmount);
                             break;
                         }
-                        if (await Find("mark-card-disabled", 250, 140, 1050, 870, .97) is not null)
+                        if (await Find("mark-card-disabled", 250, 140, 1050, 870, .93) is not null)
                         {
                             outcome = "注意：蜂蜜或体力不足，未制造凝练印记";
                             loop.Advance(Step.CloseRecipe);

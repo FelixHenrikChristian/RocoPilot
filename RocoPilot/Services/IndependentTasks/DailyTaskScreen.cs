@@ -3,6 +3,7 @@ using RocoPilot.Models.Capture;
 using RocoPilot.Models.ImageMatching;
 using RocoPilot.Models.Recognition;
 using RocoPilot.Services.Recognition;
+using RocoPilot.Services.RuntimeTasks;
 
 namespace RocoPilot.Services.IndependentTasks;
 
@@ -53,15 +54,17 @@ internal sealed class DailyTaskScreen
 
     public Task<ImageMatchResult?> Find(string template, int left, int top, int right, int bottom,
         CancellationToken token, double threshold = .94, double templateScale = 1, RecognitionAnchor anchor = RecognitionAnchor.Auto,
-        double scaleTolerance = .04)
-        => Find(template, Region(left, top, right, bottom, anchor), token, threshold, templateScale, scaleTolerance);
+        double scaleTolerance = .04, ImageMatchAlgorithm algorithm = ImageMatchAlgorithm.OpenCvSqDiffNormalized)
+        => Find(template, Region(left, top, right, bottom, anchor), token, threshold, templateScale, scaleTolerance, algorithm);
 
     public async Task<ImageMatchResult?> Find(string template, RecognitionRegion region, CancellationToken token,
-        double threshold = .94, double templateScale = 1, double scaleTolerance = .04)
+        double threshold = .94, double templateScale = 1, double scaleTolerance = .04,
+        ImageMatchAlgorithm algorithm = ImageMatchAlgorithm.OpenCvSqDiffNormalized)
     {
         var result = await _images.MatchAsync(_frame, region, $"2048x1152/{template}.png",
             new ImageMatchOptions
             {
+                Algorithm = algorithm,
                 MinimumScore = threshold,
                 ScaleTolerance = scaleTolerance,
                 TemplateScaleX = Scale * templateScale,
@@ -79,6 +82,7 @@ internal sealed class DailyTaskScreen
         return result.Matches;
     }
 
-    public Task<ImageMatchResult?> World(CancellationToken token) => Find("magic-point", 155, 20, 410, 104, token);
+    public Task<ImageMatchResult?> World(CancellationToken token) =>
+        Find("magic-point", 155, 20, 410, 120, token, GameSceneRecognizer.MagicPointMinimumScore, anchor: RecognitionAnchor.TopLeft);
     public Task<ImageMatchResult?> Teleport(CancellationToken token) => Find("flower-seed/map-teleport", 1330, 985, 1940, 1145, token);
 }

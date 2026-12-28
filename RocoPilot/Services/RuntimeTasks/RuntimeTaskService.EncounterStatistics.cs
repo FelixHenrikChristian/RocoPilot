@@ -277,15 +277,33 @@ public sealed partial class RuntimeTaskService
         var anchorMatch = enabledMatch.Score >= disabledMatch.Score
             ? enabledMatch
             : disabledMatch;
-        var alignedMarkerRegion = new RecognitionRegion
+        RecognitionRegion alignedMarkerRegion;
+        if (anchorMatch.Width > 0 && anchorMatch.Height > 0)
         {
-            Id = RecognitionRegionIds.BattleCaptureButton,
-            X = anchorMatch.X,
-            Y = anchorMatch.Y,
-            Width = anchorMatch.Width,
-            Height = anchorMatch.Height,
-            Enabled = true
-        };
+            // 四周留少量对齐与缩放余量，避免按钮在小尺度命中时导致禁止标记的基准尺度被搜索区裁掉。
+            var pad = Math.Max(2, (int)Math.Round(anchorMatch.Width * 0.05));
+            var alignedLeft = Math.Max(0, anchorMatch.X - pad);
+            var alignedTop = Math.Max(0, anchorMatch.Y - pad);
+            var alignedRight = Math.Min(frame.Width, anchorMatch.X + anchorMatch.Width + pad);
+            var alignedBottom = Math.Min(frame.Height, anchorMatch.Y + anchorMatch.Height + pad);
+            alignedMarkerRegion = new RecognitionRegion
+            {
+                Id = RecognitionRegionIds.BattleCaptureButton,
+                X = alignedLeft,
+                Y = alignedTop,
+                Width = Math.Max(0, alignedRight - alignedLeft),
+                Height = Math.Max(0, alignedBottom - alignedTop),
+                Enabled = true
+            };
+        }
+        else
+        {
+            alignedMarkerRegion = new RecognitionRegion
+            {
+                Id = RecognitionRegionIds.BattleCaptureButton,
+                Enabled = true
+            };
+        }
         var disabledMarkerMatchOptions = CreateScaledImageMatchOptions(
             CaptureButtonDisabledMarkerMatchOptions,
             frame,

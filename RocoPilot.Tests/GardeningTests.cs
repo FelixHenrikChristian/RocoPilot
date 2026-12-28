@@ -100,6 +100,7 @@ public sealed class GardeningTests
     [DataRow(1600)]
     [DataRow(1280)]
     [DataRow(960)]
+    [DataRow(854)]
     public async Task PocketIdentifiesVisibleSeedsQuantityAndEquippedState(int width)
     {
         var images = new ImageMatchingService();

@@ -833,6 +833,32 @@ public sealed class FlowerSeedScreenRecognizerTests
     }
 
     [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    public async Task RareFlowerConfirmationModalKeepsHeaderAndButtonsAlignedAtFourByThree()
+    {
+        // 在 1920×1440（4:3）画布垂直居中嵌入 1920×1080 弹窗画面，验证标题、挑战按钮与取消按钮同走 Center 锚点不错位。
+        using var source = LoadFixture("flower-seed-confirmation.png", 1920, 1080);
+        const int clientX = 12, clientY = 30, width = 1920, height = 1440;
+        var frameWidth = width + clientX;
+        var frameHeight = height + clientY;
+        var pixels = new byte[frameWidth * frameHeight * 4];
+        var padY = (height - source.Height) / 2;
+        for (var row = 0; row < source.Height; row++)
+        {
+            Array.Copy(source.Pixels, row * source.Width * 4, pixels,
+                ((clientY + padY + row) * frameWidth + clientX) * 4, source.Width * 4);
+        }
+        using var frame = new CapturedFrame(frameWidth, frameHeight, pixels);
+        var recognizer = new ManualChallengeScreenRecognizer(new ImageMatchingService(), new NameOcr(), new Catalog(), new Seasons(.70));
+
+        var screen = await recognizer.ReadAsync(frame, clientX, clientY, width, height, CancellationToken.None);
+
+        Assert.AreEqual(ManualChallengeScene.Confirmation, screen.Scene);
+        Assert.IsNotNull(screen.Button);
+        Assert.IsTrue(screen.Button.IsMatch);
+    }
+
+    [TestMethod]
     public async Task RealRareFlowerConfirmationUsesSharedHeaderAndFindsChallenge()
     {
         var images = new ImageMatchingService();

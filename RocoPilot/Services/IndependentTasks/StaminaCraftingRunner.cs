@@ -68,7 +68,7 @@ public sealed partial class StaminaCraftingRunner(IScreenCaptureService capture,
             Task<ImageMatchResult?> MakeButton() => Find("make", 1640, 1010, 1960, 1140);
             Task<ImageMatchResult?> BasicTitle() => Find("basic-title", 150, 0, 375, 115, .90);
             Task<ImageMatchResult?> Choices() => Find("choices", 1420, 620, 1950, 735, .90);
-            Task<ImageMatchResult?> SeasonTimer() => Find("timer", 550, 870, 1020, 971, .85);
+            Task<ImageMatchResult?> SeasonTimer() => FindSeasonTimerAsync(screen, token);
             Task<ImageMatchResult?> Maximum() => Find("max", 1460, 975, 1560, 1060);
 
             Task<ImageMatchResult?> ConvertTitle() => Find("convert-title", 150, 0, 375, 115);
@@ -182,7 +182,7 @@ public sealed partial class StaminaCraftingRunner(IScreenCaptureService capture,
                     case Step.SelectRecipe:
                         // 1600×900 的标题匹配分数略低，点击仍须同时命中赛季球角标。
                         if (await Find("recipe", 40, 0, 370, 115, .90) is not null &&
-                            await Find("badge", 250, 110, 1100, 906, .87) is { } badge &&
+                            await FindSeasonBadgeAsync(screen, token) is { } badge &&
                             await loop.ClickAsync(screen, badge, -45, 45))
                             loop.Advance(Step.SetAmount);
                         break;
@@ -280,6 +280,17 @@ public sealed partial class StaminaCraftingRunner(IScreenCaptureService capture,
             if (result is not null) return result;
         }
     }
+
+    // 赛季临近结束时角标与详情倒计时图标会变红，改用 OpenCvCCoeffNormalized 兼容深灰/黄/红等不同配色。
+    // 跨 854×480~2560×1440 实测：badge 正样本（深灰与红角标）≥ 0.6819、负样本 ≤ 0.3972；
+    // timer 正样本（实拍黄 ≥ 0.7780、实拍红 ≥ 0.6760）、负样本 ≤ 0.4895。
+    internal static Task<ImageMatchResult?> FindSeasonBadgeAsync(DailyTaskScreen screen, CancellationToken token) =>
+        screen.Find("stamina-crafting/badge", 250, 110, 1100, 906, token, .60,
+            algorithm: ImageMatchAlgorithm.OpenCvCCoeffNormalized);
+
+    internal static Task<ImageMatchResult?> FindSeasonTimerAsync(DailyTaskScreen screen, CancellationToken token) =>
+        screen.Find("stamina-crafting/timer", 550, 870, 1020, 971, token, .62,
+            algorithm: ImageMatchAlgorithm.OpenCvCCoeffNormalized);
 
     internal static SeasonStaminaKind DetectSeasonStaminaKind(CapturedFrame frame, DailyTaskScreen screen)
     {

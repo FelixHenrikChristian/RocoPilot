@@ -74,6 +74,166 @@ public class StaminaCraftingTests
     }
 
     [TestMethod]
+    [DataRow(2000)]
+    [DataRow(1280)]
+    [DataRow(960)]
+    public async Task DailyCraftsFromRedSeasonBadgeAcrossResolutions(int width)
+    {
+        var replay = new Replay("map-garden", width, insufficient: false, useReportedRecipe: false, useRedBadgeRecipe: true);
+        var runner = new StaminaCraftingRunner(replay, new ImageMatchingService(), replay, replay);
+        var window = new CaptureTargetWindow { Hwnd = 1, ClientWidth = width, ClientHeight = width * 9 / 16, ClientOffsetX = 12, ClientOffsetY = 30 };
+        var result = await runner.RunAsync(new(window, new(), new(), DateTimeOffset.Now),
+            IndependentTaskSettings.CreateDefault(), _ => { }, CancellationToken.None);
+        Assert.AreEqual("done", replay.Stage);
+        Assert.AreEqual("成功：已制造赛季球", result);
+    }
+
+    [TestMethod]
+    [DataRow(2560)]
+    [DataRow(2048)]
+    [DataRow(2000)]
+    [DataRow(1600)]
+    [DataRow(1280)]
+    [DataRow(1080)]
+    [DataRow(960)]
+    [DataRow(854)]
+    public async Task MatchesDarkAndRedSeasonBadgeAndTimerAcrossResolutions(int width)
+    {
+        var images = new ImageMatchingService();
+        var height = width * 9 / 16;
+        var window = new CaptureTargetWindow { Hwnd = 1, ClientWidth = width, ClientHeight = height, ClientOffsetX = 12, ClientOffsetY = 30 };
+        var scale = Math.Min(width / 2048d, height / 1152d);
+
+        string RequireScreenshot(params string[] parts)
+        {
+            var path = Path.Combine([SourceDirectory(), "LocalScreenshots", .. parts]);
+            if (!File.Exists(path)) Assert.Inconclusive($"缺少本地回放图：{path}");
+            return path;
+        }
+
+        // 1. 赛季临近结束时的红色角标原图（当前选中普通国王球，无赛季倒计时）。
+        var redBadgePath = RequireScreenshot("2026-12-30", "stamina-crafting", "season-red-badge-stalled.jpg");
+        using (var frame = FlowerSeedScreenRecognizerTests.LoadFixture(redBadgePath, width, height, 12, 30))
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            var badge = await StaminaCraftingRunner.FindSeasonBadgeAsync(screen, CancellationToken.None);
+            Assert.IsNotNull(badge, $"红角标应在 {width}×{height} 命中");
+            Assert.AreEqual(693d, (badge.X - 12) / scale, 15d, $"红角标 X 偏移 @ {width}");
+            Assert.AreEqual(469d, (badge.Y - 30) / scale, 15d, $"红角标 Y 偏移 @ {width}");
+            Assert.IsNull(await StaminaCraftingRunner.FindSeasonTimerAsync(screen, CancellationToken.None), $"未选中赛季球时不应命中倒计时 @ {width}");
+        }
+
+        // 遮去红色角标后，同页其余 12 颗咕噜球均不得误命中。
+        using (var frame = FlowerSeedScreenRecognizerTests.LoadFixture(redBadgePath, width, height, 12, 30, transform: mat =>
+        {
+            var sx = mat.Width / 2048d;
+            var sy = mat.Height / 1152d;
+            OpenCvSharp.Cv2.Rectangle(mat,
+                new OpenCvSharp.Rect((int)Math.Round(678 * sx), (int)Math.Round(458 * sy), (int)Math.Round(55 * sx), (int)Math.Round(55 * sy)),
+                new OpenCvSharp.Scalar(235, 240, 245), -1);
+        }))
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsNull(await StaminaCraftingRunner.FindSeasonBadgeAsync(screen, CancellationToken.None), $"遮去红角标后不应误命中 @ {width}");
+        }
+
+        // 2. 常规深灰角标原图（覆盖不同列位与未选中/已选中状态）。
+        var darkStalledPath = RequireScreenshot("2026-11-28", "stamina-crafting", "crafting-season-badge-stalled.png");
+        using (var frame = FlowerSeedScreenRecognizerTests.LoadFixture(darkStalledPath, width, height, 12, 30, transform: mat =>
+        {
+            using var client = new OpenCvSharp.Mat(mat, new OpenCvSharp.Rect(1, 31, 1600, 900));
+            using var copy = client.Clone();
+            copy.CopyTo(mat);
+        }))
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            var badge = await StaminaCraftingRunner.FindSeasonBadgeAsync(screen, CancellationToken.None);
+            Assert.IsNotNull(badge, $"深灰角标（1600×900 实拍）应在 {width}×{height} 命中");
+            Assert.AreEqual(536d, (badge.X - 12) / scale, 15d, $"深灰角标 X 偏移 @ {width}");
+            Assert.AreEqual(468d, (badge.Y - 30) / scale, 15d, $"深灰角标 Y 偏移 @ {width}");
+            Assert.IsNull(await StaminaCraftingRunner.FindSeasonTimerAsync(screen, CancellationToken.None));
+        }
+
+        var basicPath = RequireScreenshot("2026-11-25", "stamina-crafting", "basic-alchemy.png");
+        using (var frame = FlowerSeedScreenRecognizerTests.LoadFixture(basicPath, width, height, 12, 30))
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsNotNull(await StaminaCraftingRunner.FindSeasonBadgeAsync(screen, CancellationToken.None), $"basic-alchemy 深灰角标 @ {width}");
+            Assert.IsNull(await StaminaCraftingRunner.FindSeasonTimerAsync(screen, CancellationToken.None), $"basic-alchemy 无倒计时 @ {width}");
+        }
+
+        using (var frame = FlowerSeedScreenRecognizerTests.LoadFixture(basicPath, width, height, 12, 30, transform: mat =>
+        {
+            OpenCvSharp.Cv2.Rectangle(mat, new OpenCvSharp.Rect(678, 458, 55, 55), new OpenCvSharp.Scalar(235, 240, 245), -1);
+        }))
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsNull(await StaminaCraftingRunner.FindSeasonBadgeAsync(screen, CancellationToken.None), $"遮去深灰角标后不应误命中 @ {width}");
+        }
+
+        // 3. 详情栏倒计时图标：常规黄色实拍 + 临期红色实拍 + 仅保留倒计时文字的反例。
+        var selectedPath = RequireScreenshot("2026-11-07", "stamina-crafting", "season-selected.png");
+        using (var frame = FlowerSeedScreenRecognizerTests.LoadFixture(selectedPath, width, height, 12, 30))
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsNotNull(await StaminaCraftingRunner.FindSeasonBadgeAsync(screen, CancellationToken.None), $"season-selected 角标 @ {width}");
+            Assert.IsNotNull(await StaminaCraftingRunner.FindSeasonTimerAsync(screen, CancellationToken.None), $"season-selected 黄色倒计时 @ {width}");
+        }
+
+        using (var frame = FlowerSeedScreenRecognizerTests.LoadFixture(selectedPath, width, height, 12, 30, transform: mat =>
+        {
+            OpenCvSharp.Cv2.Rectangle(mat, new OpenCvSharp.Rect(835, 905, 36, 36), new OpenCvSharp.Scalar(48, 48, 45), -1);
+        }))
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsNull(await StaminaCraftingRunner.FindSeasonTimerAsync(screen, CancellationToken.None), $"遮去黄色倒计时图标后不应误命中文字 @ {width}");
+        }
+
+        var redSelectedPath = RequireScreenshot("2026-12-30", "stamina-crafting", "season-red-timer-selected.jpg");
+        using (var frame = FlowerSeedScreenRecognizerTests.LoadFixture(redSelectedPath, width, height, 12, 30))
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsNotNull(await StaminaCraftingRunner.FindSeasonBadgeAsync(screen, CancellationToken.None), $"选中态红角标 @ {width}");
+            var redTimer = await StaminaCraftingRunner.FindSeasonTimerAsync(screen, CancellationToken.None);
+            Assert.IsNotNull(redTimer, $"临期红色倒计时实拍应在 {width}×{height} 命中");
+            Assert.AreEqual(821d, (redTimer.X - 12) / scale, 15d, $"红色倒计时 X 偏移 @ {width}");
+            Assert.AreEqual(914d, (redTimer.Y - 30) / scale, 15d, $"红色倒计时 Y 偏移 @ {width}");
+            Assert.AreEqual(StaminaCraftingRunner.SeasonStaminaKind.Blue, StaminaCraftingRunner.DetectSeasonStaminaKind(frame, screen), $"临期红倒计时选中态蓝星体力 @ {width}");
+        }
+
+        using (var frame = FlowerSeedScreenRecognizerTests.LoadFixture(redSelectedPath, width, height, 12, 30, transform: mat =>
+        {
+            var sx = mat.Width / 2048d;
+            var sy = mat.Height / 1152d;
+            OpenCvSharp.Cv2.Rectangle(mat,
+                new OpenCvSharp.Rect((int)Math.Round(812 * sx), (int)Math.Round(905 * sy), (int)Math.Round(38 * sx), (int)Math.Round(38 * sy)),
+                new OpenCvSharp.Scalar(43, 44, 42), -1);
+        }))
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsNull(await StaminaCraftingRunner.FindSeasonTimerAsync(screen, CancellationToken.None), $"遮去红色倒计时图标后不应误命中文字 @ {width}");
+        }
+
+        var blueStaminaPath = RequireScreenshot("2026-12-19", "stamina-crafting", "season-blue-stamina.jpg");
+        using (var frame = FlowerSeedScreenRecognizerTests.LoadFixture(blueStaminaPath, width, height, 12, 30))
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsNotNull(await StaminaCraftingRunner.FindSeasonBadgeAsync(screen, CancellationToken.None), $"season-blue-stamina 角标 @ {width}");
+            Assert.IsNotNull(await StaminaCraftingRunner.FindSeasonTimerAsync(screen, CancellationToken.None), $"season-blue-stamina 倒计时 @ {width}");
+        }
+
+        // 4. 其他炼金页签（含家园烹饪的沙漏图标）不得误命中角标或赛季倒计时。
+        foreach (var file in new[] { "convert-mark-selected-max-one.png", "pet-supplies.png", "cooking-pudding.png" })
+        {
+            var path = RequireScreenshot("2026-11-29", "stamina-crafting", file);
+            using var frame = FlowerSeedScreenRecognizerTests.LoadFixture(path, width, height, 12, 30);
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsNull(await StaminaCraftingRunner.FindSeasonBadgeAsync(screen, CancellationToken.None), $"{file} 不应误命中角标 @ {width}");
+            Assert.IsNull(await StaminaCraftingRunner.FindSeasonTimerAsync(screen, CancellationToken.None), $"{file} 不应误命中倒计时 @ {width}");
+        }
+    }
+
+    [TestMethod]
     [DataRow(2048)]
     [DataRow(1600)]
     [DataRow(1280)]
@@ -204,7 +364,7 @@ public class StaminaCraftingTests
     private static string SourceDirectory([System.Runtime.CompilerServices.CallerFilePath] string path = "")
         => Path.GetDirectoryName(path)!;
 
-    private sealed class Replay(string initialMap, int width, bool insufficient, bool useReportedRecipe, string? firstMarkRecipe = null, bool purpleFallback = false) : IScreenCaptureService, IMouseInputService, IKeyboardInputService
+    private sealed class Replay(string initialMap, int width, bool insufficient, bool useReportedRecipe, string? firstMarkRecipe = null, bool purpleFallback = false, bool useRedBadgeRecipe = false) : IScreenCaptureService, IMouseInputService, IKeyboardInputService
     {
         public string Stage = "start";
         private int _frames;
@@ -252,11 +412,16 @@ public class StaminaCraftingTests
             var useReportedFrame = useReportedRecipe && name is "recipe-list-marked" or "basic-alchemy";
             if (useReportedFrame)
                 path = Path.Combine(SourceDirectory(), "LocalScreenshots", "2026-11-28", "stamina-crafting", "crafting-season-badge-stalled.png");
+            var useRedBadgeFrame = useRedBadgeRecipe && name is "recipe-list-marked" or "basic-alchemy";
+            if (useRedBadgeFrame)
+                path = Path.Combine(SourceDirectory(), "LocalScreenshots", "2026-12-30", "stamina-crafting", "season-red-badge-stalled.jpg");
+            if (useRedBadgeRecipe && name == "slider-maximum")
+                path = Path.Combine(SourceDirectory(), "LocalScreenshots", "2026-12-30", "stamina-crafting", "season-red-timer-selected.jpg");
             if (name == "legendary-skip") path = Path.Combine(SourceDirectory(), "Fixtures", name + ".png");
             if (!File.Exists(path)) Assert.Inconclusive($"缺少本地回放图：{path}");
             var frame = FlowerSeedScreenRecognizerTests.LoadFixture(path, width, width * 9 / 16, 12, 30, transform: mat =>
             {
-                if (useReportedFrame || name == "recipe-list-marked")
+                if (!useRedBadgeFrame && (useReportedFrame || name == "recipe-list-marked"))
                 {
                     var clientArea = useReportedFrame ? new OpenCvSharp.Rect(1, 31, 1600, 900) : new OpenCvSharp.Rect(2, 45, 2048, 1152);
                     using var client = new OpenCvSharp.Mat(mat, clientArea);

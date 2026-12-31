@@ -647,6 +647,55 @@ public sealed class RuntimeTaskStartupTests
             Assert.AreEqual(action != AutoBattleEncounterRelievedAction.ReleaseSkill, fixture.Battle.IsEncounterRelieved);
             CollectionAssert.AreEqual(expectedSequence.Length == 0 ? Array.Empty<string>() : new[] { expectedSequence },
                 fixture.Keyboard.Sequences);
+            var snapshot = fixture.Overlay.Snapshot!;
+            var island = InfoOverlayIslandPresentation.Resolve(snapshot, null, snapshot.UpdatedAt);
+            if (action == AutoBattleEncounterRelievedAction.NoAction)
+                Assert.IsNull(island);
+            else
+                Assert.AreEqual("血脉未识别 · 已发送", island?.Description);
+        }
+        finally { await fixture.Runtime.StopAsync(); }
+    }
+
+    [TestMethod]
+    public async Task FilteredEncounterKeepsBloodlineOnSkillTurnsOnlyUntilBattleEnds()
+    {
+        using var fixture = new StartupFixture(sceneRecognition: true, battleRecognition: true);
+        fixture.Catalog.Document.Spirits.Add(new() { Id = "1", Name = "雪巨人" });
+        fixture.Ocr.ReadName = () => Task.FromResult("美好的记忆");
+        try
+        {
+            await fixture.StartBattleAsync(AutoBattleEncounterRelievedAction.Capture);
+            fixture.Matching.CaptureButtonState = EncounterCaptureButtonState.Disabled;
+            await fixture.ProcessFrameAsync();
+            await fixture.ProcessFrameAsync();
+            Assert.AreEqual("", fixture.Overlay.Snapshot!.Activity!.Description, "破盾技能不显示血脉。");
+
+            fixture.Matching.CaptureButtonState = EncounterCaptureButtonState.Enabled;
+            fixture.Ocr.ReadName = () => Task.FromResult("雪巨人");
+            await fixture.ScanOcrAsync();
+            foreach (var skill in new[] { "技能 2", "技能 3" })
+            {
+                fixture.Matching.MatchedTemplate = "battle-chat.png";
+                await fixture.ProcessFrameAsync();
+                fixture.Matching.MatchedTemplate = "battle-button-skill.png";
+                await fixture.ProcessFrameAsync();
+                await fixture.ProcessFrameAsync();
+                var snapshot = fixture.Overlay.Snapshot!;
+                var island = InfoOverlayIslandPresentation.Resolve(snapshot, null, snapshot.UpdatedAt);
+                Assert.AreEqual(skill, island?.Title);
+                Assert.AreEqual("雪巨人 · 普通/混血血脉 · 已发送", island?.Description);
+            }
+
+            fixture.Matching.MatchedTemplate = null;
+            fixture.Matching.MagicPoints = 4;
+            await fixture.ProcessFrameAsync();
+            Assert.IsNull(fixture.Overlay.Snapshot!.Activity);
+            fixture.Matching.MagicPoints = 0;
+            fixture.Matching.MatchedTemplate = "battle-button-skill.png";
+            await fixture.ProcessFrameAsync();
+            await fixture.ProcessFrameAsync();
+            Assert.AreEqual("", fixture.Overlay.Snapshot!.Activity!.Description, "下一场普通战斗不应带上血脉。");
         }
         finally { await fixture.Runtime.StopAsync(); }
     }

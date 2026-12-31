@@ -114,12 +114,9 @@ public sealed partial class RuntimeTaskService
         var kind = plan.Action == AutoBattleAction.Capture ? InfoOverlayActivityKind.Capture
             : plan.Action == AutoBattleAction.EnergyRecovery || title == "回能" ? InfoOverlayActivityKind.EnergyRecovery
             : InfoOverlayActivityKind.Skill;
-        var isCustomSequence = plan.Action == AutoBattleAction.Skill && plan.FallbackSequence is null;
-        var bloodline = _battle.Bloodline;
-        var description = plan.Action == AutoBattleAction.Capture
-            ? bloodline == EncounterBloodlineKind.Unrecognized ? string.Empty
-                : $"{AutoBattleSettingsRules.GetBloodlineDisplay(bloodline)}血脉"
-            : isCustomSequence && plan.DisplayKey != plan.Sequence ? plan.DisplayKey : string.Empty;
+        // 选择「战技」时控制器不切换策略，仍以捕捉按钮确认的奇遇解除状态为准。
+        var description = InfoOverlayIslandPresentation.BattleInputDescription(plan,
+            _encounterCaptureButtonStateTracker.IsRelieved ? _battle.Bloodline : null);
         RefreshOverlayActivity(state, _overlayActivities.Publish(battleId, turn.Id,
             $"input:{turn.Id}:{plan.Action}:{sequence}", kind, title,
             description,

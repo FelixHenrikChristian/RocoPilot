@@ -12,6 +12,18 @@ public sealed record InfoOverlayIslandPresentation(string Category, string Title
             : plan.DisplayKey == "X" ? "回能" : "自定义动作"
     };
 
+    internal static string BattleInputDescription(AutoBattlePlan plan, EncounterBloodlineKind? bloodline)
+    {
+        var isCustomSequence = plan.Action == AutoBattleAction.Skill && plan.FallbackSequence is null;
+        var customName = isCustomSequence && plan.DisplayKey != plan.Sequence ? plan.DisplayKey : string.Empty;
+        if (bloodline is null) return customName;
+
+        var bloodlineText = bloodline == EncounterBloodlineKind.Unrecognized
+            ? "血脉未识别"
+            : $"{AutoBattleSettingsRules.GetBloodlineDisplay(bloodline.Value)}血脉";
+        return Join(bloodlineText, customName);
+    }
+
     public static InfoOverlayIslandPresentation? Resolve(InfoOverlaySnapshot snapshot, InfoOverlayNotice? uidNotice, DateTimeOffset now)
     {
         // 展开区三行语义固定：Category=当前步骤（小字），Title=具体内容（大字），Description=对象 · 结果（小字）。

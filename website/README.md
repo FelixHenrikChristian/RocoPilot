@@ -83,7 +83,7 @@ config:
         highlights:
           - icon: lucide:layers
             title: 灵动岛与奇遇计数面板
-            description: 顶部动态展开三行操作状态与异色保护提示，右侧悬浮实时更新奇遇累计。
+            description: 灵动岛显示战斗操作和异色保护提示，奇遇解除后每回合附上血脉。右侧面板实时更新奇遇次数。
           - icon: lucide:zap
             title: 多套自动战斗配置
             description: 自由编排技能顺序、自定义动作、奇遇解除操作，以及血脉和精灵名单捕捉筛选。

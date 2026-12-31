@@ -257,9 +257,8 @@
                                     Grid.Column="1"
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="按提示文字识别血脉，不区分赛季。无法识别时使用「未识别」选项。"
-                                    TextWrapping="Wrap"
-                                    ToolTipService.ToolTip="识别提示中的「奇异、混乱、污染、特性」。" />
+                                    Text="当前赛季未启用或无法识别血脉时，将使用「未识别」选项。"
+                                    TextWrapping="Wrap" />
                             </Grid>
                         </Border>
                     </StackPanel>

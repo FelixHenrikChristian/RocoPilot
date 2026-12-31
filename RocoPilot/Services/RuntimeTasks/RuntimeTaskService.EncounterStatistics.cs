@@ -143,18 +143,17 @@ public sealed partial class RuntimeTaskService
         long battleId,
         CancellationToken cancellationToken)
     {
-        var bloodlineTipTask = RecognizeAndApplyBloodlineTipAsync(state, frame, battleId, cancellationToken);
         var season = _encounterSeasonConfigService.GetCurrentSeason();
         if (season is null)
         {
-            await bloodlineTipTask;
             return;
         }
 
-        var previewTask = state.Options.RecognitionOverlayEnabled
-            ? _frameRecognizer.RecognizeRegionTextAsync(state, frame, BattleTipRegionIds, cancellationToken)
-            : Task.CompletedTask;
-        await Task.WhenAll(previewTask, bloodlineTipTask);
+        if (state.Options.RecognitionOverlayEnabled)
+        {
+            await _frameRecognizer.RecognizeRegionTextAsync(state, frame, BattleTipRegionIds, cancellationToken);
+        }
+
         if (battleId != _battle.BattleId) return;
         await TryRecordEncounterAfterRelievedAsync(
             state,
@@ -166,61 +165,9 @@ public sealed partial class RuntimeTaskService
         await UpdateRuntimeSpiritNameAsync(state, frame, battleId, cancellationToken);
     }
 
-    private async Task RecognizeAndApplyBloodlineTipAsync(
-        RuntimeTaskState state,
-        CapturedFrame frame,
-        long battleId,
-        CancellationToken cancellationToken)
-    {
-        if (!EncounterBloodlineRecognition.IsAvailable(state.RecognitionRegionConfig))
-        {
-            return;
-        }
-
-        var afterRelief = _battle.IsEncounterRelieved;
-        var tipText = await _frameRecognizer.TryRecognizeRegionTextAsync(
-            state,
-            frame,
-            EncounterBloodlineRecognition.RegionIds,
-            cancellationToken);
-        var capturedAt = frame.CapturedAt;
-        for (var attempt = 0; ; attempt++)
-        {
-            if (tipText is null) return;
-            if (EncounterBloodlineRecognition.IsUnrelatedCombatTip(tipText)) tipText = string.Empty;
-            if (EncounterBloodlineRecognition.TryParse(tipText, out var kind))
-            {
-                if (_battle.ObserveBloodline(battleId, kind))
-                {
-                    _logger.LogInformation("血脉识别：{Bloodline}血脉", EncounterBloodlineRecognition.GetDisplayName(kind));
-                    _logger.LogDebug("血脉提示原文：{TipText}", LoggingHelper.FormatLogText(tipText));
-                }
-
-                return;
-            }
-
-            if (afterRelief) _battle.ObserveUnparsedBloodlineTip(battleId, !string.IsNullOrWhiteSpace(tipText));
-
-            // 长提示可能只识别到一部分，趁台词仍在画面上复查新帧。
-            if (attempt >= 2 || TextMatchingHelper.CountChineseCharacters(tipText) < 8
-                || _battle.Bloodline != EncounterBloodlineKind.Unrecognized || _battle.IsSuspendedForShiny)
-                return;
-
-            await Task.Delay(RuntimeRecognitionDefaults.FrameCaptureIntervalMs, cancellationToken);
-            using var next = _session?.RentFrame(battleId);
-            if (next is null || _isSuspended || _scene != GameScene.Battle || battleId != _battle.BattleId) return;
-            if (next.CapturedAt <= capturedAt) continue;
-            capturedAt = next.CapturedAt;
-            afterRelief = _battle.IsEncounterRelieved;
-            tipText = await _frameRecognizer.TryRecognizeRegionTextAsync(
-                state, next, EncounterBloodlineRecognition.RegionIds, cancellationToken);
-        }
-    }
-
     private async Task UpdateEncounterCaptureButtonStateAsync(
         RuntimeTaskState state,
         CapturedFrame frame,
-        BattleScreen screen,
         CancellationToken cancellationToken)
     {
         var season = _encounterSeasonConfigService.GetCurrentSeason();
@@ -233,7 +180,7 @@ public sealed partial class RuntimeTaskService
             state,
             frame,
             cancellationToken);
-        await ApplyS5OpeningCaptureButtonStateAsync(state, frame, season, screen, observation, cancellationToken);
+        ApplyEncounterCaptureButtonState(season, observation);
     }
 
     private async Task<EncounterCaptureButtonObservation> RecognizeEncounterCaptureButtonStateAsync(
@@ -335,11 +282,11 @@ public sealed partial class RuntimeTaskService
 
     private void ApplyEncounterCaptureButtonState(
         EncounterSeasonDefinition season,
-        EncounterCaptureButtonObservation observation, string? openingEvidenceSource)
+        EncounterCaptureButtonObservation observation)
     {
-        if (_encounterCaptureButtonStateTracker.Observe(observation.State, openingEvidenceSource is not null))
+        if (_encounterCaptureButtonStateTracker.Observe(observation.State))
         {
-            var source = openingEvidenceSource ?? "捕捉按钮状态";
+            const string source = "捕捉按钮状态";
             _logger.LogInformation("奇遇效果已解除（{Source}）", source);
             _logger.LogDebug(
                 "奇遇解除判定：Season={SeasonId}, Algorithm={Algorithm}, EnabledScore={EnabledScore:F3}, DisabledScore={DisabledScore:F3}, DisabledMarkerScore={DisabledMarkerScore:F3}, EnabledConfirmations={EnabledConfirmationCount}/{RequiredEnabledConfirmationCount}",
@@ -598,7 +545,6 @@ public sealed partial class RuntimeTaskService
         }
 
         _encounterCaptureButtonStateTracker.Reset();
-        ResetS5OpeningState();
     }
 
     private async Task<string> MatchRecognizedSpiritNameAsync(

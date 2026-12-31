@@ -441,4 +441,16 @@ public static class AutoBattleSettingsRules
             _ => "回能"
         };
     }
+
+    public static string GetBloodlineDisplay(EncounterBloodlineKind kind)
+    {
+        return kind switch
+        {
+            EncounterBloodlineKind.QiYi => "奇异",
+            EncounterBloodlineKind.HunXue => "混血",
+            EncounterBloodlineKind.WuRan => "污染",
+            EncounterBloodlineKind.Normal => "普通",
+            _ => "未识别"
+        };
+    }
 }

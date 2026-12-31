@@ -75,8 +75,7 @@ public sealed partial class RuntimeTaskService
         {
             var turn = _battle.CurrentTurn;
             if (turn is null || _isSuspended || _battle.IsSuspendedForShiny) return;
-            var plan = _battle.PlanSkillSelection(
-                settings, EncounterBloodlineRecognition.IsAvailable(state.RecognitionRegionConfig), now);
+            var plan = _battle.PlanSkillSelection(settings, bloodlineRecognitionAvailable: false, now);
             if (plan.Action == AutoBattleAction.Skill && ShouldHoldAutoBattleAttackForUnconfirmedEncounterRelief())
             {
                 return;

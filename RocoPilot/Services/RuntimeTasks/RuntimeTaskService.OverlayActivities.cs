@@ -102,7 +102,7 @@ public sealed partial class RuntimeTaskService
         var bloodline = _battle.Bloodline;
         var description = plan.Action == AutoBattleAction.Capture
             ? bloodline == EncounterBloodlineKind.Unrecognized ? string.Empty
-                : $"{EncounterBloodlineRecognition.GetDisplayName(bloodline)}血脉"
+                : $"{AutoBattleSettingsRules.GetBloodlineDisplay(bloodline)}血脉"
             : isCustomSequence && plan.DisplayKey != plan.Sequence ? plan.DisplayKey : string.Empty;
         RefreshOverlayActivity(state, _overlayActivities.Publish(battleId, turn.Id,
             $"input:{turn.Id}:{plan.Action}:{sequence}", kind, title,

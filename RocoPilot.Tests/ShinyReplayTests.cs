@@ -23,7 +23,6 @@ public sealed class ShinyReplayTests
 
     [TestMethod]
     [DataRow("battle-transform", false, RecognitionRegionIds.BattleShinyTip)]
-    [DataRow("battle-transform", false, RecognitionRegionIds.BattleBloodlineTip)]
     [DataRow("battle-discovery", false, RecognitionRegionIds.BattleShinyTip)]
     [DataRow("video-chess", true, RecognitionRegionIds.BattleShinyTip)]
     public async Task ReplaysActualRegion(string name, bool video, string regionId)

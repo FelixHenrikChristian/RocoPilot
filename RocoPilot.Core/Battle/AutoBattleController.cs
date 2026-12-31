@@ -42,8 +42,6 @@ public sealed class AutoBattleController
     private EncounterBloodlineKind _bloodline = EncounterBloodlineKind.Unrecognized;
     private DateTimeOffset? _captureWaitStartedAt;
     private string _enemyName = string.Empty;
-    // null 表示尚无有效 OCR 采样；只要出现过文字，后续空帧就不能覆盖它。
-    private bool? _bloodlineTipHadText;
     private (bool Capture, string Description)? _captureDecision;
 
     public long BattleId { get { lock (_gate) return _battleId; } }
@@ -200,21 +198,11 @@ public sealed class AutoBattleController
         }
     }
 
-    public void ObserveUnparsedBloodlineTip(long battleId, bool hasText)
-    {
-        lock (_gate)
-        {
-            if (battleId == _battleId && _encounterRelieved && _captureDecision is null)
-                _bloodlineTipHadText = _bloodlineTipHadText == true || hasText;
-        }
-    }
-
     public void ResetEncounterRelief()
     {
         lock (_gate)
         {
             _encounterRelieved = false;
-            _bloodlineTipHadText = null;
             _bloodline = EncounterBloodlineKind.Unrecognized;
             _captureWaitStartedAt = null;
             _captureDecision = null;
@@ -277,17 +265,8 @@ public sealed class AutoBattleController
             var missingBloodline = filter.IsEnabled && available && _bloodline == EncounterBloodlineKind.Unrecognized;
             var waitForBloodline = canWait && missingBloodline;
             var waitForName = canWait && _enemyName.Length == 0 && spiritFilter.ActiveChains.Count > 0;
-            if (!canWait && missingBloodline && _bloodlineTipHadText == false)
-                _bloodline = EncounterBloodlineKind.Normal;
 
-            var bloodlineName = _bloodline switch
-            {
-                EncounterBloodlineKind.QiYi => "奇异",
-                EncounterBloodlineKind.HunXue => "混血",
-                EncounterBloodlineKind.WuRan => "污染",
-                EncounterBloodlineKind.Normal => "普通",
-                _ => "未识别"
-            };
+            var bloodlineName = AutoBattleSettingsRules.GetBloodlineDisplay(_bloodline);
             var exclusion = waitForName ? string.Empty : spiritFilter.GetExclusionReason(_enemyName);
             if (exclusion.Length == 0 && filter.IsEnabled && !waitForBloodline && !filter.ShouldCapture(_bloodline))
                 exclusion = $"{bloodlineName}血脉不在捕捉范围内";

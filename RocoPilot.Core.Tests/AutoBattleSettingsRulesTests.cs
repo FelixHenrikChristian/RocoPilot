@@ -339,4 +339,37 @@ public sealed class AutoBattleSettingsRulesTests
         Assert.AreEqual("主力", source.NormalReleaseConfigs[0].Name.Trim());
         Assert.AreEqual(string.Empty, source.NormalReleaseConfigs[1].Name);
     }
+
+    [TestMethod]
+    public void DefaultBloodlineFilterCapturesQiYiWuRanAndUnrecognized()
+    {
+        var filter = BloodlineCaptureFilterSettings.CreateDefault();
+
+        Assert.IsTrue(filter.ShouldCapture(EncounterBloodlineKind.QiYi));
+        Assert.IsTrue(filter.ShouldCapture(EncounterBloodlineKind.WuRan));
+        Assert.IsTrue(filter.ShouldCapture(EncounterBloodlineKind.Unrecognized));
+        Assert.IsFalse(filter.ShouldCapture(EncounterBloodlineKind.HunXue));
+        Assert.IsFalse(filter.ShouldCapture(EncounterBloodlineKind.Normal));
+    }
+
+    [TestMethod]
+    public void DisabledBloodlineFilterAlwaysCaptures()
+    {
+        var filter = BloodlineCaptureFilterSettings.CreateDefault();
+        filter.IsEnabled = false;
+        filter.CaptureQiYi = false;
+
+        Assert.IsTrue(filter.ShouldCapture(EncounterBloodlineKind.QiYi));
+        Assert.IsTrue(filter.ShouldCapture(EncounterBloodlineKind.Normal));
+    }
+
+    [TestMethod]
+    public void GetBloodlineDisplayReturnsExpectedChineseNames()
+    {
+        Assert.AreEqual("奇异", AutoBattleSettingsRules.GetBloodlineDisplay(EncounterBloodlineKind.QiYi));
+        Assert.AreEqual("混血", AutoBattleSettingsRules.GetBloodlineDisplay(EncounterBloodlineKind.HunXue));
+        Assert.AreEqual("污染", AutoBattleSettingsRules.GetBloodlineDisplay(EncounterBloodlineKind.WuRan));
+        Assert.AreEqual("普通", AutoBattleSettingsRules.GetBloodlineDisplay(EncounterBloodlineKind.Normal));
+        Assert.AreEqual("未识别", AutoBattleSettingsRules.GetBloodlineDisplay(EncounterBloodlineKind.Unrecognized));
+    }
 }

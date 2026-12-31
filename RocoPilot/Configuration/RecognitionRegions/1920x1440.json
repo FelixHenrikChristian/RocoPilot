@@ -11,14 +11,6 @@
       "enabled": true
     },
     {
-      "id": "s5-opening-ten-percent",
-      "x": 1655,
-      "y": 85,
-      "width": 230,
-      "height": 53,
-      "enabled": true
-    },
-    {
       "id": "battle-enemy-name",
       "x": 1679,
       "y": 66,
@@ -96,14 +88,6 @@
       "y": 1303,
       "width": 96,
       "height": 91,
-      "enabled": true
-    },
-    {
-      "id": "battle-tip-bloodline",
-      "x": 1270,
-      "y": 151,
-      "width": 650,
-      "height": 52,
       "enabled": true
     }
   ]

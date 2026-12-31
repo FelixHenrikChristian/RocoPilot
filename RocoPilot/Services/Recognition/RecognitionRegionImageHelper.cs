@@ -139,7 +139,7 @@ internal static class RecognitionRegionImageHelper
                 || clientHeight != frame.Height);
     }
 
-    internal static byte[] CropFrame(CapturedFrame frame, RecognitionRegion region)
+    private static byte[] CropFrame(CapturedFrame frame, RecognitionRegion region)
     {
         var expectedLength = checked(frame.Width * frame.Height * 4);
         if (frame.PixelByteLength < expectedLength)

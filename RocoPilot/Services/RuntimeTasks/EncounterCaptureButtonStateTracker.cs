@@ -95,15 +95,14 @@ internal sealed class EncounterCaptureButtonStateTracker
         {
             lock (_syncRoot)
             {
-                return (_hasSeenDisabled || _consecutiveEnabledCount > 0)
+                return _hasSeenDisabled
                     && !_isRelieved
                     && _currentState != EncounterCaptureButtonState.Disabled;
             }
         }
     }
 
-    // S5Opening 提供当前帧的开场证据；仍须连续两帧确认，且不改变 HasSeenDisabled。
-    public bool Observe(EncounterCaptureButtonState state, bool openingEvidence = false)
+    public bool Observe(EncounterCaptureButtonState state)
     {
         lock (_syncRoot)
         {
@@ -120,7 +119,7 @@ internal sealed class EncounterCaptureButtonStateTracker
                 return false;
             }
 
-            if (state != EncounterCaptureButtonState.Enabled || !(_hasSeenDisabled || openingEvidence))
+            if (state != EncounterCaptureButtonState.Enabled || !_hasSeenDisabled)
             {
                 _consecutiveEnabledCount = 0;
                 return false;

@@ -65,10 +65,9 @@ public sealed class OnnxOcrSingleLineTextRecognitionBackend : IDisposable
         var recognizer = _recognizer.Value
             ?? throw new InvalidOperationException("The ONNX OCR recognizer is unavailable.");
 
-        // 内置异色和血脉横幅缩到 48 像素高后，等比宽度约为 580–601 像素。
+        // 内置异色横幅缩到 48 像素高后，等比宽度约为 585–601 像素。
         var regionId = region.Id?.Trim();
         var maximumWidth = string.Equals(regionId, RecognitionRegionIds.BattleShinyTip, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(regionId, RecognitionRegionIds.BattleBloodlineTip, StringComparison.OrdinalIgnoreCase)
             ? BattleBannerMaximumWidth
             : DefaultMaximumWidth;
 

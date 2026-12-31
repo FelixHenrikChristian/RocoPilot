@@ -584,10 +584,6 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
                                 else
                                     session.ClearFrame();
                             }
-                            else
-                            {
-                                CacheS5OpeningTip(state, frame, sceneScan: false, cancellationToken);
-                            }
                         }
                     }
                     finally
@@ -728,7 +724,6 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
         var match = await _gameScene.RecognizeAsync(state, frame, cancellationToken);
         if (_scene != match.Scene) _logger.LogDebug("游戏场景变化：{Previous} → {Current}", _scene, match.Scene);
         _scene = match.Scene;
-        CacheS5OpeningTip(state, frame, sceneScan: true, cancellationToken);
         switch (match.Scene)
         {
             case GameScene.World:
@@ -824,7 +819,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
         BattleScreen screen,
         CancellationToken cancellationToken)
     {
-        await UpdateEncounterCaptureButtonStateAsync(state, frame, screen, cancellationToken);
+        await UpdateEncounterCaptureButtonStateAsync(state, frame, cancellationToken);
         // 先更新当前状态，长按键序列执行期间也能显示正确的状态和动作。
         Volatile.Write(ref _lastInfoOverlayStatus, screen switch
         {
@@ -836,14 +831,14 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
 
         switch (screen)
         {
-            case BattleScreen.SkillSelection when !IsS5OpeningTipReadPending:
+            case BattleScreen.SkillSelection:
                 var recovered = !_battle.IsSuspendedForShiny
                     && await TryHandleAutoBattleSkillReleaseFailureAsync(state, frame, cancellationToken);
                 if (!recovered) await HandleAutoBattleSkillSelectionAsync(state, cancellationToken);
                 break;
             case BattleScreen.PetSwitching:
                 CompleteAutoBattleSkillSelectionState();
-                if (!IsS5OpeningTipReadPending && !_battle.IsSuspendedForShiny)
+                if (!_battle.IsSuspendedForShiny)
                     await HandleAutoBattlePetSwitchingAsync(state, cancellationToken);
                 break;
             case BattleScreen.Chat:

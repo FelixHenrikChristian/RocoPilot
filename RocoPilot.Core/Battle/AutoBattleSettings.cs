@@ -348,6 +348,7 @@ public sealed class BloodlineCaptureFilterSettings
             EncounterBloodlineKind.HunXue => CaptureHunXue,
             EncounterBloodlineKind.WuRan => CaptureWuRan,
             EncounterBloodlineKind.Normal => CaptureNormal,
+            EncounterBloodlineKind.NormalOrHunXue => CaptureNormal || CaptureHunXue,
             _ => CaptureUnrecognized
         };
     }
@@ -362,7 +363,11 @@ public enum EncounterBloodlineKind
     Normal = 1,
     QiYi = 2,
     HunXue = 3,
-    WuRan = 4
+    WuRan = 4,
+    /// <summary>
+    /// 无法在战斗中区分普通与混血的合集（如 S6「美好的记忆」）；命中条件为普通或混血任一开启。
+    /// </summary>
+    NormalOrHunXue = 5
 }
 
 public sealed class AutoBattleReleaseStep

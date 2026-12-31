@@ -208,7 +208,6 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <ToggleButton
                                 Grid.Column="0"
@@ -224,18 +223,12 @@
                                 Style="{StaticResource BloodlineOptionStyle}" />
                             <ToggleButton
                                 Grid.Column="2"
-                                Content="混血"
-                                IsChecked="{x:Bind Editor.CaptureBloodlineHunXue, Mode=TwoWay}"
+                                Content="普通 / 混血"
+                                IsChecked="{x:Bind Editor.CaptureBloodlineNormalOrHunXue, Mode=TwoWay}"
                                 IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}"
                                 Style="{StaticResource BloodlineOptionStyle}" />
                             <ToggleButton
                                 Grid.Column="3"
-                                Content="普通"
-                                IsChecked="{x:Bind Editor.CaptureBloodlineNormal, Mode=TwoWay}"
-                                IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}"
-                                Style="{StaticResource BloodlineOptionStyle}" />
-                            <ToggleButton
-                                Grid.Column="4"
                                 Content="未识别"
                                 IsChecked="{x:Bind Editor.CaptureBloodlineUnrecognized, Mode=TwoWay}"
                                 IsEnabled="{x:Bind Editor.BloodlineCaptureFilterOptionsEnabled, Mode=OneWay}"
@@ -257,7 +250,7 @@
                                     Grid.Column="1"
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="当前赛季未启用或无法识别血脉时，将使用「未识别」选项。"
+                                    Text="S6 赛季通过云朵名称识别血脉（酸涩=污染、奇妙=奇异、美好=普通/混血）；未识别到血脉时将使用「未识别」选项。"
                                     TextWrapping="Wrap" />
                             </Grid>
                         </Border>

@@ -350,6 +350,26 @@ public sealed class AutoBattleSettingsRulesTests
         Assert.IsTrue(filter.ShouldCapture(EncounterBloodlineKind.Unrecognized));
         Assert.IsFalse(filter.ShouldCapture(EncounterBloodlineKind.HunXue));
         Assert.IsFalse(filter.ShouldCapture(EncounterBloodlineKind.Normal));
+        Assert.IsFalse(filter.ShouldCapture(EncounterBloodlineKind.NormalOrHunXue));
+    }
+
+    [TestMethod]
+    public void NormalOrHunXueCapturesWhenEitherNormalOrHunXueIsEnabled()
+    {
+        var onlyNormal = BloodlineCaptureFilterSettings.CreateDefault();
+        onlyNormal.CaptureNormal = true;
+        onlyNormal.CaptureHunXue = false;
+        Assert.IsTrue(onlyNormal.ShouldCapture(EncounterBloodlineKind.NormalOrHunXue));
+
+        var onlyHunXue = BloodlineCaptureFilterSettings.CreateDefault();
+        onlyHunXue.CaptureNormal = false;
+        onlyHunXue.CaptureHunXue = true;
+        Assert.IsTrue(onlyHunXue.ShouldCapture(EncounterBloodlineKind.NormalOrHunXue));
+
+        var neither = BloodlineCaptureFilterSettings.CreateDefault();
+        neither.CaptureNormal = false;
+        neither.CaptureHunXue = false;
+        Assert.IsFalse(neither.ShouldCapture(EncounterBloodlineKind.NormalOrHunXue));
     }
 
     [TestMethod]
@@ -361,6 +381,7 @@ public sealed class AutoBattleSettingsRulesTests
 
         Assert.IsTrue(filter.ShouldCapture(EncounterBloodlineKind.QiYi));
         Assert.IsTrue(filter.ShouldCapture(EncounterBloodlineKind.Normal));
+        Assert.IsTrue(filter.ShouldCapture(EncounterBloodlineKind.NormalOrHunXue));
     }
 
     [TestMethod]
@@ -370,6 +391,7 @@ public sealed class AutoBattleSettingsRulesTests
         Assert.AreEqual("混血", AutoBattleSettingsRules.GetBloodlineDisplay(EncounterBloodlineKind.HunXue));
         Assert.AreEqual("污染", AutoBattleSettingsRules.GetBloodlineDisplay(EncounterBloodlineKind.WuRan));
         Assert.AreEqual("普通", AutoBattleSettingsRules.GetBloodlineDisplay(EncounterBloodlineKind.Normal));
+        Assert.AreEqual("普通/混血", AutoBattleSettingsRules.GetBloodlineDisplay(EncounterBloodlineKind.NormalOrHunXue));
         Assert.AreEqual("未识别", AutoBattleSettingsRules.GetBloodlineDisplay(EncounterBloodlineKind.Unrecognized));
     }
 }

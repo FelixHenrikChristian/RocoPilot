@@ -164,6 +164,7 @@ public sealed class AutoBattleControllerTests
     [DataRow(EncounterBloodlineKind.HunXue, AutoBattleAction.Skill)]
     [DataRow(EncounterBloodlineKind.WuRan, AutoBattleAction.Capture)]
     [DataRow(EncounterBloodlineKind.Normal, AutoBattleAction.Skill)]
+    [DataRow(EncounterBloodlineKind.NormalOrHunXue, AutoBattleAction.Skill)]
     public void BloodlineFilterSelectsCaptureOrOriginalSkill(EncounterBloodlineKind kind, AutoBattleAction expected)
     {
         var settings = Settings();
@@ -172,6 +173,24 @@ public sealed class AutoBattleControllerTests
         battle.ObserveEncounterRelieved(settings);
         battle.ObserveBloodline(battle.BattleId, kind);
         Assert.AreEqual(expected, battle.PlanSkillSelection(settings, true, Now).Action);
+    }
+
+    [TestMethod]
+    public void PreReliefS6CloudBloodlineDecidesImmediatelyWithoutPostReliefWait()
+    {
+        var settings = Settings();
+        settings.BloodlineCaptureFilter.CaptureNormal = true;
+        settings.BloodlineCaptureFilter.CaptureHunXue = true;
+
+        var battle = new AutoBattleController();
+        battle.BeginSkillSelection(settings, Now);
+        // S6 在破盾前通过云朵名称就已确认血脉
+        Assert.IsTrue(battle.ObserveBloodline(battle.BattleId, EncounterBloodlineKind.NormalOrHunXue));
+        battle.ObserveEncounterRelieved(settings);
+
+        var plan = battle.PlanSkillSelection(settings, bloodlineRecognitionAvailable: false, Now);
+        Assert.AreEqual(AutoBattleAction.Capture, plan.Action);
+        Assert.AreEqual("发起捕捉（普通/混血血脉）", plan.Description);
     }
 
     [TestMethod]

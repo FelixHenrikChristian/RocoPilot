@@ -450,6 +450,7 @@ public static class AutoBattleSettingsRules
             EncounterBloodlineKind.HunXue => "混血",
             EncounterBloodlineKind.WuRan => "污染",
             EncounterBloodlineKind.Normal => "普通",
+            EncounterBloodlineKind.NormalOrHunXue => "普通/混血",
             _ => "未识别"
         };
     }

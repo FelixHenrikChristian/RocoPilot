@@ -290,12 +290,12 @@ public sealed class AutoBattleConfigEditorTests
         {
             BloodlineCaptureFilterEnabled = true,
             CaptureBloodlineQiYi = false,
-            CaptureBloodlineHunXue = true,
+            CaptureBloodlineNormalOrHunXue = true,
             CaptureBloodlineWuRan = false,
-            CaptureBloodlineNormal = true,
             CaptureBloodlineUnrecognized = false
         };
 
+        Assert.AreEqual("已启用：仅捕捉 普通/混血", editor.BloodlineCaptureFilterSummary);
         Assert.IsTrue(editor.TryBuildSettings(settings, out var result, out _));
         Assert.IsTrue(result.BloodlineCaptureFilter.IsEnabled);
         Assert.IsFalse(result.BloodlineCaptureFilter.CaptureQiYi);
@@ -303,6 +303,25 @@ public sealed class AutoBattleConfigEditorTests
         Assert.IsFalse(result.BloodlineCaptureFilter.CaptureWuRan);
         Assert.IsTrue(result.BloodlineCaptureFilter.CaptureNormal);
         Assert.IsFalse(result.BloodlineCaptureFilter.CaptureUnrecognized);
+    }
+
+    [TestMethod]
+    public void MergedNormalOrHunXueToggleReflectsLegacySplitSettingsAndSyncsBothFields()
+    {
+        var settings = AutoBattleSettings.CreateDefault();
+        settings.BloodlineCaptureFilter.CaptureHunXue = true;
+        settings.BloodlineCaptureFilter.CaptureNormal = false;
+
+        var editor = new AutoBattleConfigEditor(settings, new KeyboardInputService());
+        Assert.IsTrue(editor.CaptureBloodlineNormalOrHunXue);
+        StringAssert.Contains(editor.BloodlineCaptureFilterSummary, "普通/混血");
+
+        editor.CaptureBloodlineNormalOrHunXue = false;
+        Assert.IsFalse(editor.CaptureBloodlineNormal);
+        Assert.IsFalse(editor.CaptureBloodlineHunXue);
+        Assert.IsTrue(editor.TryBuildSettings(settings, out var result, out _));
+        Assert.IsFalse(result.BloodlineCaptureFilter.CaptureNormal);
+        Assert.IsFalse(result.BloodlineCaptureFilter.CaptureHunXue);
     }
 
     [TestMethod]

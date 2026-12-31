@@ -108,6 +108,7 @@ internal sealed class AutoBattleConfigEditor : ObservableObject
         {
             if (SetProperty(ref _captureBloodlineHunXue, value))
             {
+                OnPropertyChanged(nameof(CaptureBloodlineNormalOrHunXue));
                 OnPropertyChanged(nameof(BloodlineCaptureFilterSummary));
             }
         }
@@ -132,6 +133,29 @@ internal sealed class AutoBattleConfigEditor : ObservableObject
         {
             if (SetProperty(ref _captureBloodlineNormal, value))
             {
+                OnPropertyChanged(nameof(CaptureBloodlineNormalOrHunXue));
+                OnPropertyChanged(nameof(BloodlineCaptureFilterSummary));
+            }
+        }
+    }
+
+    /// <summary>
+    /// 界面合并开关：S6 战斗内无法区分普通与混血，合并展示并同步写入底层两个字段，保留未来拆回独立选项的能力。
+    /// </summary>
+    public bool CaptureBloodlineNormalOrHunXue
+    {
+        get => _captureBloodlineNormal || _captureBloodlineHunXue;
+        set
+        {
+            var changed = SetProperty(ref _captureBloodlineNormal, value, nameof(CaptureBloodlineNormal));
+            if (SetProperty(ref _captureBloodlineHunXue, value, nameof(CaptureBloodlineHunXue)))
+            {
+                changed = true;
+            }
+
+            if (changed)
+            {
+                OnPropertyChanged(nameof(CaptureBloodlineNormalOrHunXue));
                 OnPropertyChanged(nameof(BloodlineCaptureFilterSummary));
             }
         }
@@ -166,19 +190,14 @@ internal sealed class AutoBattleConfigEditor : ObservableObject
                 selected.Add("奇异");
             }
 
-            if (CaptureBloodlineHunXue)
-            {
-                selected.Add("混血");
-            }
-
             if (CaptureBloodlineWuRan)
             {
                 selected.Add("污染");
             }
 
-            if (CaptureBloodlineNormal)
+            if (CaptureBloodlineNormalOrHunXue)
             {
-                selected.Add("普通");
+                selected.Add("普通/混血");
             }
 
             if (CaptureBloodlineUnrecognized)

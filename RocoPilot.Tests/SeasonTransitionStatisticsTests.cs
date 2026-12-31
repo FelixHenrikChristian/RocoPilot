@@ -139,4 +139,33 @@ public sealed class SeasonTransitionStatisticsTests
         Assert.AreEqual(15, account.Seasons.Single().ShinyCaptures.Single().EncounterCountBeforeCapture);
     }
 
+    [TestMethod]
+    public void BundledSeasonsUseUnifiedBattlePassTitlesAndS6Configuration()
+    {
+        var configService = new EncounterSeasonConfigService(NullLogger<EncounterSeasonConfigService>.Instance);
+        var config = configService.Load();
+
+        Assert.AreEqual("S6", config.CurrentSeasonId);
+        CollectionAssert.AreEqual(
+            new[] { "圣羽翼王", "龙息帕尔", "机幕方舟" },
+            config.PermanentLegendaryTargets);
+
+        var s6 = configService.GetCurrentSeason();
+        Assert.IsNotNull(s6);
+        Assert.AreEqual("2026/12/31-2027/3/10", s6.DateRange);
+        Assert.AreEqual("童心", s6.EncounterTypeName);
+        Assert.AreEqual("幻晶龙炎", s6.LimitedLegendary?.Name);
+        Assert.AreEqual("2027/1/15", s6.LimitedLegendary?.StartDate);
+
+        var view = new StatisticsOverviewViewModel();
+        view.ApplyDocument(new(), null, config);
+        var titles = view.Seasons.ToDictionary(season => season.Id, season => season.EncounterTitle);
+        Assert.AreEqual("S1拾光通行证", titles["S1"]);
+        Assert.AreEqual("S2狂欢通行证", titles["S2"]);
+        Assert.AreEqual("S3幻梦通行证", titles["S3"]);
+        Assert.AreEqual("S4月涌通行证", titles["S4"]);
+        Assert.AreEqual("S5圣龙通行证", titles["S5"]);
+        Assert.AreEqual("S6童心通行证", titles["S6"]);
+    }
+
 }

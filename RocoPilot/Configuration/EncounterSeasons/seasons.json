@@ -1,5 +1,5 @@
 {
-  "currentSeasonId": "S5",
+  "currentSeasonId": "S6",
   "spiritNameMatchThreshold": 0.55,
   "permanentLegendaryTargets": [
     "圣羽翼王",
@@ -11,7 +11,7 @@
       "id": "S1",
       "name": "S1赛季",
       "dateRange": "2026/3/26-2026/5/20",
-      "encounterTypeName": "污染",
+      "encounterTypeName": "拾光",
       "limitedLegendary": {
         "name": "龙息帕尔",
         "startDate": "2026/4/17"
@@ -31,7 +31,7 @@
       "id": "S3",
       "name": "S3赛季",
       "dateRange": "2026/7/16-2026/9/9",
-      "encounterTypeName": "铅绘",
+      "encounterTypeName": "幻梦",
       "limitedLegendary": {
         "name": "加尔",
         "startDate": "2026/7/31"
@@ -41,7 +41,7 @@
       "id": "S4",
       "name": "S4赛季",
       "dateRange": "2026/9/10-2026/11/4",
-      "encounterTypeName": "星陨",
+      "encounterTypeName": "月涌",
       "limitedLegendary": {
         "name": "银月狼王",
         "startDate": "2026/9/25"
@@ -55,6 +55,16 @@
       "limitedLegendary": {
         "name": "冥古龙",
         "startDate": "2026/11/20"
+      }
+    },
+    {
+      "id": "S6",
+      "name": "S6赛季",
+      "dateRange": "2026/12/31-2027/3/10",
+      "encounterTypeName": "童心",
+      "limitedLegendary": {
+        "name": "幻晶龙炎",
+        "startDate": "2027/1/15"
       }
     }
   ]

@@ -362,8 +362,8 @@ public sealed class SeasonStatisticsGroup
         : DateRange[(DateRangeSeparatorIndex + 1)..];
 
     public string EncounterTitle => Id == EncounterSeasonTimeline.PendingSeasonId ? Name : string.IsNullOrWhiteSpace(EncounterTypeName)
-        ? $"{SeasonCode}奇遇"
-        : $"{SeasonCode}{EncounterTypeName}奇遇";
+        ? $"{SeasonCode}通行证"
+        : $"{SeasonCode}{EncounterTypeName}通行证";
 
     public string SeasonCode => string.IsNullOrWhiteSpace(Id)
         ? Name.Replace("赛季", string.Empty)

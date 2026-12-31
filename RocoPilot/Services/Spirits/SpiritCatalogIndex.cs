@@ -27,6 +27,12 @@ internal sealed class SpiritCatalogIndex
     {
         var query = TextMatchingHelper.NormalizeSpiritNameForMatching(recognizedText);
         if (query.Length == 0) return string.Empty;
+
+        // 完整名称和别名优先，避免较长的名字仅凭包含关系抢先匹配。
+        var exact = _candidates.FirstOrDefault(candidate =>
+            candidate.SearchNames.Contains(query, StringComparer.OrdinalIgnoreCase));
+        if (exact is not null) return exact.Name;
+
         var threshold = Math.Clamp(minimumSimilarity, 0, 1);
         SpiritNameMatchCandidate? bestCandidate = null;
         var bestSimilarity = -1d;

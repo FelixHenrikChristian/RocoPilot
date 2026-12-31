@@ -97,7 +97,15 @@ public sealed class BiligameNrcCatalogTests
     [DataRow("影子剪纸", "小剪影")]
     [DataRow("滴廿豚", "滴溜豚")]
     [DataRow("超能阿布", "阿布")]
-    public void BundledSeason5CatalogRecognizesNamesAndResolvesBaseForms(string name, string baseName, string? matchedName = null)
+    [DataRow("白发路路", "呆小路")]
+    [DataRow("涟漪白发路路", "涟漪白发路路")]
+    [DataRow("雪影娃娃", "大耳帽兜")]
+    [DataRow("睡铃雪影娃娃", "睡铃雪影娃娃")]
+    [DataRow("缇塔（星币Ⅲ的样子）", "缇塔", "缇塔")]
+    [DataRow("超导缇塔", "缇塔")]
+    [DataRow("赤顶翼龙", "红顶剑龙")]
+    [DataRow("爆米栗鼠", "爱米鼠")]
+    public void BundledCatalogRecognizesNamesAndResolvesBaseForms(string name, string baseName, string? matchedName = null)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Configuration", "Spirits", "Sources", "biligame", "spirits.json");
         var document = JsonSerializer.Deserialize<SpiritCatalogDocument>(File.ReadAllText(path),

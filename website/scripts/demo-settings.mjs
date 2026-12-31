@@ -133,6 +133,7 @@ const autoBattle = {
 const dailySettings = {
   Tasks: [
     { Kind: 1, IsEnabled: true },  // Mail
+    { Kind: 9, IsEnabled: true },  // FlowerSeedCheck
     { Kind: 3, IsEnabled: false }, // FlowerSeedChallenge
     { Kind: 2, IsEnabled: false }, // LegendaryChallenge
     { Kind: 0, IsEnabled: true },  // StaminaCrafting

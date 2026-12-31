@@ -97,7 +97,8 @@ if (-not $OutputDir) {
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 
 $demoScript = Join-Path $PSScriptRoot 'demo-settings.mjs'
-$tempRoot = Join-Path $repoRoot ("artifacts\website-screenshots-" + [DateTime]::Now.ToString('yyyyMMdd-HHmmss'))
+$tempBase = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath()).TrimEnd('\')
+$tempRoot = Join-Path $tempBase ("RocoPilot-website-screenshots-" + [Guid]::NewGuid().ToString('N'))
 $mainAppData = Join-Path $tempRoot 'appdata-main'
 $shinyAppData = Join-Path $tempRoot 'appdata-shiny'
 
@@ -439,13 +440,12 @@ try {
         $proc = Start-DemoApp $mainAppData
         try {
             $mainHwnd = Wait-WindowByTitle $proc.Id 'RocoPilot' 20000
-            Start-Sleep -Milliseconds 1400
+            # 单独截每日页时也要等启动期更新检查（3s）及新兑换码（8s）提示条消失。
+            Start-Sleep -Milliseconds 10000
             $mainRoot = Get-XamlRoot $mainHwnd
 
             # Launch page
             if (Should-Capture 'launch-overview' 'launch') {
-                # 等待启动期更新检查（3s）及新兑换码（8s）顶部提示条自动消失，避免遮挡封面顶部
-                Start-Sleep -Milliseconds 8600
                 Save-WindowShot $mainHwnd 'launch-overview.png'
             }
             if (Should-Capture 'launch-options' 'launch') {
@@ -657,6 +657,9 @@ try {
     Write-Output "DONE -> $OutputDir"
 } finally {
     if (-not $KeepTemp -and (Test-Path -LiteralPath $tempRoot)) {
-        Remove-Item -Recurse -Force -LiteralPath $tempRoot -ErrorAction SilentlyContinue
+        $resolved = (Resolve-Path -LiteralPath $tempRoot).Path
+        if ((Split-Path -Parent $resolved) -eq $tempBase -and $resolved -eq $tempRoot) {
+            Remove-Item -Recurse -Force -LiteralPath $resolved -ErrorAction SilentlyContinue
+        }
     }
 }

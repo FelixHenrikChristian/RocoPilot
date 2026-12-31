@@ -22,6 +22,7 @@ description: 开启 Windows 原生提醒、提示音与测试通知，了解各�
 | 通知类型 | 附带游戏画面 | 点击通知后 | 截图保存目录 |
 | --- | --- | --- | --- |
 | **实时异色提醒** | 当时游戏原图 | 切回游戏窗口 | `%LOCALAPPDATA%\RocoPilot\Screenshots\Shiny` |
+| [检查花种](../daily/flower-seed-check.md) 发现异色 | 花种列表缩略图 | 切回游戏窗口 | `%LOCALAPPDATA%\RocoPilot\Screenshots\Notifications`（保留最近 20 张） |
 | **任务出错 / 每日清单未完成** | 出错画面缩略图 | 切回游戏窗口 | `%LOCALAPPDATA%\RocoPilot\Screenshots\Notifications`（保留最近 20 张） |
 | **单独挑战完成** | 完成画面缩略图 | 打开 RocoPilot | 同上（保留最近 20 张） |
 | **每日清单完成** | 无配图 | 打开 RocoPilot | — |

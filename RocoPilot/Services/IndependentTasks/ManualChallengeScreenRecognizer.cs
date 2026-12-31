@@ -9,6 +9,7 @@ using RocoPilot.Helpers;
 using RocoPilot.Models.Capture;
 using RocoPilot.Models.ImageMatching;
 using RocoPilot.Models.Recognition;
+using RocoPilot.Models.Runtime;
 using RocoPilot.Services.RuntimeTasks;
 using RocoPilot.Services.Recognition;
 
@@ -315,6 +316,37 @@ public sealed class ManualChallengeScreenRecognizer(IImageMatchingService images
             reportOcr?.Invoke(region, $"OCR：{(string.IsNullOrWhiteSpace(result.Text) ? "无文本" : result.Text)} → 图鉴：{(string.IsNullOrEmpty(name) ? "未匹配" : name)}");
             return (legendary && string.IsNullOrEmpty(name) ? Normalize(result.Text) : name, result.Text);
         }
+    }
+
+    internal async Task<IReadOnlyList<FlowerSeedOption>> FindShinyFlowerSeedsAsync(CapturedFrame frame,
+        IReadOnlyList<ManualChallengeRow> rows, int clientX, int clientY, int width, int height, CancellationToken token)
+    {
+        var scale = Math.Min(width / 2048d, height / 1152d);
+        // 只搜头像右上角这一列，避开右侧奖励和印记。个别传送按钮被遮挡时仍能发现图标。
+        var region = new RecognitionRegion
+        {
+            Id = "花种异色图标",
+            X = clientX + (int)Math.Round(572 * scale),
+            Y = clientY + (int)Math.Round(160 * scale),
+            Width = (int)Math.Round(68 * scale),
+            Height = height - (int)Math.Round((160 + 68) * scale)
+        };
+        var icons = await images.FindMatchesAsync(frame, region, TemplatePath("list-shiny"), 8,
+            new ImageMatchOptions
+            {
+                MinimumScore = .96, AlphaThreshold = 160,
+                TemplateScaleX = scale, TemplateScaleY = scale
+            }, maximumOverlapRatio: .1, cancellationToken: token);
+        List<FlowerSeedOption> matches = [];
+        foreach (var icon in icons.Matches.Where(icon => icon.IsMatch).OrderBy(icon => icon.Y))
+        {
+            // 已确认列表置顶。首行图标中心在参考高度 247，行距约 228，名称只用于补充提醒。
+            var centerY = icon.Y + icon.Height / 2d;
+            var number = 1 + (int)Math.Round(((centerY - clientY) / scale - 247) / 228);
+            var row = rows.FirstOrDefault(row => Math.Abs(row.Button.Y + row.Button.Height / 2d - centerY) < 32 * scale);
+            matches.Add(new(number, row?.Name ?? string.Empty));
+        }
+        return matches;
     }
 
     // 复查原点击目标，不要求下一页出现。列表有多个相同按钮，只复查原目标行。

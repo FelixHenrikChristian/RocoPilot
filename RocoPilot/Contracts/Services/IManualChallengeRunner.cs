@@ -4,6 +4,12 @@ namespace RocoPilot.Contracts.Services;
 
 public interface IManualChallengeRunner
 {
+    /// <summary>只返回稀兽花种首屏带有异色图标的行，不改变已扫描的挑战目标。</summary>
+    Task<IReadOnlyList<FlowerSeedOption>> CheckFlowerSeedsAsync(
+        RuntimeTaskState state,
+        Action<IndependentTaskProgress> progress,
+        CancellationToken cancellationToken);
+
     Task<IReadOnlyList<string>> ScanLegendaryAsync(
         RuntimeTaskState state,
         Action<IndependentTaskProgress> progress,

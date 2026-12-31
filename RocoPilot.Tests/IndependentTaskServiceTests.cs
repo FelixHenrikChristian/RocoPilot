@@ -116,6 +116,8 @@ public sealed class IndependentTaskServiceTests
             NullLogger<RocoPilot.ViewModels.DailyViewModel>.Instance);
         await vm.LoadAsync();
         Assert.AreEqual(DailyTaskKind.StaminaCrafting, vm.Items[0].Kind);
+        Assert.AreEqual(DailyTaskKind.FlowerSeedCheck, vm.Items[2].Kind);
+        Assert.AreEqual(DailyTaskKind.FlowerSeedChallenge, vm.Items[3].Kind);
         Assert.AreEqual(9d, vm.FlowerSeedRunCount);
         Assert.IsTrue(vm.SaleTask!.IsAvailable);
         Assert.AreEqual(36d, vm.SaleQuantity);
@@ -181,6 +183,38 @@ public sealed class IndependentTaskServiceTests
         Assert.AreEqual(count, saved.Tasks.Count);
         Assert.AreEqual(second.Kind, saved.Tasks[0].Kind);
         Assert.AreEqual(first.Kind, saved.Tasks[2].Kind);
+    }
+
+    [TestMethod]
+    [DataRow(false, true)]
+    [DataRow(true, true)]
+    [DataRow(true, false)]
+    public async Task DailyFlowerSeedCheckReportsResultWithoutChangingTargetsOrSendingExtraNotification(bool found, bool enabled)
+    {
+        var log = new TestLogger();
+        var fixture = new Fixture(logger: log);
+        await fixture.Service.LoadSettingsAsync();
+        if (found) fixture.Runner.ShinySeeds = [new(1, "燃薪虫"), new(2, "")];
+        await fixture.Notifications.SetEnabledAsync(enabled);
+        var outcome = found ? "成功：发现异色花种 第 1 行 燃薪虫、第 2 行" : "成功：首屏未发现异色";
+        var previous = fixture.Service.Settings;
+        var result = await fixture.Service.StartDailyAsync([IndependentTaskKind.FlowerSeedCheck], new());
+        Assert.IsTrue(result.Success);
+        await WaitStoppedAsync(fixture.Service);
+        var summary = log.Entries.Single(entry => entry.Message.StartsWith("每日任务汇总：", StringComparison.Ordinal));
+        StringAssert.Contains(summary.Message, $"✅ 检查花种：{outcome}");
+        Assert.AreEqual($"检查花种：{outcome}", fixture.Runtime.Results.Last().Description);
+        Assert.IsTrue(log.Entries.Any(entry => entry.Message == $"检查花种：{outcome}"));
+        Assert.HasCount(found && enabled ? 1 : 0, fixture.Notifications.Payloads);
+        if (found && enabled)
+        {
+            Assert.AreEqual(("燃薪虫", string.Empty), fixture.Notifications.Payloads.Single());
+            Assert.IsTrue(fixture.Notifications.OpenGame.Single());
+        }
+        Assert.IsFalse(fixture.Runner.ScanStarted.Task.IsCompleted);
+        Assert.IsFalse(fixture.Runner.ChallengeStarted.Task.IsCompleted);
+        Assert.AreEqual(previous.FlowerSeedTargetNumber, fixture.Service.Settings.FlowerSeedTargetNumber);
+        CollectionAssert.AreEqual(previous.FlowerSeedOptions, fixture.Service.Settings.FlowerSeedOptions);
     }
 
     [TestMethod]
@@ -995,6 +1029,16 @@ public sealed class IndependentTaskServiceTests
     private sealed class RunnerStub(RuntimeStub runtime) : IManualChallengeRunner
     {
         public IReadOnlyList<string> LegendaryNames = ["圣羽翼王", "银月狼王", "新传说精灵"];
+        public IReadOnlyList<FlowerSeedOption> ShinySeeds { get; set; } = [];
+
+        public Task<IReadOnlyList<FlowerSeedOption>> CheckFlowerSeedsAsync(RuntimeTaskState state,
+            Action<IndependentTaskProgress> progress, CancellationToken cancellationToken)
+        {
+            Assert.IsTrue(runtime.IsSuspended && runtime.Drained);
+            Assert.AreSame(runtime.CurrentState, state);
+            progress(new("检查花种", "检查首屏异色"));
+            return Task.FromResult(ShinySeeds);
+        }
 
         public async Task<IReadOnlyList<string>> ScanLegendaryAsync(RuntimeTaskState state,
             Action<IndependentTaskProgress> progress, CancellationToken cancellationToken)

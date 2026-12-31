@@ -42,7 +42,7 @@ config:
         link: /document/tasks/legendary.html
       - title: 每日清单
         icon: fluent-color:clipboard-text-edit-24
-        details: 自由勾选与拖动排序，一键串行完成邮件、体力合成、种菜、出售、通行证、晚风小憩与挑战。
+        details: 按需勾选并拖动排序，可在花种挑战前检查稀兽花种，发现异色时立即提醒。
         link: /document/daily/
       - title: 信息遮罩
         icon: fluent-color:apps-24
@@ -109,9 +109,9 @@ config:
         linkText: 查看每日清单说明
         highlights:
           - icon: lucide:list-checks
-            title: 覆盖全套日常流程
-            description: 串行完成邮件领取、花种挑战、传说精灵、体力合成、自动种菜、自动出售、晚风小憩与通行证奖励。
+            title: 按顺序完成日常
+            description: 默认前三项为「邮件领取 → 检查花种 → 花种挑战」，还可安排传说精灵挑战、体力合成、种菜、出售、晚风小憩和通行证领奖。
           - icon: lucide:bell
-            title: 执行完自动汇总提醒
-            description: 可配合系统通知接收每日清单执行结果，出错时第一时间定位日志。
+            title: 异色提醒与每日汇总
+            description: 在稀兽花种首屏发现异色时立即发送 Windows 通知，清单结束后可在日志中查看每项结果。
 ---

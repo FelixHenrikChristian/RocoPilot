@@ -11,6 +11,7 @@ using RocoPilot.Models.Capture;
 using RocoPilot.Models.Encounters;
 using RocoPilot.Models.ImageMatching;
 using RocoPilot.Models.Recognition;
+using RocoPilot.Models.Runtime;
 using RocoPilot.Models.Spirits;
 using RocoPilot.Models.TextRecognition;
 using RocoPilot.Services.IndependentTasks;
@@ -19,6 +20,7 @@ using RocoPilot.Services.Spirits;
 using RocoPilot.Services.RuntimeTasks;
 using RocoPilot.Services.TextRecognition;
 using RocoPilot.Services.TextRecognition.Backends;
+using RocoPilot.Tests.TestDoubles;
 
 namespace RocoPilot.Tests;
 
@@ -349,6 +351,53 @@ public sealed class FlowerSeedScreenRecognizerTests
 
     private static string TestProjectDirectory([System.Runtime.CompilerServices.CallerFilePath] string filePath = "")
         => Path.GetDirectoryName(filePath)!;
+
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    public async Task FlowerSeedCheckFindsOnlyTheBadgeBesideThePortraitAcrossResolutions()
+    {
+        var path = Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2027-01-01", "flower-seed", "challenge-list-top.png");
+        using var backend = new OnnxOcrSingleLineTextRecognitionBackend();
+        var directory = Directory.CreateTempSubdirectory("RocoPilot-flower-check-");
+        try
+        {
+            using var catalog = new SpiritCatalogService(directory.FullName, AppContext.BaseDirectory,
+                NullLogger<SpiritCatalogService>.Instance, new ControlledSettingsStore(), new HttpClient());
+            var recognizer = new ManualChallengeScreenRecognizer(new ImageMatchingService(),
+                new TextRecognitionService([new OnnxOcrTextRecognitionBackend(backend)]), catalog, new Seasons(.55));
+            foreach (var (width, height) in StandardSixteenByNineSizes)
+            {
+                using var frame = LoadFixture(path, width, height, 12, 30);
+                var screen = await recognizer.ReadAsync(frame, 12, 30, width, height, CancellationToken.None);
+                Assert.AreEqual(ManualChallengeScene.FlowerList, screen.Scene, $"{width}");
+                Assert.HasCount(4, screen.Rows, $"{width}");
+                var found = await recognizer.FindShinyFlowerSeedsAsync(frame, screen.Rows, 12, 30, width, height, CancellationToken.None);
+                CollectionAssert.AreEqual(new[] { new FlowerSeedOption(1, "燃薪虫") }, found.ToArray(),
+                    $"{width}，OCR：{string.Join("、", screen.Rows.Select(r => r.RawName))}，命中：{string.Join("、", found)}");
+
+                // 只遮掉异色角标，保留首行精灵的配色、金色行底和右侧的蓝紫印记。
+                using var hidden = LoadFixture(path, width, height, 12, 30, source =>
+                    Cv2.Rectangle(source, new Rect(585, 230, 43, 36), new Scalar(232, 241, 244), -1));
+                Assert.HasCount(0, await recognizer.FindShinyFlowerSeedsAsync(hidden, screen.Rows, 12, 30,
+                    width, height, CancellationToken.None), $"{width}");
+
+                // 遮挡第一行的传送按钮，并在第三行复制一个角标。第一行仍应按行号提醒。
+                using var twoBadges = LoadFixture(path, width, height, 12, 30, source =>
+                {
+                    Cv2.Rectangle(source, new Rect(1640, 215, 238, 68), Scalar.Black, -1);
+                    using var first = new Mat(source, new Rect(585, 230, 43, 36));
+                    using var third = new Mat(source, new Rect(585, 685, 43, 36));
+                    first.CopyTo(third);
+                });
+                var partial = await recognizer.ReadAsync(twoBadges, 12, 30, width, height, CancellationToken.None);
+                Assert.HasCount(3, partial.Rows);
+                var both = await recognizer.FindShinyFlowerSeedsAsync(twoBadges, partial.Rows, 12, 30, width, height, CancellationToken.None);
+                CollectionAssert.AreEqual(new[] { 1, 3 }, both.Select(seed => seed.Number).ToArray(), $"{width}");
+                Assert.AreEqual(string.Empty, both[0].Name);
+            }
+        }
+        finally { directory.Delete(true); }
+    }
 
     [TestMethod]
     [TestCategory("LocalScreenshots")]

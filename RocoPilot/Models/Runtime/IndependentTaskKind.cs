@@ -15,5 +15,6 @@ public enum IndependentTaskKind
     Gardening,
     Sell,
     BattlePassRewards,
-    RedeemCodes
+    RedeemCodes,
+    FlowerSeedCheck
 }

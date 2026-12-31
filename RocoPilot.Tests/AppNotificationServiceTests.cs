@@ -57,7 +57,12 @@ public sealed class AppNotificationServiceTests
         Assert.AreEqual(withScreenshot ? "hero" : "appLogoOverride", (string?)image.Attribute("placement"));
         var source = new Uri(image.Attribute("src")!.Value);
         if (withScreenshot)
+        {
             Assert.AreEqual(path, source.LocalPath);
+            var seed = XDocument.Parse(AppNotificationService.BuildNotification("燃薪虫", string.Empty, sound, path, true).Payload);
+            Assert.AreEqual("燃薪虫", seed.Descendants("text").Single().Value);
+            Assert.AreEqual("hero", (string?)seed.Descendants("image").Single().Attribute("placement"));
+        }
         else
         {
             Assert.AreEqual("circle", (string?)image.Attribute("hint-crop"));

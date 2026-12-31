@@ -299,6 +299,24 @@ public sealed class FlowerSeedChallengeRunnerTests
     }
 
     [TestMethod]
+    public async Task FlowerSeedCheckAcceptsAStaticListAndNeverScrollsDownOrTeleports()
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var capture = new CaptureStub(cancellation, 4);
+        capture.Show(4); // 手册已打开，WGC 一直返回启动前的同一帧。
+        var keyboard = new Keyboard();
+        var mouse = new Mouse();
+        var runner = CreateRunner(capture, new Images(), keyboard, mouse);
+        var found = await runner.CheckFlowerSeedsAsync(CreateState(), _ => { }, cancellation.Token);
+        using var preview = runner.TakeResultFrame();
+        Assert.IsNotNull(preview);
+        CollectionAssert.AreEqual(new[] { new FlowerSeedOption(1, string.Empty) }, found.ToArray());
+        CollectionAssert.AreEqual(new[] { 3600, 3600 }, mouse.ScrollDeltas);
+        Assert.AreEqual(0, mouse.Clicks);
+        Assert.HasCount(0, keyboard.Keys);
+    }
+
+    [TestMethod]
     public async Task ScanningProgressUsesNumberedFlowersAndStableOperations()
     {
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -1223,6 +1241,8 @@ public sealed class FlowerSeedChallengeRunnerTests
             double maximumOverlapRatio = .5, CancellationToken cancellationToken = default)
             => Task.FromResult(frame.Pixels[0] switch
             {
+                4 when templatePath.EndsWith("/list-shiny.png", StringComparison.Ordinal)
+                    => new ImageMatchCollectionResult([new(true, 1, 28, 11, 2, 1, templatePath)], 1, templatePath),
                 4 or 5 => new ImageMatchCollectionResult([new(true, 1, 80, frame.Pixels[0] == 4 ? 20 : 26, 10, 4, templatePath)], 1, templatePath),
                 6 or 7 => new ImageMatchCollectionResult(Enumerable.Range(0, 2).Select(index => new ImageMatchResult(
                     true, 1, 80, (frame.Pixels[0] == 6 ? 20 : 29) + index * 13, 10, 4, templatePath)).ToArray(), 1, templatePath),
@@ -1339,12 +1359,18 @@ public sealed class FlowerSeedChallengeRunnerTests
         public Task DragAsync(nint hwnd, int x, int y, int endX, int endY, KeyboardInputMethod method,
             CancellationToken cancellationToken) => throw new NotSupportedException();
         public int Clicks;
+        public List<int> ScrollDeltas { get; } = [];
         public Action? DuringScroll;
         public Action<int, int>? DuringClick;
         public Task ClickAsync(nint hwnd, int x, int y, KeyboardInputMethod method = KeyboardInputMethod.SendInput,
             CancellationToken cancellationToken = default) { Clicks++; DuringClick?.Invoke(x, y); return Task.CompletedTask; }
         public Task ScrollAsync(nint hwnd, int x, int y, int delta, KeyboardInputMethod method = KeyboardInputMethod.SendInput,
-            CancellationToken cancellationToken = default) { DuringScroll?.Invoke(); return Task.CompletedTask; }
+            CancellationToken cancellationToken = default)
+        {
+            ScrollDeltas.Add(delta);
+            DuringScroll?.Invoke();
+            return Task.CompletedTask;
+        }
         public Task ScrollAtCurrentPositionAsync(nint hwnd, int delta, KeyboardInputMethod method = KeyboardInputMethod.SendInput,
             CancellationToken cancellationToken = default) => Task.CompletedTask;
     }

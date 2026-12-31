@@ -122,7 +122,8 @@ public class AppNotificationService(ILocalSettingsService settings, ILogger<AppN
     internal static AppNotification BuildNotification(string title, string message, bool sound, string? imagePath = null,
         bool openGame = false)
     {
-        var builder = new AppNotificationBuilder().AddText(title).AddText(message);
+        var builder = new AppNotificationBuilder().AddText(title);
+        if (!string.IsNullOrWhiteSpace(message)) builder.AddText(message);
         if (openGame) builder.AddArgument(TargetArgument, GameTarget);
         var path = imagePath ?? Path.Combine(AppContext.BaseDirectory, "Assets", "Square150x150Logo.scale-200.png");
         // SDK 2.1 writes image URIs directly into the notification XML.

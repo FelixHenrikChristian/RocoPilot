@@ -10,6 +10,7 @@ public partial class DailyTaskItemViewModel(DailyTaskKind kind) : ObservableObje
 
     public IndependentTaskKind? TaskKind => Kind switch
     {
+        DailyTaskKind.FlowerSeedCheck => IndependentTaskKind.FlowerSeedCheck,
         DailyTaskKind.BattlePassRewards => IndependentTaskKind.BattlePassRewards,
         DailyTaskKind.Mail => IndependentTaskKind.Mail,
         DailyTaskKind.Sell => IndependentTaskKind.Sell,
@@ -27,6 +28,7 @@ public partial class DailyTaskItemViewModel(DailyTaskKind kind) : ObservableObje
 
     public string Title => Kind switch
     {
+        DailyTaskKind.FlowerSeedCheck => "检查花种",
         DailyTaskKind.StaminaCrafting => "体力合成",
         DailyTaskKind.Mail => "邮件领取",
         DailyTaskKind.LegendaryChallenge => "传说精灵挑战",
@@ -41,6 +43,7 @@ public partial class DailyTaskItemViewModel(DailyTaskKind kind) : ObservableObje
     /// <summary>Fluent System Icons（Regular 20）里的字形，与 Styles/AppIcons.xaml 同一套字体。</summary>
     public string Glyph => char.ConvertFromUtf32(Kind switch
     {
+        DailyTaskKind.FlowerSeedCheck => 0xE5F2,
         DailyTaskKind.StaminaCrafting => 0xF1D7,
         DailyTaskKind.Mail => 0xF506,
         DailyTaskKind.LegendaryChallenge => 0xF06F,

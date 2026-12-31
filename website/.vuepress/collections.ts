@@ -58,6 +58,7 @@ const docCollection = defineCollection({
       items: [
         { text: '清单说明', link: '/document/daily/' },
         { text: '邮件领取', link: '/document/daily/mail.html' },
+        { text: '检查花种', link: '/document/daily/flower-seed-check.html' },
         { text: '花种挑战', link: '/document/daily/flower-seed.html' },
         { text: '传说精灵', link: '/document/daily/legendary.html' },
         { text: '体力合成', link: '/document/daily/stamina-crafting.html' },

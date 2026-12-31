@@ -50,6 +50,10 @@ public sealed class ManualChallengeRunner(
         CancellationToken cancellationToken)
         => RunCoreAsync(state, null, 0, state.Options.AutoBattleSettings, progress, cancellationToken);
 
+    public Task<IReadOnlyList<FlowerSeedOption>> CheckFlowerSeedsAsync(RuntimeTaskState state,
+        Action<IndependentTaskProgress> progress, CancellationToken cancellationToken)
+        => RunCoreAsync(state, null, 0, state.Options.AutoBattleSettings, progress, cancellationToken, checkShiny: true);
+
     public async Task<IReadOnlyList<string>> ScanLegendaryAsync(RuntimeTaskState state, Action<IndependentTaskProgress> progress,
         CancellationToken cancellationToken)
         => (await RunCoreAsync(state, null, 0, state.Options.AutoBattleSettings, progress, cancellationToken, legendary: true))
@@ -59,11 +63,12 @@ public sealed class ManualChallengeRunner(
         int runCount, AutoBattleSettings battleSettings,
         Action<IndependentTaskProgress> progress, CancellationToken token, string? legendaryTarget = null, bool useLegendaryMark = true,
         int legendaryDifficulty = IndependentTaskSettings.DefaultLegendaryDifficulty, bool legendary = false,
-        bool atTargetLocation = false, bool preferCondensedMark = false)
+        bool atTargetLocation = false, bool preferCondensedMark = false, bool checkShiny = false)
     {
         legendary |= legendaryTarget is not null;
         var scanning = target is null && legendaryTarget is null && !atTargetLocation;
-        var flow = new ManualChallengeFlow(target, runCount, legendaryTarget, useLegendaryMark, legendaryDifficulty, atTargetLocation);
+        var flow = new ManualChallengeFlow(target, runCount, legendaryTarget, useLegendaryMark, legendaryDifficulty, atTargetLocation,
+            firstPageOnly: checkShiny);
         var settings = AutoBattleSettingsRules.Normalize(battleSettings);
         if (!scanning)
         {
@@ -97,6 +102,7 @@ public sealed class ManualChallengeRunner(
         CapturedFrame? pendingFrame = null;
         TakeResultFrame()?.Dispose();
         logger.LogInformation("手册挑战：开始，目标 {Target}（输入方式 {Method}）", atTargetLocation ? "当前位置"
+            : checkShiny ? "检查首屏花种"
             : legendaryTarget ?? target?.DisplayName ?? (legendary ? "扫描传说精灵" : "扫描全部花种"), inputMethod);
 
         try
@@ -367,6 +373,7 @@ public sealed class ManualChallengeRunner(
                     ManualChallengeAction.None when screen.Scene == ManualChallengeScene.CaptureConfirmation
                         && screen.Marks is null => "等待识别捕捉方式",
                     ManualChallengeAction.None => lastProgress.Operation,
+                    ManualChallengeAction.Complete when checkShiny => "检查首屏异色图标",
                     ManualChallengeAction.Complete when scanning && legendary => "传说精灵扫描完成",
                     ManualChallengeAction.Complete when scanning => $"扫描完成，共{flow.Options.Count}个花种",
                     ManualChallengeAction.Complete => $"挑战完成，成功{flow.CompletedCount}次，已返回大世界",
@@ -393,7 +400,13 @@ public sealed class ManualChallengeRunner(
                 if (decision.Action == ManualChallengeAction.Stop)
                     throw new InvalidOperationException(flow.StopReason);
                 if (decision.Action == ManualChallengeAction.Complete)
-                    return flow.Options.ToArray();
+                {
+                    if (!checkShiny) return flow.Options.ToArray();
+                    var matches = await recognizer.FindShinyFlowerSeedsAsync(frame, screen.Rows, clientX, clientY, width, height, token);
+                    if (matches.Count > 0)
+                        Interlocked.Exchange(ref _resultFrame, frame.AddReference())?.Dispose();
+                    return matches;
+                }
 
                 // 当前截图的结果先显示；输入改变画面后不能继续叠加这一帧的框。
                 var previewEnabled = state.Options.RecognitionOverlayEnabled;
@@ -540,7 +553,11 @@ public sealed class ManualChallengeRunner(
                     await Task.Delay(200, token);
                     continue;
                 }
-                if ((!allowRepeatedFrame && frame.CapturedAt <= lastFrameTime) || frame.CapturedAt < minimumFrameAt)
+                // WGC 在进入任务前就已打开的静止页面、已到顶时的向上滚动后都可能只返回原帧。
+                var stale = !allowRepeatedFrame && frame.CapturedAt <= lastFrameTime || frame.CapturedAt < minimumFrameAt;
+                var canReuse = checkShiny && (lastFrameTime == DateTimeOffset.MinValue || lastActionScene == ManualChallengeScene.FlowerList)
+                    && DateTimeOffset.UtcNow - lastAction >= TimeSpan.FromMilliseconds(Engine.TaskPacing.StaleFrameAfterMs);
+                if (stale && !canReuse)
                 {
                     frame.Dispose();
                     await Task.Delay(120, token);

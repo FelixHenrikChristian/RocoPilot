@@ -10,7 +10,7 @@ internal readonly record struct ManualChallengeDecision(ManualChallengeAction Ac
 // 动作只消费当前匹配画面；滚动前后行位置用于确认列表边界。
 internal sealed class ManualChallengeFlow(FlowerSeedOption? target, int runCount = 6, string? legendaryTarget = null,
     bool useLegendaryMark = true, int legendaryDifficulty = IndependentTaskSettings.DefaultLegendaryDifficulty,
-    bool atTargetLocation = false)
+    bool atTargetLocation = false, bool firstPageOnly = false)
 {
     private enum ChallengePhase { Navigation, Starting, Battle, Settlement, Result }
     private enum TargetStage { None, Selected, MapOpened, Confirmed }
@@ -118,6 +118,7 @@ internal sealed class ManualChallengeFlow(FlowerSeedOption? target, int runCount
                     _unchangedScrolls = 0;
                 }
                 UpdateRowIdentities(screen.Rows, clientHeight);
+                if (firstPageOnly) return new(ManualChallengeAction.Complete);
                 if (target is not null && screen.Rows.FirstOrDefault(row => row.Number == target.Number) is { } targetRow)
                 {
                     _targetStage = TargetStage.Selected;

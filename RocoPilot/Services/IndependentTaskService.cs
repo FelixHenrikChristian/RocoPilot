@@ -149,7 +149,10 @@ public sealed class IndependentTaskService : IIndependentTaskService
     {
         if (tasks.Count == 0)
             return Task.FromResult(IndependentTaskStartResult.Failed("请至少启用一个每日任务。"));
-        if (tasks.Any(kind => kind is not (IndependentTaskKind.LegendaryChallenge or IndependentTaskKind.FlowerSeedChallenge or IndependentTaskKind.StaminaCrafting or IndependentTaskKind.EveningRest or IndependentTaskKind.Mail or IndependentTaskKind.Gardening or IndependentTaskKind.Sell or IndependentTaskKind.BattlePassRewards)))
+        if (tasks.Any(kind => kind is not (IndependentTaskKind.FlowerSeedCheck or IndependentTaskKind.Mail
+            or IndependentTaskKind.FlowerSeedChallenge or IndependentTaskKind.LegendaryChallenge
+            or IndependentTaskKind.StaminaCrafting or IndependentTaskKind.Gardening or IndependentTaskKind.Sell
+            or IndependentTaskKind.EveningRest or IndependentTaskKind.BattlePassRewards)))
             return Task.FromResult(IndependentTaskStartResult.Failed("每日清单包含尚未接入的任务。"));
         return StartTasksAsync(tasks.ToArray(), challenges.Clone(), cancellationToken);
     }
@@ -400,11 +403,11 @@ public sealed class IndependentTaskService : IIndependentTaskService
                 : $"每日清单结束，共 {tasks.Count} 项";
             if (isDaily)
             {
-                // 每日清单只通知最终结果，各子任务的完成信息仍显示在灵动岛。
+                // 只检查花种时，发现异色会即时通知，无需再弹清单完成通知。
                 _runtimeTaskService.ShowIndependentTaskResult(StatusMessage, Summary());
                 if (firstFailure is { } first)
                     await NotifyAsync(TaskNotificationText.DailyFailed(first.Task, first.Reason, Outcomes()), failureFrame, openGame: true);
-                else
+                else if (tasks.Count != 1 || tasks[0] != IndependentTaskKind.FlowerSeedCheck)
                     await NotifyAsync(TaskNotificationText.DailyCompleted(Outcomes()));
             }
         }
@@ -475,6 +478,25 @@ public sealed class IndependentTaskService : IIndependentTaskService
             var outcome = "成功";
                 switch (kind)
                 {
+                case IndependentTaskKind.FlowerSeedCheck:
+                    var shinySeeds = await _challengeRunner.CheckFlowerSeedsAsync(state, UpdateProgress, taskCts.Token);
+                    taskCts.Token.ThrowIfCancellationRequested();
+                    var locations = string.Join("、", shinySeeds.Select(seed => string.IsNullOrWhiteSpace(seed.Name)
+                        ? $"第 {seed.Number} 行" : $"第 {seed.Number} 行 {seed.Name}"));
+                    outcome = shinySeeds.Count > 0 ? $"成功：发现异色花种 {locations}" : "成功：首屏未发现异色";
+                    _logger.LogInformation("检查花种：{Outcome}", outcome);
+                    if (shinySeeds.Count > 0)
+                    {
+                        using var frame = (_challengeRunner as IChallengeResultFrameSource)?.TakeResultFrame();
+                        var shinyNames = string.Join("、", shinySeeds.Select(seed => seed.Name)
+                            .Where(name => !string.IsNullOrWhiteSpace(name)));
+                        await NotifyAsync((shinyNames.Length > 0 ? shinyNames : "发现异色花种", string.Empty), frame, openGame: true);
+                    }
+
+                    UpdateProgress(new("返回大世界", outcome));
+                    if (_worldRecovery is not null && !await _worldRecovery.ReturnToWorldAsync(state, taskCts.Token))
+                        throw new TaskStalledException("检查花种后未能退出手册。") { CommittedOutcome = outcome };
+                    break;
                 case IndependentTaskKind.BattlePassRewards:
                     outcome = await _battlePass.RunAsync(state, UpdateProgress, taskCts.Token, doneRuns);
                     break;
@@ -609,7 +631,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
 
         static bool HasOwnLog(IndependentTaskKind kind) => kind is IndependentTaskKind.LegendaryScan
             or IndependentTaskKind.LegendaryChallenge or IndependentTaskKind.FlowerSeedChallenge
-            or IndependentTaskKind.FlowerSeedScan;
+            or IndependentTaskKind.FlowerSeedScan or IndependentTaskKind.FlowerSeedCheck;
 
         (string Name, string? Outcome)[] Outcomes()
             => tasks.Select((task, i) => (GetTaskDisplayName(task), outcomes[i])).ToArray();
@@ -692,6 +714,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
         {
             IndependentTaskKind.LegendaryChallenge => "传说精灵挑战",
             IndependentTaskKind.FlowerSeedChallenge => "花种挑战",
+            IndependentTaskKind.FlowerSeedCheck => "检查花种",
             IndependentTaskKind.FlowerSeedScan => "扫描花种",
             IndependentTaskKind.BattlePassRewards => "通行证奖励",
             IndependentTaskKind.Mail => "邮件领取",

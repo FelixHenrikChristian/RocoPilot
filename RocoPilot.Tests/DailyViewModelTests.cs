@@ -149,11 +149,38 @@ public sealed class DailyViewModelTests
     }
 
     [TestMethod]
+    public async Task FlowerSeedCheckDefaultsToBeforeChallengeAndRespectsSavedOrder()
+    {
+        var (vm, tasks, store) = await CreateAsync();
+        Assert.AreEqual(DailyTaskKind.Mail, vm.Items[0].Kind);
+        var check = vm.Items[1];
+        Assert.AreEqual(DailyTaskKind.FlowerSeedCheck, check.Kind);
+        Assert.AreEqual(DailyTaskKind.FlowerSeedChallenge, vm.Items[2].Kind);
+        Assert.AreEqual("检查花种", check.Title);
+        Assert.IsFalse(check.IsEnabled);
+        check.IsEnabled = true;
+        vm.Items[0].IsEnabled = true;
+        Assert.IsTrue(vm.IsConfigurationEmpty);
+        await vm.ToggleRunCommand.ExecuteAsync(null);
+        CollectionAssert.AreEqual(new[] { IndependentTaskKind.Mail, IndependentTaskKind.FlowerSeedCheck }, tasks.Started!.ToArray());
+        tasks.Set(true, true, IndependentTaskKind.FlowerSeedCheck);
+        Assert.IsTrue(check.IsRunning);
+
+        await tasks.StopAsync();
+        vm.Items.Move(1, 0);
+        var saved = (DailyTaskSettings)store.Data[SettingsKeys.DailyTaskSettings]!;
+        Assert.AreEqual(new DailyTaskEntry(DailyTaskKind.FlowerSeedCheck, true), saved.Normalize().Tasks[0]);
+    }
+
+    [TestMethod]
     public async Task RunningMarksOnlyTheCurrentItemAndReportsItsPosition()
     {
         var (vm, tasks, _) = await CreateAsync(
             new(DailyTaskKind.Mail, true), new(DailyTaskKind.StaminaCrafting), new(DailyTaskKind.FlowerSeedChallenge, true),
             new(DailyTaskKind.Sell, true));
+        Assert.AreEqual(DailyTaskKind.FlowerSeedCheck, vm.Items[2].Kind);
+        Assert.IsFalse(vm.Items[2].IsEnabled);
+        Assert.AreEqual(DailyTaskKind.FlowerSeedChallenge, vm.Items[3].Kind);
         await vm.ToggleRunCommand.ExecuteAsync(null);
         CollectionAssert.AreEqual(new[] { IndependentTaskKind.Mail, IndependentTaskKind.FlowerSeedChallenge, IndependentTaskKind.Sell },
             tasks.Started!.ToArray());
@@ -162,7 +189,7 @@ public sealed class DailyViewModelTests
         Assert.AreEqual("正在执行第 1 / 3 项", vm.ListSummary);
         Assert.AreEqual(DailyTaskKind.Mail, vm.Items.Single(i => i.IsRunning).Kind);
 
-        // 跳过未启用的体力合成：花种挑战是第 2 项，不是第 3 项。
+        // 跳过未启用的体力合成和检查花种，花种挑战是第 2 个执行的任务。
         tasks.Set(true, true, IndependentTaskKind.FlowerSeedChallenge);
         Assert.AreEqual("正在执行第 2 / 3 项", vm.ListSummary);
         Assert.AreEqual(DailyTaskKind.FlowerSeedChallenge, vm.Items.Single(i => i.IsRunning).Kind);

@@ -21,6 +21,8 @@ public sealed partial class RuntimeTaskService
     private const string CaptureButtonEnabledTemplateName = "battle-button-capture.png";
     private const string CaptureButtonDisabledTemplateName = "battle-button-capture-disabled.png";
     private const string CaptureButtonDisabledMarkerTemplateName = "battle-button-capture-disabled-marker.png";
+    internal const string ShinyBannerIconTemplateName = "battle-shiny-banner-icon.png";
+    internal const double ShinyBannerIconMatchThreshold = 0.78;
     private const string ShinyTipText = "发现异色精灵";
     private const double ShinyTipMatchThreshold = 0.78;
     private const int ShinyTipMinimumTextLength = 4;
@@ -34,6 +36,10 @@ public sealed partial class RuntimeTaskService
     [
         RecognitionRegionIds.BattleShinyTip
     ];
+    private static readonly string[] BattleShinyBannerRegionIds =
+    [
+        RecognitionRegionIds.BattleShinyBanner
+    ];
     private static readonly string[] BattleEnemyNameRegionIds =
     [
         RecognitionRegionIds.BattleEnemyName
@@ -42,6 +48,14 @@ public sealed partial class RuntimeTaskService
     [
         RecognitionRegionIds.BattleCaptureButton
     ];
+    internal static readonly ImageMatchOptions ShinyBannerIconMatchOptions = new()
+    {
+        Algorithm = ImageMatchAlgorithm.OpenCvCCoeffNormalized,
+        MinimumScore = ShinyBannerIconMatchThreshold,
+        ScaleTolerance = 0.02,
+        AlphaThreshold = 16,
+        SearchStep = 1
+    };
     private static readonly ImageMatchOptions CaptureButtonEnabledMatchOptions = new()
     {
         MinimumScore = EncounterCaptureButtonRecognition.ButtonPresentScore,
@@ -71,6 +85,7 @@ public sealed partial class RuntimeTaskService
     private DateTimeOffset _lastRecordedEncounterAt;
     private RuntimePendingShinyCapture? _pendingShinyCapture;
     private TemporaryEncounterRead? _temporaryEncounterRead;
+    private long _s6CloudMemoryResolvedBattleId = -1;
     private sealed record TemporaryEncounterRead(long BattleId, string AccountUid, string EventId,
         string BucketId, DateTimeOffset DetectedAt);
 
@@ -329,6 +344,10 @@ public sealed partial class RuntimeTaskService
             frame,
             BattleEnemyNameRegionIds,
             cancellationToken);
+        if (S6CloudMemoryRecognition.IsPlaceholderName(enemyNameText))
+        {
+            return;
+        }
         var enemyName = await MatchRecognizedSpiritNameAsync(enemyNameText, cancellationToken,
             season.Id == EncounterSeasonTimeline.PendingSeasonId || pendingRead?.BattleId == battleId);
         if (battleId != _battle.BattleId)
@@ -363,6 +382,209 @@ public sealed partial class RuntimeTaskService
             cancellationToken);
     }
 
+    private async Task TryRecognizeS6CloudMemoryAsync(
+        RuntimeTaskState state,
+        CapturedFrame frame,
+        long battleId,
+        CancellationToken cancellationToken)
+    {
+        if (!_encounterCaptureButtonStateTracker.HasSeenDisabled
+            || _encounterCaptureButtonStateTracker.IsRelieved
+            || _battle.Bloodline != EncounterBloodlineKind.Unrecognized
+            || _s6CloudMemoryResolvedBattleId == battleId)
+        {
+            return;
+        }
+
+        var enemyNameText = await _frameRecognizer.RecognizeRegionTextAsync(
+            state,
+            frame,
+            BattleEnemyNameRegionIds,
+            cancellationToken);
+        if (battleId != _battle.BattleId)
+        {
+            return;
+        }
+
+        if (S6CloudMemoryRecognition.TryParse(enemyNameText, out var cloudMatch))
+        {
+            ApplyS6CloudMemoryMatch(battleId, cloudMatch);
+        }
+    }
+
+    private void ApplyS6CloudMemoryMatch(long battleId, S6CloudMemoryMatch cloudMatch)
+    {
+        if (battleId != _battle.BattleId)
+        {
+            return;
+        }
+
+        _s6CloudMemoryResolvedBattleId = battleId;
+        if (cloudMatch.Bloodline != EncounterBloodlineKind.Unrecognized)
+        {
+            if (_battle.ObserveBloodline(battleId, cloudMatch.Bloodline))
+            {
+                _logger.LogInformation(
+                    "自动战斗：识别到云朵血脉 {Bloodline}（{CloudName}）",
+                    AutoBattleSettingsRules.GetBloodlineDisplay(cloudMatch.Bloodline),
+                    cloudMatch.CanonicalName);
+            }
+        }
+        else if (cloudMatch.Kind == S6CloudMemoryKind.NanYiWangQue)
+        {
+            _logger.LogInformation("自动战斗：识别到拾忆之境云朵（{CloudName}）", cloudMatch.CanonicalName);
+        }
+    }
+
+    private async Task<bool> TryUpdateRuntimeShinyBannerSignalAsync(
+        RuntimeTaskState state,
+        CapturedFrame frame,
+        EncounterSeasonDefinition? season,
+        long battleId,
+        CancellationToken cancellationToken)
+    {
+        if (_battle.IsSuspendedForShiny || battleId != _battle.BattleId)
+        {
+            return false;
+        }
+
+        var region = state.RecognitionRegionConfig.Regions.FirstOrDefault(
+            item => IsRegionMatch(item, BattleShinyBannerRegionIds));
+        if (region is null)
+        {
+            return false;
+        }
+
+        var frameRegion = Services.Recognition.RecognitionRegionImageHelper.ToFrameRegion(
+            region,
+            frame,
+            state.TargetWindow,
+            state.RecognitionRegionConfig);
+        if (frameRegion.Width <= 0 || frameRegion.Height <= 0)
+        {
+            return false;
+        }
+
+        // 先做 <0.1ms 级蓝星+金环像素存在性预筛并收窄水平搜索窗，绝大多数非异色帧直接跳过带掩膜的模板匹配。
+        if (!TryGetShinyBannerCandidateRegion(frame, frameRegion, out var candidateRegion))
+        {
+            if (state.Options.RecognitionOverlayEnabled)
+            {
+                _recognitionOverlayService.ShowImageMatchResult(region.Id, 0);
+            }
+
+            return false;
+        }
+
+        var templatePath = GetResolutionTemplatePath(state.RecognitionRegionConfig, ShinyBannerIconTemplateName);
+        if (!_frameRecognizer.TemplateExists(templatePath))
+        {
+            return false;
+        }
+
+        var matchOptions = CreateScaledImageMatchOptions(
+            ShinyBannerIconMatchOptions,
+            frame,
+            state.TargetWindow,
+            state.RecognitionRegionConfig);
+        var match = await _imageMatchingService.MatchAsync(
+            frame,
+            candidateRegion,
+            templatePath,
+            matchOptions,
+            cancellationToken);
+        _recognitionOverlayService.ShowImageMatchResult(region.Id, match.Score);
+        if (!match.IsMatch)
+        {
+            return false;
+        }
+
+        return await ApplyShinyDetectionAsync(
+            $"横幅异色星标(score={match.Score:F3}, x={match.X}, y={match.Y})",
+            "横幅异色识别",
+            frame,
+            season,
+            battleId,
+            DateTimeOffset.Now,
+            GetShinyAccountUid());
+    }
+
+    /// <summary>
+    /// 快速预筛横幅条带内是否同时存在异色星标的亮蓝核心与暖金星环像素（步长 2 采样），
+    /// 并将水平搜索区间收窄到亮蓝像素包围盒外扩一个图标宽度，避免对无关区域运行带掩膜的模板匹配。
+    /// 即使在 854×480 下星标仍有约 20 个亮蓝采样点与 20 个暖金采样点，阈值为 6，留足安全余量。
+    /// </summary>
+    internal static bool TryGetShinyBannerCandidateRegion(
+        CapturedFrame frame,
+        RecognitionRegion region,
+        out RecognitionRegion candidateRegion)
+    {
+        const int MinimumSamplesPerColor = 6;
+        candidateRegion = new RecognitionRegion();
+        if (region.Width <= 0 || region.Height <= 0 || frame.Width <= 0 || frame.Height <= 0)
+        {
+            return false;
+        }
+
+        var pixels = frame.Pixels;
+        var stride = frame.Width * 4;
+        var xStart = Math.Max(0, region.X);
+        var yStart = Math.Max(0, region.Y);
+        var xEnd = Math.Min(frame.Width, region.X + region.Width);
+        var yEnd = Math.Min(frame.Height, region.Y + region.Height);
+        if (xEnd <= xStart || yEnd <= yStart || frame.PixelByteLength < yEnd * stride)
+        {
+            return false;
+        }
+
+        var blueCount = 0;
+        var goldCount = 0;
+        var minBlueX = int.MaxValue;
+        var maxBlueX = int.MinValue;
+        for (var y = yStart; y < yEnd; y += 2)
+        {
+            var rowOffset = y * stride;
+            for (var x = xStart; x < xEnd; x += 2)
+            {
+                var offset = rowOffset + x * 4;
+                var b = pixels[offset];
+                var g = pixels[offset + 1];
+                var r = pixels[offset + 2];
+
+                if (b >= 145 && b - r >= 75)
+                {
+                    blueCount++;
+                    if (x < minBlueX) minBlueX = x;
+                    if (x > maxBlueX) maxBlueX = x;
+                }
+                else if (r >= 195 && g >= 140 && r - b >= 75)
+                {
+                    goldCount++;
+                }
+            }
+        }
+
+        if (blueCount < MinimumSamplesPerColor || goldCount < MinimumSamplesPerColor)
+        {
+            return false;
+        }
+
+        var pad = Math.Max(24, region.Height);
+        var left = Math.Max(xStart, minBlueX - pad);
+        var right = Math.Min(xEnd, maxBlueX + pad);
+        candidateRegion = new RecognitionRegion
+        {
+            Id = region.Id,
+            X = left,
+            Y = yStart,
+            Width = Math.Max(0, right - left),
+            Height = yEnd - yStart,
+            Anchor = region.Anchor,
+            Enabled = true
+        };
+        return candidateRegion.Width > 0 && candidateRegion.Height > 0;
+    }
+
     private async Task<bool> TryUpdateRuntimeShinyTipSignalAsync(
         RuntimeTaskState state,
         CapturedFrame frame,
@@ -393,8 +615,14 @@ public sealed partial class RuntimeTaskService
             return false;
         }
 
+        return await ApplyShinyDetectionAsync(tipText, "异色识别", frame, season, battleId, detectedAt, accountUid);
+    }
+
+    private async Task<bool> ApplyShinyDetectionAsync(string detailText, string source, CapturedFrame frame,
+        EncounterSeasonDefinition? season, long battleId, DateTimeOffset detectedAt, string? accountUid)
+    {
         if (battleId != _battle.BattleId) return false;
-        if (ApplyAutoBattleShinySuspension(tipText, "异色识别", battleId))
+        if (ApplyAutoBattleShinySuspension(detailText, source, battleId))
             await _shinyNotification.NotifyAsync(frame);
         if (season is not null && EncounterStatisticsEnabled && !_statisticsService.IsActiveAccountSelectionRequired && accountUid is not null)
         {
@@ -491,7 +719,7 @@ public sealed partial class RuntimeTaskService
         await capture.SaveAsync(_statisticsService);
         var rawText = await _frameRecognizer.RecognizeRegionTextAsync(
             state, frame, BattleEnemyNameRegionIds, cancellationToken);
-        if (battleId != _battle.BattleId) return;
+        if (battleId != _battle.BattleId || S6CloudMemoryRecognition.IsPlaceholderName(rawText)) return;
         await capture.SaveAsync(_statisticsService, rawText);
         var name = await MatchRecognizedSpiritNameAsync(rawText, cancellationToken, capture.IsTemporary);
         if (string.IsNullOrWhiteSpace(name)) return;
@@ -533,6 +761,7 @@ public sealed partial class RuntimeTaskService
     private void ResetEncounterRecordSuppression()
     {
         _temporaryEncounterRead = null;
+        _s6CloudMemoryResolvedBattleId = -1;
         lock (_encounterRecordLock)
         {
             _hasActiveEncounterRecord = false;
@@ -551,6 +780,11 @@ public sealed partial class RuntimeTaskService
         string recognizedText,
         CancellationToken cancellationToken, bool exactOnly = false)
     {
+        if (S6CloudMemoryRecognition.IsPlaceholderName(recognizedText))
+        {
+            return string.Empty;
+        }
+
         try
         {
             var name = await _spiritCatalogService.MatchSpiritNameAsync(

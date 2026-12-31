@@ -19,6 +19,7 @@ public sealed class RecognitionRegionConfigServiceTests
         Assert.IsTrue(config.Regions.Any(region => region.Id == RecognitionRegionIds.BattleCaptureButton && region.Enabled));
         Assert.IsTrue(config.Regions.Any(region => region.Id == RecognitionRegionIds.BattleEnemyName && region.Enabled));
         Assert.IsTrue(config.Regions.Any(region => region.Id == RecognitionRegionIds.BattleShinyTip && region.Enabled));
+        Assert.IsTrue(config.Regions.Any(region => region.Id == RecognitionRegionIds.BattleShinyBanner && region.Enabled));
         Assert.IsFalse(config.Regions.Any(region => region.Id == "s5-opening-ten-percent"));
         Assert.IsFalse(config.Regions.Any(region => region.Id == "battle-tip-bloodline"));
         Assert.IsFalse(config.Regions.Any(region => region.Id == "battle-tip-encounter-s3"));

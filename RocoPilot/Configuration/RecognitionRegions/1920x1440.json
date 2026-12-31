@@ -59,6 +59,14 @@
       "enabled": true
     },
     {
+      "id": "battle-shiny-banner",
+      "x": 450,
+      "y": 148,
+      "width": 488,
+      "height": 56,
+      "enabled": true
+    },
+    {
       "id": "battle-tip-message",
       "x": 592,
       "y": 142,

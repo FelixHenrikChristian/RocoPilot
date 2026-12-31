@@ -3,6 +3,7 @@ using RocoPilot.Models.Capture;
 using RocoPilot.Models.Overlay;
 using RocoPilot.Models.Runtime;
 using RocoPilot.Services.Logging;
+using RocoPilot.Services.RuntimeTasks;
 
 namespace RocoPilot.Services;
 
@@ -27,6 +28,21 @@ public sealed partial class RuntimeTaskService
         var turnId = _battle.CurrentTurn?.Id;
         var rawText = await _frameRecognizer.RecognizeRegionTextAsync(
             state, frame, BattleEnemyNameRegionIds, cancellationToken);
+        if (S6CloudMemoryRecognition.TryParse(rawText, out var cloudMatch))
+        {
+            if (!_encounterCaptureButtonStateTracker.IsRelieved)
+            {
+                ApplyS6CloudMemoryMatch(battleId, cloudMatch);
+            }
+
+            return;
+        }
+
+        if (S6CloudMemoryRecognition.IsPlaceholderName(rawText))
+        {
+            return;
+        }
+
         var name = await MatchRecognizedSpiritNameAsync(rawText, cancellationToken);
         if (battleId != _battle.BattleId) return;
         _battle.ObserveEnemyName(battleId, name);

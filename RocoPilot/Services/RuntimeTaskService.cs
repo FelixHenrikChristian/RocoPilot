@@ -819,7 +819,18 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
         BattleScreen screen,
         CancellationToken cancellationToken)
     {
+        var battleId = _battle.BattleId;
         await UpdateEncounterCaptureButtonStateAsync(state, frame, cancellationToken);
+        await TryRecognizeS6CloudMemoryAsync(state, frame, battleId, cancellationToken);
+        if (!_battle.IsSuspendedForShiny)
+        {
+            await TryUpdateRuntimeShinyBannerSignalAsync(
+                state,
+                frame,
+                _encounterSeasonConfigService.GetCurrentSeason(),
+                battleId,
+                cancellationToken);
+        }
         // 先更新当前状态，长按键序列执行期间也能显示正确的状态和动作。
         Volatile.Write(ref _lastInfoOverlayStatus, screen switch
         {

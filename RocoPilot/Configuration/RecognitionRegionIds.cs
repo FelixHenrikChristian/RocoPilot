@@ -12,5 +12,6 @@ internal static class RecognitionRegionIds
     public const string BattleCaptureButton = "battle-button-capture";
     public const string BattleMessageTip = "battle-tip-message";
     public const string BattleShinyTip = "battle-tip-shiny";
+    public const string BattleShinyBanner = "battle-shiny-banner";
     public const string StatisticsUid = "statistics-uid";
 }

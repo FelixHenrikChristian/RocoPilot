@@ -9,9 +9,9 @@ public sealed partial class EncounterSeasonReminderDialog : AppContentDialog
 {
     public EncounterSeasonReminder Reminder { get; }
 
-    public string ConfiguredSeasonDisplay => $"当前配置 · {Reminder.SeasonId} 赛季";
+    public string SeasonNameDisplay => $"{Reminder.SeasonId} 赛季";
 
-    public string EndDateDisplay => $"配置结束日期：{Reminder.EndDate:yyyy-MM-dd}";
+    public string EndDateDisplay => $"结束日期 {Reminder.EndDate:yyyy-MM-dd}";
 
     public EncounterSeasonReminderDialog(EncounterSeasonReminder reminder)
     {
@@ -24,7 +24,7 @@ public sealed partial class EncounterSeasonReminderDialog : AppContentDialog
     {
         if (XamlRoot is null) return;
 
-        ReminderContent.Width = Math.Min(400, Math.Max(240, XamlRoot.Size.Width - 96));
-        ReminderScrollViewer.MaxHeight = Math.Min(440, Math.Max(120, XamlRoot.Size.Height - 200));
+        ReminderContent.Width = Math.Min(420, Math.Max(260, XamlRoot.Size.Width - 96));
+        ReminderScrollViewer.MaxHeight = Math.Min(460, Math.Max(140, XamlRoot.Size.Height - 200));
     }
 }

@@ -18,28 +18,155 @@
         HorizontalScrollBarVisibility="Disabled"
         VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="ReminderContent" Spacing="12">
-            <Border Style="{StaticResource DialogCardStyle}" Padding="16">
-                <StackPanel Spacing="14">
-                    <StackPanel Spacing="3">
-                        <TextBlock Text="{x:Bind ConfiguredSeasonDisplay}"
-                                   Style="{StaticResource DialogSectionTitleStyle}" />
-                        <TextBlock Text="{x:Bind EndDateDisplay}"
-                                   Style="{StaticResource DialogCaptionTextStyle}" />
+            <!-- 顶部赛季状态横幅：柔和主题渐变 + 右侧到期状态胶囊 -->
+            <Border Padding="16,14" Style="{StaticResource DialogBannerCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Spacing="3">
+                        <TextBlock
+                            FontSize="11.5"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="当前内置配置" />
+                        <TextBlock
+                            FontSize="18"
+                            FontWeight="SemiBold"
+                            Text="{x:Bind SeasonNameDisplay}" />
+                        <StackPanel
+                            Margin="0,2,0,0"
+                            Orientation="Horizontal"
+                            Spacing="6">
+                            <FontIcon
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="11"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Glyph="&#xE787;" />
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="{x:Bind EndDateDisplay}"
+                                Typography.NumeralAlignment="Tabular" />
+                        </StackPanel>
                     </StackPanel>
-                    <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                    <TextBlock Text="{x:Bind Reminder.ImpactMessage}" FontSize="13"
-                               LineHeight="20" TextWrapping="Wrap" />
+                    <Border
+                        Grid.Column="1"
+                        Padding="10,4"
+                        VerticalAlignment="Center"
+                        Background="{ThemeResource DialogCautionTintBackgroundBrush}"
+                        BorderBrush="{ThemeResource DialogCautionTintBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Ellipse
+                                Width="6"
+                                Height="6"
+                                VerticalAlignment="Center"
+                                Fill="{ThemeResource SystemFillColorCautionBrush}" />
+                            <TextBlock
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                Text="已到期" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 影响说明卡片：双行柔和图标徽章 + 缩进分隔线 -->
+            <Border Padding="16,14" Style="{StaticResource DialogCardStyle}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border
+                            Width="30"
+                            Height="30"
+                            Margin="0,2,0,0"
+                            VerticalAlignment="Top"
+                            Background="{ThemeResource BrandIconTileBackgroundBrush}"
+                            BorderBrush="{ThemeResource BrandIconTileBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <FontIcon
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="14"
+                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                Glyph="&#xE9D2;" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock
+                                Style="{StaticResource DialogFieldTitleStyle}"
+                                Text="统计暂存至“新赛季”" />
+                            <TextBlock
+                                Style="{StaticResource DialogCaptionTextStyle}"
+                                Text="新赛季奇遇与异色记录将先归入“新赛季”，软件更新后由你确认归属。" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border
+                        Height="1"
+                        Margin="42,0,0,0"
+                        Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border
+                            Width="30"
+                            Height="30"
+                            Margin="0,2,0,0"
+                            VerticalAlignment="Top"
+                            Background="{ThemeResource DialogCautionTintBackgroundBrush}"
+                            BorderBrush="{ThemeResource DialogCautionTintBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <FontIcon
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="14"
+                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                Glyph="&#xE896;" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock
+                                Style="{StaticResource DialogFieldTitleStyle}"
+                                Text="血脉识别等待软件更新" />
+                            <TextBlock
+                                Style="{StaticResource DialogCaptionTextStyle}"
+                                Text="新赛季血脉数据需待新版软件发布后支持。" />
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource ConfigHintBarStyle}">
+
+            <!-- 底部操作提示条 -->
+            <Border Padding="14,11" Style="{StaticResource ConfigHintBarStyle}">
                 <Grid ColumnSpacing="10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <FontIcon Glyph="&#xE82D;" Style="{StaticResource DialogRowIconStyle}" />
-                    <TextBlock Grid.Column="1" Text="{x:Bind Reminder.CatalogHint}"
-                               Style="{StaticResource DialogCaptionTextStyle}" />
+                    <FontIcon
+                        Margin="0,2,0,0"
+                        VerticalAlignment="Top"
+                        FontFamily="{StaticResource SymbolThemeFontFamily}"
+                        FontSize="15"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                        Glyph="&#xE895;" />
+                    <TextBlock
+                        Grid.Column="1"
+                        Style="{StaticResource DialogCaptionTextStyle}"
+                        Text="新精灵资料可尝试在「实时」页通过“同步图鉴数据”更新，具体收录情况取决于图鉴源。" />
                 </Grid>
             </Border>
         </StackPanel>

@@ -7,7 +7,9 @@ using Microsoft.UI.Xaml.Media.Imaging;
 
 using RocoPilot.Contracts.Services;
 using RocoPilot.Helpers;
+using RocoPilot.Seasonal;
 using RocoPilot.Services;
+using RocoPilot.Settings;
 using RocoPilot.ViewModels;
 
 using Windows.UI;
@@ -19,8 +21,6 @@ public sealed partial class MainPage : Page
     private const double CoverAspectRatio = 5.0 / 2.0;
     private const double MinCoverHeight = 176.0;
     private const double MaxCoverHeight = 272.0;
-    private static readonly Uri LightCoverUri = new("ms-appx:///Assets/LaunchPageCover.png");
-    private static readonly Uri DarkCoverUri = new("ms-appx:///Assets/LaunchPageCoverDark.png");
     private static readonly Color IdleStatusDotColor = Color.FromArgb(0xFF, 0x9C, 0xA3, 0xAF);
     private static readonly Color RunningStatusDotColor = Color.FromArgb(0xFF, 0x34, 0xD3, 0x99);
     private static readonly Color IdleStatusBorderColor = Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF);
@@ -33,7 +33,7 @@ public sealed partial class MainPage : Page
     private bool _isKeyboardInputMethodSelectionReady;
     private bool _isRestoringKeyboardInputMethodSelection;
     private bool _isRuntimeSettingsLoaded;
-    private bool? _isDarkCoverApplied;
+    private string? _appliedCoverUri;
 
     public MainViewModel ViewModel
     {
@@ -72,6 +72,8 @@ public sealed partial class MainPage : Page
         ActualThemeChanged += OnActualThemeChanged;
         AppAccentPaletteManager.PaletteChanged -= OnAccentPaletteChanged;
         AppAccentPaletteManager.PaletteChanged += OnAccentPaletteChanged;
+        SeasonalThemeManager.StateChanged -= OnSeasonalStateChanged;
+        SeasonalThemeManager.StateChanged += OnSeasonalStateChanged;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         ApplyCoverImage(ReleaseNotesHtmlHelper.ResolveIsDarkTheme(this));
@@ -94,6 +96,7 @@ public sealed partial class MainPage : Page
     {
         ActualThemeChanged -= OnActualThemeChanged;
         AppAccentPaletteManager.PaletteChanged -= OnAccentPaletteChanged;
+        SeasonalThemeManager.StateChanged -= OnSeasonalStateChanged;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         UiMotionHelper.SetBreathing(RealtimeStatusDotHalo, isActive: false);
         UiMotionHelper.SetBreathing(RedeemCodeDotHalo, isActive: false);
@@ -121,6 +124,18 @@ public sealed partial class MainPage : Page
         else
         {
             DispatcherQueue.TryEnqueue(() => UpdateRedeemCodeIndicator(ViewModel.HasUnreadRedeemCodes));
+        }
+    }
+
+    private void OnSeasonalStateChanged(object? sender, SeasonalThemeState state)
+    {
+        if (DispatcherQueue.HasThreadAccess)
+        {
+            ApplyCoverImage(ReleaseNotesHtmlHelper.ResolveIsDarkTheme(this));
+        }
+        else
+        {
+            DispatcherQueue.TryEnqueue(() => ApplyCoverImage(ReleaseNotesHtmlHelper.ResolveIsDarkTheme(this)));
         }
     }
 
@@ -198,13 +213,16 @@ public sealed partial class MainPage : Page
 
     private void ApplyCoverImage(bool isDark)
     {
-        if (_isDarkCoverApplied == isDark)
+        var targetUri = SeasonalThemeManager.GetLaunchCoverAssetUri(
+            SeasonalThemeManager.CurrentState.ActiveEvent,
+            isDark);
+        if (string.Equals(_appliedCoverUri, targetUri, StringComparison.Ordinal))
         {
             return;
         }
 
-        _isDarkCoverApplied = isDark;
-        CoverImageBrush.ImageSource = new BitmapImage(isDark ? DarkCoverUri : LightCoverUri);
+        _appliedCoverUri = targetUri;
+        CoverImageBrush.ImageSource = new BitmapImage(new Uri(targetUri));
     }
 
     private async void KeyboardInputMethodComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

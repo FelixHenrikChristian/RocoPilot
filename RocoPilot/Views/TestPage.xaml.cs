@@ -37,6 +37,7 @@ public sealed partial class TestPage : Page
     {
         var pageType = selectedItem switch
         {
+            _ when selectedItem == SeasonalThemeSelectorItem => typeof(SeasonalTestPage),
             _ when selectedItem == OverlayDemoSelectorItem => typeof(OverlayDemoTestPage),
             _ when selectedItem == RegionEditorSelectorItem => typeof(RegionEditorPage),
             _ when selectedItem == TextRecognitionSelectorItem => typeof(TextRecognitionTestPage),

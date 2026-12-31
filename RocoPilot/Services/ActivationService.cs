@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using RocoPilot.Activation;
 using RocoPilot.Contracts.Services;
 using RocoPilot.Contracts.Services.Statistics;
+using RocoPilot.Seasonal;
 using RocoPilot.Views;
 
 namespace RocoPilot.Services;
@@ -75,6 +76,7 @@ public class ActivationService : IActivationService
     private async Task InitializeAsync()
     {
         await _themeSelectorService.InitializeAsync();
+        SeasonalThemeManager.Initialize();
         await _notifications.InitializeAsync();
     }
 

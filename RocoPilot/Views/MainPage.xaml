@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:helpers="using:RocoPilot.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:seasonal="using:RocoPilot.Seasonal"
     mc:Ignorable="d"
     Loaded="OnLoaded"
     Unloaded="OnUnloaded">
@@ -272,6 +273,16 @@
                             </LinearGradientBrush>
                         </Rectangle.Fill>
                     </Rectangle>
+
+                    <seasonal:SnowfallOverlay
+                        x:Name="CoverSnowfallOverlay"
+                        Density="Cover"
+                        ForceBrightSnow="True"
+                        IsHitTestVisible="False" />
+
+                    <seasonal:CoverStringLightsOverlay
+                        x:Name="CoverStringLights"
+                        IsHitTestVisible="False" />
 
                     <Border
                         x:Name="RealtimeStatusPill"

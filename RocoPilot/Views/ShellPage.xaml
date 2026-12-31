@@ -6,6 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="using:RocoPilot.Controls"
     xmlns:helpers="using:RocoPilot.Helpers"
+    xmlns:seasonal="using:RocoPilot.Seasonal"
     Loaded="OnLoaded">
 
     <Grid>
@@ -92,6 +93,11 @@
                 <!-- 极淡品牌氛围微光，不拦截输入并随主题色与明暗模式联动。 -->
                 <Rectangle Fill="{ThemeResource BrandAmbientGlowPrimaryBrush}" IsHitTestVisible="False" />
                 <Rectangle Fill="{ThemeResource BrandAmbientGlowSecondaryBrush}" IsHitTestVisible="False" />
+                <!-- 圣诞节日期彩蛋：轻柔 GPU 飘雪（非节日保持折叠空壳，零开销）。 -->
+                <seasonal:SnowfallOverlay
+                    x:Name="ShellSnowfallOverlay"
+                    Density="Subtle"
+                    IsHitTestVisible="False" />
                 <Frame x:Name="NavigationFrame" />
                 <controls:AppToastHost
                     x:Name="ToastHost"

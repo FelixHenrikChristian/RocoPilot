@@ -39,6 +39,10 @@
                 x:Name="OverlayDemoSelectorItem"
                 Icon="View"
                 Text="信息遮罩" />
+            <SelectorBarItem
+                x:Name="SeasonalThemeSelectorItem"
+                Icon="Calendar"
+                Text="节日彩蛋" />
         </SelectorBar>
 
         <Frame

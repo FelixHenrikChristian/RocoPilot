@@ -1,0 +1,122 @@
+<Page
+    x:Class="RocoPilot.Views.Test.SeasonalTestPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="0,0,0,24" Spacing="16">
+            <Border
+                Padding="16"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="12">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock
+                            FontSize="15"
+                            FontWeight="SemiBold"
+                            Text="节日氛围彩蛋调试（仅 Debug 构建包含）" />
+                        <TextBlock
+                            x:Name="StatusText"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            x:Name="PreviewChristmasButton"
+                            Click="PreviewChristmasButton_Click"
+                            Content="预览 · 圣诞节"
+                            Style="{StaticResource AccentButtonStyle}" />
+                        <Button
+                            x:Name="DisableSeasonalButton"
+                            Click="DisableSeasonalButton_Click"
+                            Content="强制关闭" />
+                        <Button
+                            x:Name="FollowCalendarButton"
+                            Click="FollowCalendarButton_Click"
+                            Content="跟随系统日期" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="13"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="卡片积雪初始状态" />
+                        <ComboBox
+                            x:Name="SnowInitModeComboBox"
+                            Width="220"
+                            SelectionChanged="SnowInitModeComboBox_SelectionChanged">
+                            <ComboBoxItem Content="从零开始逐块积雪（默认）" />
+                            <ComboBoxItem Content="预填 85% 成熟积雪" />
+                        </ComboBox>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock
+                Margin="2,4,0,0"
+                FontSize="13"
+                FontWeight="SemiBold"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="现场卡片交互预览（也可切换至「启动」「设置」页查看整套效果）" />
+
+            <Expander Style="{StaticResource CardExpanderStyle}">
+                <Expander.Header>
+                    <Grid Padding="0,2" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource CardHeaderIconTileStyle}">
+                            <FontIcon
+                                FontFamily="{StaticResource AppIconFont}"
+                                FontSize="16"
+                                Glyph="&#xE787;" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                            <TextBlock Style="{StaticResource CardTitleTextStyle}" Text="折叠卡片积雪与抖落测试" />
+                            <TextBlock
+                                Style="{StaticResource CardDescriptionTextStyle}"
+                                Text="点击展开或收起卡片，观察顶边粉雪抖散与重新逐块积累。" />
+                        </StackPanel>
+                    </Grid>
+                </Expander.Header>
+                <Expander.Content>
+                    <TextBlock
+                        Padding="16,14"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="展开态下会自动隐藏顶栏左下角霜花，收起后再次抖落并重新积累。"
+                        TextWrapping="Wrap" />
+                </Expander.Content>
+            </Expander>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource CardHeaderIconTileStyle}">
+                        <FontIcon
+                            FontFamily="{StaticResource AppIconFont}"
+                            FontSize="16"
+                            Glyph="&#xE734;" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                        <TextBlock Style="{StaticResource CardTitleTextStyle}" Text="普通卡片积雪与点击抖落测试" />
+                        <TextBlock
+                            Style="{StaticResource CardDescriptionTextStyle}"
+                            Text="积雪达到一定厚度后点击此卡片区域，同样会触发轻颤抖雪粉。" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

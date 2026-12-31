@@ -54,7 +54,7 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
                 screen.Find($"crop-sale/{name}", x, y, right, bottom, token, score, anchor: anchor);
             // 原生 1600×900 的标题得分低于默认门槛；找花时还会校验空选提示和目标卡片。
             Task<ImageMatchResult?> Station() => Find("station", 75, 0, 408, 106, .90);
-            Task<ImageMatchResult?> Dialogue() => Find("dialogue", 1440, 710, 1950, 925);
+            Task<ImageMatchResult?> Dialogue() => FindDialogueAsync(screen, token);
             Task<ImageMatchResult?> Empty() => Find("empty", 1400, 625, 1920, 785);
             async Task<bool> Add(double x, double y)
             {
@@ -210,6 +210,10 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
 
     internal static Task<ImageMatchResult?> FindInteractAsync(DailyTaskScreen screen, CancellationToken token) =>
         screen.Find("crop-sale/interact", 1205, 510, 1520, 710, token, .953);
+
+    // 选项文字在游戏更新后略放大；以新界面紧裁模板配合 0.86 阈值兼容轻微字号波动，同时远高于其他选项（全分辨率实测 ≤ 0.70）。
+    internal static Task<ImageMatchResult?> FindDialogueAsync(DailyTaskScreen screen, CancellationToken token) =>
+        screen.Find("crop-sale/dialogue", 1440, 710, 1950, 925, token, .86);
 
     internal static async Task<ImageMatchResult?> FindFlowerAsync(DailyTaskScreen screen, string flower, CancellationToken token)
     {

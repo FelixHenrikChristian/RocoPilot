@@ -18,8 +18,8 @@ namespace RocoPilot.Tests;
 [TestCategory("LocalScreenshots")]
 public sealed class CropSaleTests
 {
-    private static string Folder(string date = "2026-11-15", [CallerFilePath] string file = "") =>
-        Path.Combine(Path.GetDirectoryName(file)!, "LocalScreenshots", date, "crop-sale");
+    private static string Folder(string date = "2026-11-15", string feature = "crop-sale", [CallerFilePath] string file = "") =>
+        Path.Combine(Path.GetDirectoryName(file)!, "LocalScreenshots", date, feature);
 
     private static CaptureTargetWindow Window(int width) => new()
     {
@@ -180,6 +180,148 @@ public sealed class CropSaleTests
     }
 
     [TestMethod]
+    [DataRow(2560)]
+    [DataRow(2048)]
+    [DataRow(2000)]
+    [DataRow(1600)]
+    [DataRow(1280)]
+    [DataRow(960)]
+    [DataRow(854)]
+    public async Task DialogueMatchesOldSamAcrossResolutionsAndRejectsOtherOptions(int width)
+    {
+        var images = new ImageMatchingService();
+        var height = width * 9 / 16;
+        var window = Window(width);
+        var reportedPath = Path.Combine(Folder("2026-12-31"), "sam-dialogue-stalled.jpg");
+        var staminaChoicesPath = Path.Combine(Folder("2026-11-18", "stamina-crafting"), "choices.png");
+        var staminaBeforePath = Path.Combine(Folder("2026-11-18", "stamina-crafting"), "dialogue-before-choices.png");
+
+        async Task<(bool Matched, double Score)> EvalAsync(CapturedFrame frame)
+        {
+            var screen = new DailyTaskScreen(frame, window, images);
+            var matched = await CropSaleRunner.FindDialogueAsync(screen, default);
+            // 用 MinimumScore = 1.0 强制遍历全部 5 档缩放容差（±4%），拿到真实最高分。
+            var region = screen.Region(1440, 710, 1950, 925);
+            var raw = await images.MatchAsync(frame, region, "2048x1152/crop-sale/dialogue.png",
+                new RocoPilot.Models.ImageMatching.ImageMatchOptions
+                {
+                    MinimumScore = 1.0,
+                    ScaleTolerance = 0.04,
+                    TemplateScaleX = screen.Scale,
+                    TemplateScaleY = screen.Scale
+                }, default);
+            return (matched is not null, raw.Score);
+        }
+
+        // 正样本：2026-12-31 新界面老山姆对话 & 2026-11-15 旧界面老山姆对话
+        using (var reported = FlowerSeedScreenRecognizerTests.LoadFixture(reportedPath, width, height, 12, 30))
+        {
+            var (matched, score) = await EvalAsync(reported);
+            Console.WriteLine($"[{width}] POS new-sam-dialogue: {score:F4}");
+            Assert.IsTrue(matched, $"new sam-dialogue @ {width}, score={score:F4}");
+        }
+        using (var legacy = Load("sam-dialogue", width))
+        {
+            var (matched, score) = await EvalAsync(legacy);
+            Console.WriteLine($"[{width}] POS old-sam-dialogue: {score:F4}");
+            Assert.IsTrue(matched, $"old sam-dialogue @ {width}, score={score:F4}");
+        }
+
+        // 反例 1：遮去「1 农作物出售站」，仅保留下方同样式「2 再见」选项
+        using (var onlyGoodbye = FlowerSeedScreenRecognizerTests.LoadFixture(reportedPath, width, height, 12, 30, mat =>
+        {
+            var s = mat.Width / 2048d;
+            Cv2.Rectangle(mat, new Rect((int)(1490 * s), (int)(796 * s), (int)(450 * s), (int)(56 * s)), new Scalar(38, 38, 38), -1);
+        }))
+        {
+            var (matched, score) = await EvalAsync(onlyGoodbye);
+            Console.WriteLine($"[{width}] NEG only-goodbye-option: {score:F4}");
+            Assert.IsFalse(matched, $"only-goodbye @ {width}, score={score:F4}");
+            Assert.IsLessThan(0.70, score, $"only-goodbye margin too tight @ {width}: {score:F4}");
+        }
+
+        // 反例 2：最坏情况——保留完全相同的购物篮图标，但文字置空或换成其他对话选项文字
+        using (var sameBasketBlankText = FlowerSeedScreenRecognizerTests.LoadFixture(reportedPath, width, height, 12, 30, mat =>
+        {
+            var s = mat.Width / 2048d;
+            Cv2.Rectangle(mat, new Rect((int)(1555 * s), (int)(800 * s), (int)(260 * s), (int)(48 * s)), new Scalar(38, 38, 38), -1);
+        }))
+        {
+            var (matched, score) = await EvalAsync(sameBasketBlankText);
+            Console.WriteLine($"[{width}] NEG same-basket-blank-text: {score:F4}");
+            Assert.IsFalse(matched, $"same-basket-blank-text @ {width}, score={score:F4}");
+            Assert.IsLessThan(0.70, score, $"same-basket-blank-text margin too tight @ {width}: {score:F4}");
+        }
+
+        // 反例 3：炼金锅其他文字选项（含「升级魔法」「《炼金魔法导论》」「离开」，以及下移进入选项 1 位置的「炼金造物」）
+        using (var staminaChoices = FlowerSeedScreenRecognizerTests.LoadFixture(staminaChoicesPath, width, height, 12, 30))
+        {
+            var (matched, score) = await EvalAsync(staminaChoices);
+            Console.WriteLine($"[{width}] NEG stamina-choices(2,3,4): {score:F4}");
+            Assert.IsFalse(matched, $"stamina-choices @ {width}, score={score:F4}");
+            Assert.IsLessThan(0.70, score, $"stamina-choices margin too tight @ {width}: {score:F4}");
+        }
+        using (var staminaShifted = FlowerSeedScreenRecognizerTests.LoadFixture(staminaChoicesPath, width, height, 12, 30, mat =>
+        {
+            // 把「1 炼金造物」（约 y=640..700）下移到选项 1 槽位（约 y=795..855）
+            using var row1 = new Mat(mat, new Rect(1440, 640, 520, 62)).Clone();
+            using var dest = new Mat(mat, new Rect(1440, 794, 520, 62));
+            row1.CopyTo(dest);
+        }))
+        {
+            var (matched, score) = await EvalAsync(staminaShifted);
+            Console.WriteLine($"[{width}] NEG stamina-choice1-in-slot1: {score:F4}");
+            Assert.IsFalse(matched, $"stamina-choice1-in-slot1 @ {width}, score={score:F4}");
+            Assert.IsLessThan(0.70, score, $"stamina-choice1-in-slot1 margin too tight @ {width}: {score:F4}");
+        }
+
+        // 反例 4：保留相同购物篮图标，把右侧 6 字替换为「《炼金魔法导论》」
+        using (var sameBasketOtherText = FlowerSeedScreenRecognizerTests.LoadFixture(reportedPath, width, height, 12, 30, mat =>
+        {
+            if (!File.Exists(staminaChoicesPath)) return;
+            using var other = Cv2.ImRead(staminaChoicesPath, ImreadModes.Color);
+            using var otherResized = new Mat();
+            Cv2.Resize(other, otherResized, mat.Size(), interpolation: InterpolationFlags.Area);
+            var s = mat.Width / 2048d;
+            var textRect = new Rect((int)(1558 * s), (int)(804 * s), (int)(220 * s), (int)(40 * s));
+            using var srcText = new Mat(otherResized, textRect);
+            using var dstText = new Mat(mat, textRect);
+            srcText.CopyTo(dstText);
+        }))
+        {
+            var (matched, score) = await EvalAsync(sameBasketOtherText);
+            Console.WriteLine($"[{width}] NEG same-basket-other-text: {score:F4}");
+            Assert.IsFalse(matched, $"same-basket-other-text @ {width}, score={score:F4}");
+            Assert.IsLessThan(0.70, score, $"same-basket-other-text margin too tight @ {width}: {score:F4}");
+        }
+
+        // 反例 5：无选项的对话页、交互提示页、出售站页
+        foreach (var (label, frame) in new (string, CapturedFrame)[]
+        {
+            ("dialogue-before-choices", FlowerSeedScreenRecognizerTests.LoadFixture(staminaBeforePath, width, height, 12, 30)),
+            ("sam-prompt", Load("sam-prompt", width)),
+            ("arrival-other-prompt", Load("arrival-other-prompt", width)),
+            ("flowers-top", Load("flowers-top", width))
+        })
+        {
+            using (frame)
+            {
+                var (matched, score) = await EvalAsync(frame);
+                Console.WriteLine($"[{width}] NEG {label}: {score:F4}");
+                Assert.IsFalse(matched, $"{label} @ {width}, score={score:F4}");
+                Assert.IsLessThan(0.70, score, $"{label} margin too tight @ {width}: {score:F4}");
+            }
+        }
+    }
+
+    [TestMethod]
+    [DataRow(2000)]
+    [DataRow(1280)]
+    [DataRow(960)]
+    public Task SellsOneFlowerFromReported20261231Dialogue(int width) =>
+        AssertSaleAsync(width, 3, "紫晶菇", 3000, useReportedStation: false, useReportedDialogue: true);
+
+    [TestMethod]
     [DataRow(2048, 36)]
     [DataRow(1280, 10)]
     [DataRow(960, 1)]
@@ -190,9 +332,10 @@ public sealed class CropSaleTests
     public Task SellsSunflowerFromReported1600By900Station() =>
         AssertSaleAsync(1600, 3, "向阳花", 9000, useReportedStation: true);
 
-    private static async Task AssertSaleAsync(int width, int quantity, string flower, int income, bool useReportedStation)
+    private static async Task AssertSaleAsync(int width, int quantity, string flower, int income,
+        bool useReportedStation, bool useReportedDialogue = false)
     {
-        var game = new Replay(width, useReportedStation);
+        var game = new Replay(width, useReportedStation, useReportedDialogue);
         using var backend = new OnnxOcrSingleLineTextRecognitionBackend();
         var ocr = new TextRecognitionService([new OnnxOcrTextRecognitionBackend(backend)]);
         var runner = new CropSaleRunner(game, new ImageMatchingService(), game, game, ocr);
@@ -208,7 +351,7 @@ public sealed class CropSaleTests
         StringAssert.Contains(outcome, $"已领取{flower}的出售奖励，预期收入 {income} 金币");
     }
 
-    private sealed class Replay(int width, bool useReportedStation) : IScreenCaptureService, IKeyboardInputService, IMouseInputService
+    private sealed class Replay(int width, bool useReportedStation, bool useReportedDialogue) : IScreenCaptureService, IKeyboardInputService, IMouseInputService
     {
         public string Scene = "start";
         public int FlowerClicks { get; private set; }
@@ -240,6 +383,9 @@ public sealed class CropSaleTests
                 return _arrivalFrame!.AddReference();
             _arrivalFrame?.Dispose();
             _arrivalFrame = null;
+            if (useReportedDialogue && Scene == "dialogue")
+                return FlowerSeedScreenRecognizerTests.LoadFixture(
+                    Path.Combine(Folder("2026-12-31"), "sam-dialogue-stalled.jpg"), width, width * 9 / 16, 12, 30);
             if (useReportedStation && Scene is "top" or "exit")
             {
                 if (Scene == "top")

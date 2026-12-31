@@ -731,7 +731,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
                 ResetAutoBattleBattleState();
                 ResetEncounterRecordSuppression();
                 UpdateRecognizedInfoOverlaySnapshot(CreateInfoOverlaySnapshot(
-                    "大世界", DateTimeOffset.Now, match.MagicPointCount));
+                    "大世界", DateTimeOffset.Now, match.MagicPointCount, worldFrame: true));
                 break;
             case GameScene.Battle:
                 NoteBattleStarted();
@@ -754,6 +754,8 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
             return;
         }
 
+        lock (_encounterRecordLock) _pendingEncounterOverlay = null;
+        _overlayActivities.ClearRecord();
         _battleStartedAt = DateTimeOffset.Now;
         _logger.LogInformation("进入战斗");
     }
@@ -879,7 +881,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
         if (_unrecognizedStateDetectedAt is null)
         {
             _unrecognizedStateDetectedAt = now;
-            _overlayActivities.Clear();
+            _overlayActivities.Clear(keepRecord: true);
             Volatile.Write(ref _lastInfoOverlayStatus, "状态待识别");
             _infoOverlayService.UpdateSnapshot(CreateInfoOverlaySnapshot("状态待识别", now));
         }
@@ -897,19 +899,22 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
         string statusText,
         DateTimeOffset updatedAt,
         int? magicPointCount = null,
-        int magicPointMaximum = GameSceneRecognizer.MagicPointSlotCount)
+        int magicPointMaximum = GameSceneRecognizer.MagicPointSlotCount,
+        bool worldFrame = false)
     {
+        var revision = Interlocked.Increment(ref _infoOverlayRevision);
         var independentTask = Volatile.Read(ref _independentTaskOverlay);
+        var counters = UpdateEncounterOverlay(updatedAt, worldFrame);
         return new InfoOverlaySnapshot(
             statusText,
-            GetCurrentSeasonEncounterCounters(),
+            counters,
             updatedAt,
             magicPointCount,
             magicPointMaximum,
             GetCurrentPendingShinyCapture(),
             _overlayActivities.Current,
             _scene == GameScene.Battle && _battle.IsSuspendedForShiny,
-            Interlocked.Increment(ref _infoOverlayRevision),
+            revision,
             CurrentState?.StartedAt,
             _isSuspended ? InfoOverlayScene.Suspended : _scene switch
             {

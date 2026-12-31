@@ -27,7 +27,23 @@ public sealed class InfoOverlayActivityTracker
     }
 
     public void BeginTurn(long turnId) { lock (_gate) _turnId = turnId; }
-    public void Clear() { lock (_gate) { _seen.Clear(); _current = null; _creatureName = string.Empty; } }
+    public void Clear(bool keepRecord = false)
+    {
+        lock (_gate)
+        {
+            _seen.Clear();
+            _creatureName = string.Empty;
+            if (!keepRecord || _current?.Kind != InfoOverlayActivityKind.Record) _current = null;
+        }
+    }
+
+    public void ClearRecord()
+    {
+        lock (_gate)
+        {
+            if (_current?.Kind == InfoOverlayActivityKind.Record) _current = null;
+        }
+    }
 
     public InfoOverlayActivity? RecognizeSpirit(long battleId, long? turnId, string name, DateTimeOffset now)
     {

@@ -81,6 +81,7 @@ public sealed partial class RuntimeTaskService
     private volatile bool _encounterStatisticsEnabled = true;
     private bool _hasActiveEncounterRecord;
     private string? _encounterRecordId;
+    private PendingEncounterOverlay? _pendingEncounterOverlay;
     private string? _lastRecordedEncounterSeasonId;
     private DateTimeOffset _lastRecordedEncounterAt;
     private RuntimePendingShinyCapture? _pendingShinyCapture;
@@ -88,6 +89,8 @@ public sealed partial class RuntimeTaskService
     private long _s6CloudMemoryResolvedBattleId = -1;
     private sealed record TemporaryEncounterRead(long BattleId, string AccountUid, string EventId,
         string BucketId, DateTimeOffset DetectedAt);
+    private sealed record PendingEncounterOverlay(string AccountUid, string Name,
+        IReadOnlyList<InfoOverlayCounter> PreviousCounters, bool Saved = false);
 
     public bool EncounterStatisticsEnabled => _encounterStatisticsEnabled;
 
@@ -115,6 +118,28 @@ public sealed partial class RuntimeTaskService
         catch (Exception ex)
         {
             _logger.LogError(ex, "保存奇遇统计开关失败，下次启动会恢复为之前的状态");
+        }
+    }
+
+    private IReadOnlyList<InfoOverlayCounter> UpdateEncounterOverlay(DateTimeOffset now, bool worldFrame)
+    {
+        lock (_encounterRecordLock)
+        {
+            var pending = _pendingEncounterOverlay;
+            if (pending is null || pending.AccountUid != GetEncounterAccountUid())
+            {
+                _pendingEncounterOverlay = null;
+                return GetCurrentSeasonEncounterCounters();
+            }
+
+            // 保存和退战谁先完成都可以。等两者都完成，再用同一份计数刷新两处。
+            if (!worldFrame || !pending.Saved) return pending.PreviousCounters;
+
+            var counters = GetCurrentSeasonEncounterCounters();
+            var counter = counters.FirstOrDefault(item => TextMatchingHelper.AreSameSpiritName(item.CreatureName, pending.Name));
+            if (counter is not null) _overlayActivities.Record(counter.CreatureName, counter.PollutionCount, now);
+            _pendingEncounterOverlay = null;
+            return counters;
         }
     }
 
@@ -333,9 +358,7 @@ public sealed partial class RuntimeTaskService
         }
 
         // 在异步 OCR 前固定这次奇遇的账号和时间，避免切换账号后记到其他账号。
-        var accountUid = pendingRead?.BattleId == battleId ? pendingRead.AccountUid
-            : _statisticsService.ActiveAccountUid ?? _statisticsService.SelectedAccountUid
-            ?? _statisticsService.CurrentDocument.Accounts.FirstOrDefault()?.Uid;
+        var accountUid = pendingRead?.BattleId == battleId ? pendingRead.AccountUid : GetEncounterAccountUid();
         if (accountUid is null) return;
         var detectedAt = pendingRead?.BattleId == battleId ? pendingRead.DetectedAt : DateTimeOffset.Now;
         season = EncounterSeasonTimeline.ResolveForRecording(_encounterSeasonConfigService.Load(), detectedAt, season);
@@ -506,7 +529,7 @@ public sealed partial class RuntimeTaskService
             season,
             battleId,
             DateTimeOffset.Now,
-            GetShinyAccountUid());
+            GetEncounterAccountUid());
     }
 
     /// <summary>
@@ -592,7 +615,7 @@ public sealed partial class RuntimeTaskService
         long battleId,
         CancellationToken cancellationToken)
     {
-        var accountUid = GetShinyAccountUid();
+        var accountUid = GetEncounterAccountUid();
         var detectedAt = DateTimeOffset.Now;
         var tipText = await _frameRecognizer.RecognizeRegionTextAsync(
             state,
@@ -603,7 +626,7 @@ public sealed partial class RuntimeTaskService
         return await ApplyShinyTipAsync(tipText, frame, season, battleId, detectedAt, accountUid);
     }
 
-    private string? GetShinyAccountUid() => _statisticsService.IsActiveAccountSelectionRequired ? null
+    private string? GetEncounterAccountUid() => _statisticsService.IsActiveAccountSelectionRequired ? null
             : _statisticsService.ActiveAccountUid ?? _statisticsService.SelectedAccountUid
                 ?? _statisticsService.CurrentDocument.Accounts.FirstOrDefault()?.Uid;
 
@@ -659,7 +682,10 @@ public sealed partial class RuntimeTaskService
         cancellationToken.ThrowIfCancellationRequested();
         if (battleId != _battle.BattleId || !EncounterStatisticsEnabled) return;
 
-        if (!TryReserveEncounterRecord(season.Id, now, out var recordId))
+        // 统计照常入账，右侧面板在战斗和过场期间保留原次数。
+        var pending = season.Id == EncounterSeasonTimeline.PendingSeasonId ? null
+            : new PendingEncounterOverlay(accountUid, enemyName, GetCurrentSeasonEncounterCounters());
+        if (!TryReserveEncounterRecord(battleId, season.Id, now, pending, out var recordId))
         {
             return;
         }
@@ -681,9 +707,12 @@ public sealed partial class RuntimeTaskService
             var currentCount = document.Accounts.FirstOrDefault(account => account.Uid == accountUid)?.Seasons
                 .FirstOrDefault(item => item.Id == season.Id)?.Encounters
                 .FirstOrDefault(item => TextMatchingHelper.AreSameSpiritName(item.Name, enemyName))?.Count ?? 0;
+            lock (_encounterRecordLock)
+            {
+                if (pending is not null && ReferenceEquals(_pendingEncounterOverlay, pending))
+                    _pendingEncounterOverlay = currentCount > 0 ? pending with { Saved = true } : null;
+            }
             if (currentCount == 0) return;
-            if (CurrentState is { } recordedState && !cancellationToken.IsCancellationRequested && !_isSuspended)
-                RefreshOverlayActivity(recordedState, _overlayActivities.Record(enemyName, currentCount, DateTimeOffset.Now));
             _logger.LogInformation(
                 "奇遇统计：{SpiritName} 奇遇 +1（当前 {Count}）",
                 enemyName,
@@ -694,6 +723,7 @@ public sealed partial class RuntimeTaskService
             // 保存失败时允许后续帧重试；不能把尚未落盘的事件当成已经记录。
             lock (_encounterRecordLock)
             {
+                if (ReferenceEquals(_pendingEncounterOverlay, pending)) _pendingEncounterOverlay = null;
                 if (_lastRecordedEncounterAt == now && _encounterRecordId == recordId)
                 {
                     _hasActiveEncounterRecord = false;
@@ -730,11 +760,13 @@ public sealed partial class RuntimeTaskService
         _logger.LogInformation("异色识别：{SpiritName} 已暂存，等待在统计页面确认", name);
     }
 
-    private bool TryReserveEncounterRecord(string seasonId, DateTimeOffset now, out string recordId)
+    private bool TryReserveEncounterRecord(long battleId, string seasonId, DateTimeOffset now,
+        PendingEncounterOverlay? pending, out string recordId)
     {
         lock (_encounterRecordLock)
         {
             recordId = string.Empty;
+            if (battleId != _battle.BattleId) return false;
             if (string.Equals(_lastRecordedEncounterSeasonId, seasonId, StringComparison.OrdinalIgnoreCase)
                 && (_hasActiveEncounterRecord || now - _lastRecordedEncounterAt < EncounterDuplicateSuppressWindow))
             {
@@ -746,6 +778,7 @@ public sealed partial class RuntimeTaskService
             recordId = _encounterRecordId;
             _lastRecordedEncounterAt = now;
             _hasActiveEncounterRecord = true;
+            _pendingEncounterOverlay = pending;
             return true;
         }
     }
@@ -766,6 +799,7 @@ public sealed partial class RuntimeTaskService
         {
             _hasActiveEncounterRecord = false;
             _encounterRecordId = null;
+            if (_scene != GameScene.World) _pendingEncounterOverlay = null;
         }
 
         lock (_pendingShinyRecordLock)

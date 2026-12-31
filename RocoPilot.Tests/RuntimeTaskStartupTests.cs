@@ -658,14 +658,24 @@ public sealed class RuntimeTaskStartupTests
     }
 
     [TestMethod]
-    public async Task FilteredEncounterKeepsBloodlineOnSkillTurnsOnlyUntilBattleEnds()
+    [DataRow(false, null)]
+    [DataRow(true, null)]
+    [DataRow(true, 7)]
+    public async Task FilteredEncounterKeepsBloodlineOnSkillTurnsOnlyUntilBattleEnds(bool statistics, int? correctedCount)
     {
-        using var fixture = new StartupFixture(sceneRecognition: true, battleRecognition: true);
+        var config = new TemporarySeasonConfig { Seasons = [new() { Id = "test", Name = "测试赛季" }] };
+        using var fixture = new StartupFixture(sceneRecognition: true, battleRecognition: true, seasonConfig: config);
+        if (statistics)
+        {
+            await fixture.Statistics.AddAccountAsync("100");
+            await fixture.Statistics.UpsertEncounterAsync("test", "雪巨人", 2, DateTimeOffset.Now.AddDays(-1));
+        }
         fixture.Catalog.Document.Spirits.Add(new() { Id = "1", Name = "雪巨人" });
         fixture.Ocr.ReadName = () => Task.FromResult("美好的记忆");
         try
         {
-            await fixture.StartBattleAsync(AutoBattleEncounterRelievedAction.Capture);
+            await fixture.StartBattleAsync(AutoBattleEncounterRelievedAction.Capture, statistics: statistics);
+            if (statistics) fixture.Statistics.SetActiveAccountUid("100");
             fixture.Matching.CaptureButtonState = EncounterCaptureButtonState.Disabled;
             await fixture.ProcessFrameAsync();
             await fixture.ProcessFrameAsync();
@@ -681,21 +691,107 @@ public sealed class RuntimeTaskStartupTests
                 fixture.Matching.MatchedTemplate = "battle-button-skill.png";
                 await fixture.ProcessFrameAsync();
                 await fixture.ProcessFrameAsync();
+                // 实战中后台识别常在技能已发送后才完成奇遇入账。
+                await fixture.ScanOcrAsync();
                 var snapshot = fixture.Overlay.Snapshot!;
+                if (statistics)
+                {
+                    Assert.AreEqual(3, fixture.Statistics.GetActiveAccountSeasonEncounters("test").Single().Count);
+                    Assert.AreEqual(2, snapshot.Counters.Single().PollutionCount);
+                }
                 var island = InfoOverlayIslandPresentation.Resolve(snapshot, null, snapshot.UpdatedAt);
                 Assert.AreEqual(skill, island?.Title);
                 Assert.AreEqual("雪巨人 · 普通/混血血脉 · 已发送", island?.Description);
             }
 
+            if (correctedCount.HasValue)
+                await fixture.Statistics.EditEncounterAsync("100", "test", "雪巨人", "雪巨人", correctedCount.Value, DateTimeOffset.Now);
             fixture.Matching.MatchedTemplate = null;
+            await fixture.ProcessFrameAsync();
+            var transition = fixture.Overlay.Snapshot!;
+            Assert.AreEqual(InfoOverlayScene.Unknown, transition.Scene);
+            if (statistics) Assert.AreEqual(2, transition.Counters.Single().PollutionCount);
+            Assert.IsNull(transition.Activity);
+
             fixture.Matching.MagicPoints = 4;
             await fixture.ProcessFrameAsync();
-            Assert.IsNull(fixture.Overlay.Snapshot!.Activity);
+            var world = fixture.Overlay.Snapshot!;
+            Assert.AreEqual(InfoOverlayScene.World, world.Scene);
+            if (statistics)
+            {
+                var expectedCount = correctedCount ?? 3;
+                Assert.AreEqual(expectedCount, world.Counters.Single().PollutionCount);
+                var island = InfoOverlayIslandPresentation.Resolve(world, null, world.UpdatedAt);
+                Assert.AreEqual($"奇遇 {expectedCount} 次", island?.Title);
+                Assert.AreEqual("雪巨人 · 已记录", island?.Description);
+                Assert.AreEqual(world.UpdatedAt.AddSeconds(4), world.Activity?.ExpiresAt);
+            }
+            else Assert.IsNull(world.Activity);
+
+            await fixture.ProcessFrameAsync();
+            Assert.AreSame(world.Activity, fixture.Overlay.Snapshot!.Activity, "大世界重复帧不重新计时。");
             fixture.Matching.MagicPoints = 0;
+            await fixture.ProcessFrameAsync();
+            Assert.AreSame(world.Activity, fixture.Overlay.Snapshot!.Activity, "短暂过场不打断统计提示。");
             fixture.Matching.MatchedTemplate = "battle-button-skill.png";
             await fixture.ProcessFrameAsync();
+            Assert.IsNull(fixture.Overlay.Snapshot!.Activity, "进入下一场后不再显示上一场统计。");
             await fixture.ProcessFrameAsync();
             Assert.AreEqual("", fixture.Overlay.Snapshot!.Activity!.Description, "下一场普通战斗不应带上血脉。");
+        }
+        finally { await fixture.Runtime.StopAsync(); }
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ManualEncounterSavedAfterReturningToWorldDoesNotAnnounceInAnotherBattle(bool nextBattle)
+    {
+        var config = new TemporarySeasonConfig { Seasons = [new() { Id = "test", Name = "测试赛季" }] };
+        var store = new ControlledSettingsStore();
+        using var fixture = new StartupFixture(sceneRecognition: true, battleRecognition: true,
+            seasonConfig: config, settings: store);
+        await fixture.Statistics.AddAccountAsync("100");
+        fixture.Catalog.Document.Spirits.Add(new() { Id = "1", Name = "雪巨人" });
+        fixture.Ocr.ReadName = () => Task.FromResult("雪巨人");
+        try
+        {
+            var options = Options(enabled: false, statistics: true);
+            options.InfoOverlayEnabled = true;
+            Assert.IsTrue((await fixture.Runtime.StartAsync(options)).Success);
+            fixture.Statistics.SetActiveAccountUid("100");
+            fixture.Matching.MatchedTemplate = "battle-button-skill.png";
+            fixture.Matching.CaptureButtonState = EncounterCaptureButtonState.Disabled;
+            await fixture.ProcessFrameAsync();
+            fixture.Matching.CaptureButtonState = EncounterCaptureButtonState.Enabled;
+            await fixture.ProcessFrameAsync();
+            await fixture.ProcessFrameAsync();
+
+            Task scan;
+            using (var pause = new AsyncPause())
+            {
+                store.BeforeSave = key => key == SettingsKeys.StatisticsData ? pause.PauseAsync(key) : Task.CompletedTask;
+                scan = fixture.ScanOcrAsync();
+                await pause.WaitUntilEnteredAsync();
+                fixture.Matching.MatchedTemplate = null;
+                fixture.Matching.MagicPoints = 4;
+                await fixture.ProcessFrameAsync();
+                await fixture.ProcessFrameAsync();
+                Assert.AreEqual(0, fixture.Overlay.Snapshot!.Counters.Count);
+                Assert.IsNull(fixture.Overlay.Snapshot.Activity);
+                if (nextBattle)
+                {
+                    fixture.Matching.MagicPoints = 0;
+                    fixture.Matching.MatchedTemplate = "battle-chat.png";
+                    await fixture.ProcessFrameAsync();
+                }
+            }
+            await scan;
+            await fixture.ProcessFrameAsync();
+            var snapshot = fixture.Overlay.Snapshot!;
+            Assert.AreEqual(1, snapshot.Counters.Single().PollutionCount);
+            if (nextBattle) Assert.IsNull(snapshot.Activity);
+            else Assert.AreEqual("奇遇 1 次", snapshot.Activity?.Title);
         }
         finally { await fixture.Runtime.StopAsync(); }
     }

@@ -13,6 +13,7 @@ using RocoPilot.Models.Recognition;
 using RocoPilot.Models.Runtime;
 using RocoPilot.Services;
 using RocoPilot.Services.Encounters;
+using RocoPilot.Services.IndependentTasks.Engine;
 using RocoPilot.Tests.TestDoubles;
 
 namespace RocoPilot.Tests;
@@ -583,6 +584,32 @@ public sealed class IndependentTaskServiceTests
     }
 
     [TestMethod]
+    public async Task LockedFlowerSeedCannotStartAnAutomaticChallenge()
+    {
+        var fixture = new Fixture();
+        await fixture.Service.LoadSettingsAsync();
+        var settings = new IndependentTaskSettings
+        {
+            FlowerSeedOptions = [new(1, "小皮球"), new(2, "小皮球", IsLocked: true)],
+            FlowerSeedTargetNumber = 2
+        };
+        fixture.Service.SetSettings(settings);
+
+        var challenge = await fixture.Service.StartAsync(IndependentTaskKind.FlowerSeedChallenge);
+        Assert.IsFalse(challenge.Success);
+        StringAssert.Contains(challenge.Message, "未解锁");
+        StringAssert.Contains(challenge.Message, "重新扫描");
+
+        settings.FlowerSeedAtTargetLocation = true;
+        fixture.Service.SetSettings(settings);
+        var daily = await fixture.Service.StartDailyAsync([IndependentTaskKind.FlowerSeedChallenge], settings);
+        Assert.IsFalse(daily.Success);
+        StringAssert.Contains(daily.Message, "未解锁");
+        Assert.AreEqual(0, fixture.Runtime.Suspends);
+        Assert.IsFalse(fixture.Runner.ChallengeStarted.Task.IsCompleted);
+    }
+
+    [TestMethod]
     public async Task ChallengeRequiresASelectedNumberFromTheCurrentScan()
     {
         var fixture = new Fixture();
@@ -632,6 +659,62 @@ public sealed class IndependentTaskServiceTests
             await fixture.Service.StopAsync();
         }
         Assert.AreEqual(1, fixture.Window.ForegroundCalls);
+    }
+
+    [TestMethod]
+    [DataRow(false, 0)]
+    [DataRow(false, 1)]
+    [DataRow(true, 2)]
+    [DataRow(true, 3)]
+    [DataRow(false, 4)]
+    public async Task StartupChecksWorldAndTriesAtMostThreeEscapes(bool daily, int menuDepth)
+    {
+        var capture = new FlowerSeedChallengeRunnerTests.FreshListCapture();
+        if (menuDepth == 0) capture.Scene = 0;
+        var worldFrames = 0;
+        var images = new FlowerSeedChallengeRunnerTests.Images { BeforeWorldMatch = () => worldFrames++ };
+        var keyboard = new FlowerSeedChallengeRunnerTests.Keyboard();
+        keyboard.DuringSequence = _ =>
+        {
+            if (keyboard.Keys.Count == menuDepth) capture.Scene = 0;
+        };
+        var fixture = new Fixture(worldRecovery: new(capture, images, keyboard));
+        await fixture.Service.LoadSettingsAsync();
+
+        var result = daily
+            ? await fixture.Service.StartDailyAsync(
+                [IndependentTaskKind.FlowerSeedChallenge, IndependentTaskKind.LegendaryChallenge], fixture.Service.Settings)
+            : await fixture.Service.StartAsync(IndependentTaskKind.FlowerSeedChallenge);
+        Assert.IsTrue(result.Success, result.Message);
+        await WaitStoppedAsync(fixture.Service, timeoutSeconds: 10);
+
+        CollectionAssert.AreEqual(Enumerable.Repeat("Esc", Math.Min(menuDepth, 3)).ToArray(), keyboard.Keys.Select(k => k.Key).ToArray());
+        Assert.AreEqual(1, fixture.Runtime.Resumes);
+        if (menuDepth > 3)
+        {
+            Assert.IsFalse(fixture.Runner.ChallengeStarted.Task.IsCompleted);
+            StringAssert.Contains(fixture.Service.StatusMessage, "未能回到大世界");
+            return;
+        }
+        Assert.AreEqual(2, worldFrames);
+        Assert.HasCount(daily ? 2 : 1, fixture.Runner.RunCounts);
+    }
+
+    [TestMethod]
+    public async Task StoppingDuringStartupRecoveryDoesNotStartTheTask()
+    {
+        var keyboard = new FlowerSeedChallengeRunnerTests.Keyboard();
+        var fixture = new Fixture(worldRecovery: new(new FlowerSeedChallengeRunnerTests.FreshListCapture(),
+            new FlowerSeedChallengeRunnerTests.Images(), keyboard));
+        await fixture.Service.LoadSettingsAsync();
+
+        Assert.IsTrue((await fixture.Service.StartAsync(IndependentTaskKind.FlowerSeedChallenge)).Success);
+        await keyboard.Released.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await fixture.Service.StopAsync();
+
+        Assert.AreEqual("Esc", keyboard.Keys.Single().Key);
+        Assert.IsFalse(fixture.Runner.ChallengeStarted.Task.IsCompleted);
+        Assert.AreEqual(1, fixture.Runtime.Resumes);
     }
 
     [TestMethod]
@@ -915,7 +998,7 @@ public sealed class IndependentTaskServiceTests
         Assert.AreEqual(0, settings.FlowerSeedTargetNumber);
     }
 
-    private static async Task WaitStoppedAsync(IndependentTaskService service)
+    private static async Task WaitStoppedAsync(IndependentTaskService service, int timeoutSeconds = 5)
     {
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         void OnStateChanged(object? sender, EventArgs args)
@@ -927,7 +1010,7 @@ public sealed class IndependentTaskServiceTests
         try
         {
             if (!service.IsRunning) stopped.TrySetResult();
-            await stopped.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await stopped.Task.WaitAsync(TimeSpan.FromSeconds(timeoutSeconds));
         }
         finally
         {
@@ -953,7 +1036,8 @@ public sealed class IndependentTaskServiceTests
         public WindowStub Window { get; } = new();
         public IndependentTaskService Service { get; }
 
-        public Fixture(bool blockDrain = false, bool suspended = false, ILogger<IndependentTaskService>? logger = null)
+        public Fixture(bool blockDrain = false, bool suspended = false, ILogger<IndependentTaskService>? logger = null,
+            WorldRecovery? worldRecovery = null)
         {
             Runtime = new(blockDrain, suspended);
             Runner = new(Runtime);
@@ -962,7 +1046,8 @@ public sealed class IndependentTaskServiceTests
                 FlowerSeedOptions = [new(1, "友爱星飞"), new(2, "旧花种")],
                 FlowerSeedTargetNumber = 1
             });
-            Service = new(Runtime, Store, Runner, Notifications, Window, null!, null!, null!, null!, null!, null!, logger ?? NullLogger<IndependentTaskService>.Instance);
+            Service = new(Runtime, Store, Runner, Notifications, Window, null!, null!, null!, null!, null!, null!,
+                logger ?? NullLogger<IndependentTaskService>.Instance, worldRecovery: worldRecovery);
         }
     }
 

@@ -11,6 +11,7 @@ using RocoPilot.Models.Recognition;
 using RocoPilot.Models.Runtime;
 using RocoPilot.Models.TextRecognition;
 using RocoPilot.Services.IndependentTasks;
+using RocoPilot.Services.IndependentTasks.Engine;
 using RocoPilot.Services.RuntimeTasks;
 using RocoPilot.Services.ImageMatching;
 using RocoPilot.Services.TextRecognition;
@@ -314,6 +315,49 @@ public sealed class FlowerSeedChallengeRunnerTests
         CollectionAssert.AreEqual(new[] { 3600, 3600 }, mouse.ScrollDeltas);
         Assert.AreEqual(0, mouse.Clicks);
         Assert.HasCount(0, keyboard.Keys);
+    }
+
+    [TestMethod]
+    public async Task ScanRechecksTheScreenAfterAMissedClickAndDoesNotCountFailedScrolls()
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var capture = new FreshListCapture { Scene = 1 };
+        var mouse = new Mouse();
+        mouse.DuringClick = (_, _) =>
+        {
+            // 光标移到手册按钮前画面已经切换，不能再点击旧位置。
+            capture.Scene = 6;
+            throw new InvalidOperationException("鼠标未到达目标");
+        };
+        mouse.DuringScroll = () =>
+        {
+            if (mouse.ScrollDeltas.Count is 1 or 4 or 6)
+                throw new InvalidOperationException("鼠标未到达目标");
+            if (mouse.ScrollDeltas.Count == 5) capture.Scene = 7;
+        };
+        var runner = CreateRunner(capture, new Images(), new Keyboard(), mouse);
+
+        var options = await runner.ScanAsync(CreateState(), _ => { }, cancellation.Token);
+
+        Assert.AreEqual(1, mouse.Clicks);
+        CollectionAssert.AreEqual(new[] { 3600, 3600, 3600, -720, -720, -720, -720, -720 }, mouse.ScrollDeltas);
+        Assert.HasCount(3, options);
+    }
+
+    [TestMethod]
+    public async Task ScanReportsAStallAfterRepeatedPointerFailures()
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var failure = new InvalidOperationException("鼠标未到达目标");
+        var mouse = new Mouse { DuringScroll = () => throw failure };
+        var runner = CreateRunner(new FreshListCapture(), new Images(), new Keyboard(), mouse);
+
+        var error = await Assert.ThrowsExactlyAsync<TaskStalledException>(
+            () => runner.ScanAsync(CreateState(), _ => { }, cancellation.Token));
+
+        Assert.AreSame(failure, error.InnerException);
+        Assert.HasCount(TaskPacing.MaxInputFailures, mouse.ScrollDeltas);
+        Assert.IsTrue(mouse.ScrollDeltas.All(delta => delta > 0));
     }
 
     [TestMethod]
@@ -711,21 +755,28 @@ public sealed class FlowerSeedChallengeRunnerTests
     }
 
     [TestMethod]
-    public async Task DisappearanceFrameIsAvailableToTheNextActionWhenWgcHasNoNewFrame()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task DisappearanceFrameIsAvailableToTheNextActionWhenWgcHasNoNewFrame(bool missFirstClick)
     {
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         using var capture = new CaptureStub(cancellation, 1);
         var scrolls = 0;
+        var clicks = 0;
         var mouse = new Mouse
         {
-            DuringClick = (_, _) => capture.NextScene = 4,
+            DuringClick = (_, _) =>
+            {
+                if (++clicks == 1 && missFirstClick) throw new InvalidOperationException("鼠标未到达目标");
+                capture.NextScene = 4;
+            },
             DuringScroll = () => scrolls++
         };
         var runner = CreateRunner(capture, new Images(), new Keyboard(), mouse);
 
         await Assert.ThrowsAsync<OperationCanceledException>(() => runner.ScanAsync(CreateState(), _ => { }, cancellation.Token));
 
-        Assert.AreEqual(1, mouse.Clicks);
+        Assert.AreEqual(missFirstClick ? 2 : 1, mouse.Clicks);
         Assert.AreEqual(1, scrolls);
     }
 
@@ -1025,7 +1076,7 @@ public sealed class FlowerSeedChallengeRunnerTests
         public void Dispose() => _cached?.Dispose();
     }
 
-    private sealed class FreshListCapture : IScreenCaptureService
+    internal sealed class FreshListCapture : IScreenCaptureService
     {
         public byte Scene = 6;
         public CapturedFrame Capture(CaptureTargetWindow targetWindow, CaptureMethod method)
@@ -1180,7 +1231,7 @@ public sealed class FlowerSeedChallengeRunnerTests
         public void Release(CaptureTargetWindow targetWindow, CaptureMethod method) { }
     }
 
-    private sealed class Images : IImageMatchingService
+    internal sealed class Images : IImageMatchingService
     {
         public Action? BeforeWorldMatch;
         public int FramesRead;
@@ -1319,7 +1370,7 @@ public sealed class FlowerSeedChallengeRunnerTests
         await keyboard.Released.Task.WaitAsync(TimeSpan.FromSeconds(1.5));
     }
 
-    private sealed class Keyboard : IKeyboardInputService
+    internal sealed class Keyboard : IKeyboardInputService
     {
         public bool SimulateHold;
         public TaskCompletionSource Released { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

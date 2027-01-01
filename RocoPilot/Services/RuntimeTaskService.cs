@@ -276,27 +276,6 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
                 cancellationToken.ThrowIfCancellationRequested();
             }
 
-            var shouldBringGameWindowToForeground =
-                ShouldBringGameWindowToForegroundOnStart(autoBattleSettings);
-            var broughtGameWindowToForeground = false;
-            if (shouldBringGameWindowToForeground)
-            {
-                broughtGameWindowToForeground = _gameWindowService.TryBringGameWindowToForeground(targetWindow);
-                if (broughtGameWindowToForeground)
-                {
-                    _logger.LogDebug(
-                        "实时任务启动：已将游戏窗口切换到前台，输入方式 {InputMethod}，窗口 {Window}",
-                        autoBattleSettings.KeyboardInputMethod,
-                        targetWindow.DisplayName);
-                }
-                else
-                {
-                    _logger.LogWarning(
-                        "实时任务：未能把游戏窗口切换到前台，请手动切到游戏以执行自动操作（输入方式 {InputMethod}）",
-                        autoBattleSettings.KeyboardInputMethod);
-                }
-            }
-
             preparingWindow = targetWindow;
             using var firstFrame = await CaptureFrameAsync(targetWindow, options.CaptureMethod, cancellationToken);
             if (firstFrame is null)
@@ -422,6 +401,28 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
                 firstFrame.Height,
                 recognitionRegionConfig.Regions.Count(region => region.Enabled),
                 recognitionRegionConfig.SourcePath);
+
+            // 会话启动成功后再切前台，避免启动检查失败时抢走焦点。
+            var shouldBringGameWindowToForeground =
+                ShouldBringGameWindowToForegroundOnStart(autoBattleSettings);
+            var broughtGameWindowToForeground = false;
+            if (shouldBringGameWindowToForeground)
+            {
+                broughtGameWindowToForeground = _gameWindowService.TryBringGameWindowToForeground(targetWindow);
+                if (broughtGameWindowToForeground)
+                {
+                    _logger.LogDebug(
+                        "实时任务启动：已将游戏窗口切换到前台，输入方式 {InputMethod}，窗口 {Window}",
+                        autoBattleSettings.KeyboardInputMethod,
+                        targetWindow.DisplayName);
+                }
+                else
+                {
+                    _logger.LogWarning(
+                        "实时任务：未能把游戏窗口切换到前台，请手动切到游戏以执行自动操作（输入方式 {InputMethod}）",
+                        autoBattleSettings.KeyboardInputMethod);
+                }
+            }
 
             var message = shouldBringGameWindowToForeground
                 ? broughtGameWindowToForeground

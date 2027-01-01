@@ -16,10 +16,11 @@ internal sealed class ForwardWalk(IKeyboardInputService keyboard, nint hwnd, Key
 
     public bool Active => _hold != null;
 
-    public async Task AdvanceAsync(DateTimeOffset capturedAt, string direction = "W")
+    public async Task AdvanceAsync(DateTimeOffset capturedAt, string direction = "W", int maxHoldMs = int.MaxValue)
     {
         var remaining = _frameDeadlineMs - (int)Math.Clamp((DateTimeOffset.UtcNow - capturedAt).TotalMilliseconds, 0, _frameDeadlineMs);
-        if (remaining == 0 || !keyboard.IsWindowForeground(hwnd))
+        remaining = Math.Min(remaining, maxHoldMs);
+        if (remaining <= 0 || !keyboard.IsWindowForeground(hwnd))
         {
             await StopAsync();
             return;

@@ -198,6 +198,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
 
             var settings = dailySettings?.Normalize(LegendaryTargets) ?? _settings.Clone();
             settings.FlowerSeedOptions = [.. _settings.FlowerSeedOptions];
+            if (isDaily) settings.FlowerSeedAtTargetLocation = false;
             settings.UseLegendaryMarkWhenInsufficient = _settings.UseLegendaryMarkWhenInsufficient;
             if (tasks.Contains(IndependentTaskKind.Gardening) && !settings.ReuseEquippedSeed &&
                 (!IndependentTaskSettings.SaleFlowers.Contains(settings.GardenSeed) || settings.SeedsPerPlot is < 1 or > 3))
@@ -206,11 +207,13 @@ public sealed class IndependentTaskService : IIndependentTaskService
             if (tasks.Contains(IndependentTaskKind.Sell) && (!IndependentTaskSettings.SaleFlowers.Contains(settings.SaleFlower) || settings.SaleQuantity < 1))
                 return IndependentTaskStartResult.Failed("请选择要出售的花，并填写正整数数量。");
 
-            if (tasks.Contains(IndependentTaskKind.FlowerSeedChallenge)
-                && !settings.FlowerSeedAtTargetLocation
-                && !settings.FlowerSeedOptions.Any(option => option.Number == settings.FlowerSeedTargetNumber))
+            if (tasks.Contains(IndependentTaskKind.FlowerSeedChallenge) && !settings.FlowerSeedAtTargetLocation)
             {
-                return IndependentTaskStartResult.Failed("请先扫描并选择目标花种。");
+                var target = settings.FlowerSeedOptions.FirstOrDefault(option => option.Number == settings.FlowerSeedTargetNumber);
+                if (target is null)
+                    return IndependentTaskStartResult.Failed("请先扫描并选择目标花种。");
+                if (target.IsLocked)
+                    return IndependentTaskStartResult.Failed($"花种 {target.DisplayName} 无法传送，请先在游戏中解锁后重新扫描。");
             }
 
             if (tasks.Contains(IndependentTaskKind.LegendaryChallenge) && !settings.LegendaryAtTargetLocation
@@ -313,6 +316,14 @@ public sealed class IndependentTaskService : IIndependentTaskService
                 _logger.LogDebug("{Task}：已将游戏窗口切换到前台，窗口 {Window}", taskName, state.TargetWindow.DisplayName);
             else
                 _logger.LogWarning("{Task}：未能把游戏窗口切换到前台，请手动切到游戏", taskName);
+
+            // 每次启动只检查一次。一键兑换可以从已打开的兑换窗口继续。
+            if (kind != IndependentTaskKind.RedeemCodes && _worldRecovery is not null)
+            {
+                UpdateProgress(new("准备任务", "确认大世界，必要时按 Esc 退出当前界面"));
+                if (!await _worldRecovery.ReturnToWorldAsync(state, taskCts.Token, maxEscapes: 3))
+                    throw new InvalidOperationException("未能回到大世界，请手动返回后重试。");
+            }
 
             for (var index = 0; index < tasks.Count; index++)
             {

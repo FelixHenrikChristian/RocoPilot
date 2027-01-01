@@ -28,7 +28,7 @@ internal sealed class DailyTaskScreen
     public int ClientY(double py) => (int)Math.Round((py - _y) * (_window.ClientHeight > 0 ? _window.ClientHeight : _height) / _height);
 
     public Task<ImageMatchResult?> Map(CancellationToken token) => Find("stamina-crafting/map", 45, 0, 320, 120, token);
-    public Task<ImageMatchResult?> Garden(CancellationToken token) => Find("stamina-crafting/garden", 185, 36, 405, 103, token);
+    public Task<ImageMatchResult?> Garden(CancellationToken token) => Find("stamina-crafting/garden", 185, 36, 405, 103, token, .90);
 
     public async Task<(bool Selected, ImageMatchResult? Target)> SelectGarden(CancellationToken token)
     {

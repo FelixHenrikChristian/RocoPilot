@@ -15,6 +15,7 @@ internal sealed class ManualChallengeFlow(FlowerSeedOption? target, int runCount
     private enum ChallengePhase { Navigation, Starting, Battle, Settlement, Result }
     private enum TargetStage { None, Selected, MapOpened, Confirmed }
 
+    private const double RowPositionTolerance = .003;
     private readonly List<FlowerSeedOption> _options = [];
     private (string Name, double Y)[]? _beforeScroll;
     private int _unchangedScrolls;
@@ -106,9 +107,12 @@ internal sealed class ManualChallengeFlow(FlowerSeedOption? target, int runCount
                     return Click(legendary.Button);
                 }
                 var rows = ReadPositions(screen.Rows, clientHeight);
+                int? overlapStart = null;
                 if (_beforeScroll is { } previous)
                 {
                     _unchangedScrolls = SameRows(previous, rows) ? _unchangedScrolls + 1 : 0;
+                    if (_topConfirmed && _unchangedScrolls == 0)
+                        overlapStart = FindOverlapStart(previous, rows);
                     _beforeScroll = null;
                 }
                 if (!_topConfirmed)
@@ -117,10 +121,16 @@ internal sealed class ManualChallengeFlow(FlowerSeedOption? target, int runCount
                     _topConfirmed = true;
                     _unchangedScrolls = 0;
                 }
-                UpdateRowIdentities(screen.Rows, clientHeight);
+                UpdateRowIdentities(screen.Rows, rows, overlapStart);
                 if (firstPageOnly) return new(ManualChallengeAction.Complete);
                 if (target is not null && screen.Rows.FirstOrDefault(row => row.Number == target.Number) is { } targetRow)
                 {
+                    // 上次扫描后解锁状态可能变化，点击前以当前列表为准。
+                    if (targetRow.IsLocked)
+                    {
+                        StopReason = $"第 {target.Number} 个花种未解锁，请先在游戏中解锁后重新扫描。";
+                        return new(ManualChallengeAction.Stop);
+                    }
                     _targetStage = TargetStage.Selected;
                     return Click(targetRow.Button);
                 }
@@ -202,27 +212,64 @@ internal sealed class ManualChallengeFlow(FlowerSeedOption? target, int runCount
     public void RecordScroll(ManualChallengeScreen screen, int clientHeight)
         => _beforeScroll = ReadPositions(screen.Rows, clientHeight);
 
-    private void UpdateRowIdentities(IReadOnlyList<ManualChallengeRow> rows, int height)
+    // 滚动一整行时，新的传送按钮会落在旧按钮的位置。用前一屏末尾和当前屏开头的
+    // 名称与位移一起对齐。至少两个不同名称吻合，且不能因为个别误读跳过重复的行。
+    private static int? FindOverlapStart((string Name, double Y)[] previous, (string Name, double Y)[] current)
     {
-        var positions = ReadPositions(rows, height);
+        int? bestStart = null;
+        var bestMatchCount = 0;
+        for (var start = 0; start < previous.Length - 1; start++)
+        {
+            var distance = previous[start].Y - current[0].Y;
+            if (distance < -RowPositionTolerance) continue;
+
+            var length = Math.Min(previous.Length - start, current.Length);
+            var matchedNames = new HashSet<string>();
+            var consistent = true;
+            for (var i = 0; i < length; i++)
+            {
+                var before = previous[start + i];
+                var after = current[i];
+                if (Math.Abs(before.Y - after.Y - distance) > RowPositionTolerance) consistent = false;
+                if (string.IsNullOrWhiteSpace(before.Name) || string.IsNullOrWhiteSpace(after.Name)) continue;
+                if (before.Name == after.Name) matchedNames.Add(before.Name);
+                else consistent = false;
+            }
+
+            // 只有更多名称吻合才采用更远的位移。证据相同则保留较近的对齐方式。
+            if (matchedNames.Count <= bestMatchCount) continue;
+            bestMatchCount = matchedNames.Count;
+            bestStart = consistent && bestMatchCount >= 2 ? start : null;
+        }
+        return bestStart;
+    }
+
+    private void UpdateRowIdentities(IReadOnlyList<ManualChallengeRow> rows, (string Name, double Y)[] positions, int? overlapStart)
+    {
         for (var i = 1; i < positions.Length; i++)
             _rowSpacing = Math.Min(_rowSpacing, positions[i].Y - positions[i - 1].Y);
 
+        var maxMovement = double.IsPositiveInfinity(_rowSpacing) ? RowPositionTolerance : _rowSpacing - RowPositionTolerance;
         List<(int Number, double Y, bool Matched)> current = [];
         foreach (var (row, position) in rows.Zip(positions))
         {
-            // 向下扫描时条目只会上移；步长小于一行即可延续身份，容许匹配位置轻微抖动。
-            var previous = _visibleRows.Where(candidate => candidate.Y >= position.Y - .003
+            var previous = overlapStart is { } start
+                ? _visibleRows.ElementAtOrDefault(start + current.Count)
+                : _visibleRows.Where(candidate => candidate.Y >= position.Y - RowPositionTolerance
+                    && Math.Abs(candidate.Y - position.Y) < maxMovement
                     && current.All(item => item.Number != candidate.Number))
-                .OrderBy(candidate => Math.Abs(candidate.Y - position.Y)).FirstOrDefault();
-            var sameRow = previous.Number != 0 && Math.Abs(previous.Y - position.Y)
-                < (double.IsPositiveInfinity(_rowSpacing) ? .003 : _rowSpacing - .003);
+                    .OrderBy(candidate => Math.Abs(candidate.Y - position.Y)).FirstOrDefault();
+            var sameRow = previous.Number != 0;
             row.Number = sameRow ? previous.Number : _options.Count + 1;
             row.HasMatched = !string.IsNullOrWhiteSpace(row.Name) || sameRow && previous.Matched;
             var name = string.IsNullOrWhiteSpace(row.Name) ? row.RawName.Trim() : row.Name;
-            if (!sameRow) _options.Add(new(row.Number, name));
-            else if (!string.IsNullOrWhiteSpace(row.Name) || string.IsNullOrWhiteSpace(_options[row.Number - 1].Name))
-                _options[row.Number - 1] = new(row.Number, name);
+            if (!sameRow) _options.Add(new(row.Number, name, row.IsLocked));
+            else
+            {
+                var saved = _options[row.Number - 1];
+                if (string.IsNullOrWhiteSpace(row.Name) && !string.IsNullOrWhiteSpace(saved.Name)) name = saved.Name;
+                _options[row.Number - 1] = new(row.Number, name, row.IsLocked);
+            }
             current.Add((row.Number, position.Y, row.HasMatched));
         }
         _visibleRows = current.ToArray();
@@ -235,7 +282,7 @@ internal sealed class ManualChallengeFlow(FlowerSeedOption? target, int runCount
         => rows.Select(row => (row.Name, (row.Button.Y + row.Button.Height / 2d) / height)).ToArray();
 
     private static bool SameRows((string Name, double Y)[] first, (string Name, double Y)[] second)
-        => first.Length == second.Length && first.Zip(second).All(pair => Math.Abs(pair.First.Y - pair.Second.Y) <= .003
+        => first.Length == second.Length && first.Zip(second).All(pair => Math.Abs(pair.First.Y - pair.Second.Y) <= RowPositionTolerance
             && (string.IsNullOrWhiteSpace(pair.First.Name) || string.IsNullOrWhiteSpace(pair.Second.Name)
                 || pair.First.Name == pair.Second.Name));
 }

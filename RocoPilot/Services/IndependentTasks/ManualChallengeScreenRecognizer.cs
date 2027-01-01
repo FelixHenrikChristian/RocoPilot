@@ -18,7 +18,7 @@ namespace RocoPilot.Services.IndependentTasks;
 internal enum ManualChallengeScene { Unknown, World, Manual, ChallengePage, FlowerList, Map, Interaction, Confirmation, Preparation, Battle, MedalConfirmation, Capture, CaptureBallMissing, Result, LegendaryList, LegendaryConfirmation, UnderfilledTeam, InsufficientContractMark, CaptureConfirmation, LegendaryRewards, SkippableAnimation, MissingLegendaryMark, RewardSettlement }
 internal sealed record LegendaryCaptureMarks(bool LegendarySelected,
     ImageMatchResult ContractButton, ImageMatchResult LegendaryButton);
-internal sealed record ManualChallengeRow(string Name, ImageMatchResult Button, string RawName = "")
+internal sealed record ManualChallengeRow(string Name, ImageMatchResult Button, string RawName = "", bool IsLocked = false)
 {
     public int Number { get; set; }
     public bool HasMatched { get; set; }
@@ -83,16 +83,30 @@ public sealed class ManualChallengeScreenRecognizer(IImageMatchingService images
         {
             if (!IsTabSelected(frame, tab)) return new(ManualChallengeScene.ChallengePage, [], tab);
             var (left, top, right, bottom, anchor) = ButtonAreas["list-teleport"];
-            var buttons = await images.FindMatchesAsync(frame, Area(left, top, right, bottom, anchor: anchor),
-                "2048x1152/flower-seed/list-teleport.png", 8, options, cancellationToken: cancellationToken);
+            var area = Area(left, top, right, bottom, anchor: anchor);
+            var teleports = await images.FindMatchesAsync(frame, area, TemplatePath("list-teleport"),
+                8, options, cancellationToken: cancellationToken);
+            var buttons = teleports.Matches.Where(button => button.IsMatch)
+                .Select(button => (Button: button, IsLocked: false)).ToList();
+            if (!legendary)
+            {
+                // 未解锁的花种显示「前往」，只能标记地图。它仍占一行，整屏未解锁时也要继续扫描。
+                var locked = await images.FindMatchesAsync(frame, area, TemplatePath("list-go"),
+                    8, options, cancellationToken: cancellationToken);
+                foreach (var button in locked.Matches)
+                {
+                    if (!button.IsMatch || buttons.Any(row => Math.Abs(row.Button.Y - button.Y) < button.Height)) continue;
+                    buttons.Add((button, true));
+                }
+            }
             List<ManualChallengeRow> rows = [];
-            foreach (var button in buttons.Matches.Where(button => button.IsMatch).OrderBy(button => button.Y))
+            foreach (var (button, isLocked) in buttons.OrderBy(row => row.Button.Y))
             {
                 var region = Area(.305, 0, .45, .0434, $"{(legendary ? "传说精灵" : "花种")}名称 {rows.Count + 1}");
                 region.Y = (int)Math.Round(button.Y + button.Height / 2d - 72 * scale, MidpointRounding.AwayFromZero);
                 if (region.Y < clientY + height * .14 || region.Y + region.Height > clientY + height * .97) continue;
                 var name = await ReadName(region);
-                rows.Add(new(name.Name, button, name.RawName));
+                rows.Add(new(name.Name, button, name.RawName, isLocked));
             }
             return rows.Count == 0 ? new(ManualChallengeScene.Unknown, [])
                 : new(legendary ? ManualChallengeScene.LegendaryList : ManualChallengeScene.FlowerList, rows);

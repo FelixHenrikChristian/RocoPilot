@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenCvSharp;
 using RocoPilot.Models.Capture;
 using RocoPilot.Services.ImageMatching;
 using RocoPilot.Services.IndependentTasks;
@@ -10,6 +11,8 @@ namespace RocoPilot.Tests;
 [TestCategory("LocalScreenshots")]
 public sealed class GardeningTests
 {
+    private static readonly int[] MapWidths = [2560, 2048, 1920, 1600, 1366, 1280, 1024, 960, 854];
+
     private static string Folder([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
 
     [TestMethod]
@@ -18,6 +21,45 @@ public sealed class GardeningTests
         Assert.AreEqual("W", new GardenPosition(2.5, 4.3).DirectionTo(2.5, 2.5));
         Assert.IsNull(new GardenPosition(2.5, 2.7).DirectionTo(2.5, 2.5));
         Assert.AreEqual("S", new GardenPosition(2.5, 2.5).DirectionTo(2.5, 4.3));
+    }
+
+    [TestMethod]
+    public void EntryWalkBudgetStartsAfterLoadingAndCannotBeRenewed()
+    {
+        var tracker = new GardeningRunner.FieldTracker();
+        var start = TimeSpan.FromSeconds(9);
+        Assert.AreEqual(5000, tracker.RemainingEntryWalkMs(start));
+        Assert.AreEqual(100, tracker.RemainingEntryWalkMs(start + TimeSpan.FromMilliseconds(4900)));
+        Assert.AreEqual(0, tracker.RemainingEntryWalkMs(start + TimeSpan.FromSeconds(5)));
+        Assert.AreEqual(0, tracker.RemainingEntryWalkMs(start + TimeSpan.FromSeconds(6)));
+    }
+
+    [TestMethod]
+    public void LosingTheFieldDoesNotResumeTheEntryWalk()
+    {
+        var tracker = new GardeningRunner.FieldTracker();
+        var at = DateTimeOffset.UtcNow;
+        var seen = new GardenPosition(2.5, 3.7);
+        Assert.AreEqual(seen, tracker.Update(seen, at));
+        Assert.IsNull(tracker.Update(null, at.AddMilliseconds(100)));
+        Assert.AreEqual(0, tracker.RemainingEntryWalkMs(TimeSpan.FromMilliseconds(100)));
+        var closer = new GardenPosition(2.5, 3.3);
+        Assert.AreEqual(closer, tracker.Update(closer, at.AddMilliseconds(300)));
+    }
+
+    [TestMethod]
+    public void SuddenJumpStopsMovementUntilPositionIsRechecked()
+    {
+        var tracker = new GardeningRunner.FieldTracker();
+        var at = DateTimeOffset.UtcNow;
+        var start = new GardenPosition(.5, 2.5);
+        tracker.Update(start, at);
+        Assert.IsNull(tracker.Update(new(1.5, 2.5), at.AddMilliseconds(100)));
+        Assert.AreEqual(0, tracker.RemainingEntryWalkMs(TimeSpan.FromMilliseconds(100)));
+        Assert.AreEqual(start, tracker.Update(start, at.AddMilliseconds(200)));
+        var nextRow = new GardenPosition(.5, 1.5);
+        Assert.IsNull(tracker.Update(nextRow, at.AddMilliseconds(300)));
+        Assert.AreEqual(nextRow, tracker.Update(nextRow, at.AddSeconds(1)));
     }
 
     [TestMethod]
@@ -43,16 +85,18 @@ public sealed class GardeningTests
     [DataRow("2026-11-14", "planted", 4, 0, false)]
     public async Task LocatesPlotAndRecognizesPlantAction(string date, string name, int column, int row, bool empty)
     {
-        foreach (var width in new[] { 2048, 1600, 1280, 960 })
+        var images = new ImageMatchingService();
+        using var garden = new GardenMap(images.TemplateDirectory);
+        foreach (var width in new[] { 2048, 1600, 1366, 1280, 960 })
         {
             var (frame, window) = Load(date, name, width);
             using (frame)
             {
-                var pos = new GardenVision(frame, window).Locate();
+                var pos = new GardenVision(frame, window).Locate(garden);
                 Assert.IsNotNull(pos);
                 Assert.AreEqual(column, (int)pos.Value.Column);
                 Assert.AreEqual(row, (int)pos.Value.Row);
-                var screen = new DailyTaskScreen(frame, window, new ImageMatchingService());
+                var screen = new DailyTaskScreen(frame, window, images);
                 Assert.AreEqual(empty, await screen.CanPlant(default));
                 Assert.IsNotNull(await screen.World(default));
                 if (!empty)
@@ -148,6 +192,7 @@ public sealed class GardeningTests
     [TestMethod]
     [DataRow(2048)]
     [DataRow(1600)]
+    [DataRow(1366)]
     [DataRow(1280)]
     [DataRow(960)]
     public async Task RestoredTenthPlotCanNavigateToEleventh(int width)
@@ -155,10 +200,12 @@ public sealed class GardeningTests
         var (frame, window) = Load("2026-11-17", "plot-ten-manually-restored", width);
         using (frame)
         {
-            var screen = new DailyTaskScreen(frame, window, new ImageMatchingService());
+            var images = new ImageMatchingService();
+            using var garden = new GardenMap(images.TemplateDirectory);
+            var screen = new DailyTaskScreen(frame, window, images);
             Assert.IsNotNull(await screen.World(default));
             Assert.IsNull(await screen.Find("gardening/pet-panel", 1650, 0, 1980, 145, default, .89));
-            var position = new GardenVision(frame, window).Locate();
+            var position = new GardenVision(frame, window).Locate(garden);
             Assert.IsNotNull(position);
             Assert.AreEqual(0, (int)position.Value.Column);
             Assert.AreEqual(1, (int)position.Value.Row);
@@ -173,12 +220,13 @@ public sealed class GardeningTests
     [DataRow("success-turn-client", .68, .61)]
     public void VideoTurnPositionsRemainVisibleUnderPlayerMarker(string name, double column, double row)
     {
-        foreach (var width in new[] { 2048, 1600, 1280, 960 })
+        using var garden = new GardenMap(new ImageMatchingService().TemplateDirectory);
+        foreach (var width in MapWidths)
         {
             var (frame, window) = Load("2026-11-17", name, width);
             using (frame)
             {
-                var position = new GardenVision(frame, window).Locate();
+                var position = new GardenVision(frame, window).Locate(garden);
                 Assert.IsNotNull(position, $"{name} {width}");
                 // 视频压缩及缩放会使边缘偏移少量像素，按田格单位比较位置。
                 Assert.AreEqual(column, position.Value.Column, .15, $"{name} {width}");
@@ -189,23 +237,122 @@ public sealed class GardeningTests
     }
 
     [TestMethod]
-    [DataRow("garden-map")]
-    [DataRow("garden-teleport")]
-    public async Task MapScreensCannotEnterFieldNavigation(string name)
+    [DataRow("2026-11-09", "garden-arrival", 2.28, 13.42, 2.5, "W")]
+    [DataRow("2026-11-14", "sowing", 2.45, 2.45, 2.5, null)]
+    [DataRow("2026-11-15", "care-already-finished", 2.41, 4.10, 4.3, null)]
+    public void LocatesEntranceFieldAndCarePosition(string date, string name, double column, double row,
+        double targetRow, string? direction)
     {
-        foreach (var width in new[] { 2048, 1600, 1280, 960 })
+        using var garden = new GardenMap(new ImageMatchingService().TemplateDirectory);
+        foreach (var width in MapWidths)
         {
-            var (frame, window) = Load("2026-11-09", name, width);
-            // Runner 先确认大世界，地图页不能进入小地图导航。
+            var (frame, window) = Load(date, name, width);
             using (frame)
-                Assert.IsNull(await new DailyTaskScreen(frame, window, new ImageMatchingService()).World(default), $"{name} {width}");
+            {
+                var position = new GardenVision(frame, window).Locate(garden);
+                Assert.IsNotNull(position, $"{name} {width}");
+                Assert.AreEqual(column, position.Value.Column, .15, $"{name} {width}");
+                Assert.AreEqual(row, position.Value.Row, .15, $"{name} {width}");
+                Assert.AreEqual(direction, position.Value.DirectionTo(2.5, targetRow), $"{name} {width}");
+            }
         }
     }
 
-    private static (CapturedFrame, CaptureTargetWindow) Load(string date, string name, int width)
+    [TestMethod]
+    public void MissingMinimapDoesNotReuseTheLastPosition()
     {
-        var window = new CaptureTargetWindow { ClientWidth = width, ClientHeight = width * 9 / 16, ClientOffsetX = 12, ClientOffsetY = 30 };
+        using var garden = new GardenMap(new ImageMatchingService().TemplateDirectory);
+        var (frame, window) = Load("2026-11-09", "garden-arrival", 1366);
+        using (frame)
+        {
+            Assert.IsNotNull(new GardenVision(frame, window).Locate(garden));
+            Array.Clear(frame.Pixels);
+            Assert.IsNull(new GardenVision(frame, window).Locate(garden));
+        }
+    }
+
+    [TestMethod]
+    [DataRow(1680, 1050)]
+    [DataRow(1280, 800)]
+    [DataRow(2560, 1440)]
+    [DataRow(2048, 1152)]
+    [DataRow(1920, 1080)]
+    [DataRow(1600, 900)]
+    [DataRow(1366, 768)]
+    [DataRow(1280, 720)]
+    [DataRow(1024, 576)]
+    [DataRow(960, 540)]
+    [DataRow(854, 480)]
+    public async Task OverlappingQuestLeadsToGardenOptionThenTeleport(int width, int height)
+    {
+        var images = new ImageMatchingService();
+        using var garden = new GardenMap(images.TemplateDirectory);
+        var wide = width * 10 != height * 16;
+        var scale = width / 1680d;
+        foreach (var (name, x, y, teleport) in new[]
+        {
+            ("entrance-quest-overlap", 832, 782, false),
+            ("entrance-quest-options", 1331, 487, false),
+            ("entrance-quest-garden-detail", 1341, 994, true)
+        })
+        {
+            var (frame, window) = Load("2027-01-01", name, width, height, wide ? CropToWide : null);
+            using (frame)
+            {
+                var screen = new DailyTaskScreen(frame, window, images);
+                if (name == "entrance-quest-overlap")
+                {
+                    var (selected, target) = await screen.SelectGarden(default);
+                    Assert.IsTrue(selected);
+                    Assert.IsNull(target);
+                }
+                var click = await new GardenVision(frame, window).EntranceClick(screen, garden, default);
+                Assert.IsNotNull(click, name);
+                Assert.AreEqual(teleport, click.Value.IsTeleport, name);
+                Assert.AreEqual(x * scale, click.Value.X, 4, name);
+                var offsetY = wide ? (teleport ? 105 : 52) : 0;
+                Assert.AreEqual((y - offsetY) * scale, click.Value.Y, 4, name);
+            }
+        }
+
+        // 原图是 1680×1050。模拟 16:9 时保留顶栏和底部按钮，居中裁地图，避免拉伸地形。
+        static void CropToWide(Mat source)
+        {
+            using var header = source.RowRange(0, 90);
+            using var map = source.RowRange(142, 907);
+            using var footer = source.RowRange(960, 1050);
+            Cv2.VConcat([header, map, footer], source);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("garden-map", 1006, 689, false)]
+    [DataRow("garden-teleport", 1634, 1085, true)]
+    public async Task MapScreensCannotEnterFieldNavigation(string name, int x, int y, bool teleport)
+    {
+        var images = new ImageMatchingService();
+        using var garden = new GardenMap(images.TemplateDirectory);
+        foreach (var width in MapWidths)
+        {
+            var (frame, window) = Load("2026-11-09", name, width);
+            using (frame)
+            {
+                var screen = new DailyTaskScreen(frame, window, images);
+                Assert.IsNull(await screen.World(default), $"{name} {width}");
+                var click = await new GardenVision(frame, window).EntranceClick(screen, garden, default);
+                Assert.IsNotNull(click, $"{name} {width}");
+                Assert.AreEqual(teleport, click.Value.IsTeleport);
+                Assert.AreEqual(x * screen.Scale, click.Value.X, 4);
+                Assert.AreEqual(y * screen.Scale, click.Value.Y, 4);
+            }
+        }
+    }
+
+    private static (CapturedFrame, CaptureTargetWindow) Load(string date, string name, int width,
+        int? height = null, Action<Mat>? transform = null)
+    {
+        var window = new CaptureTargetWindow { ClientWidth = width, ClientHeight = height ?? width * 9 / 16, ClientOffsetX = 12, ClientOffsetY = 30 };
         var path = Path.Combine(Folder(), "LocalScreenshots", date, "gardening", name + ".png");
-        return (FlowerSeedScreenRecognizerTests.LoadFixture(path, width, window.ClientHeight, 12, 30), window);
+        return (FlowerSeedScreenRecognizerTests.LoadFixture(path, width, window.ClientHeight, 12, 30, transform), window);
     }
 }

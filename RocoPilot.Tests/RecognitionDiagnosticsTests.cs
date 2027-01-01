@@ -161,7 +161,7 @@ public sealed class RecognitionDiagnosticsTests
     [DataRow("1920x1080/battle-button-skill.png", "battle-skill-button", "battle-button-skill@battle-skill-button")]
     [DataRow(@"1920x1080\magic-point.png", "magic-point", "magic-point")]
     [DataRow("2048x1152/stamina-crafting/map.png", "", "stamina-crafting/map")]
-    [DataRow("2048x1152/gardening/entrance.png", null, "gardening/entrance")]
+    [DataRow("2048x1152/gardening/entrance-option.png", null, "gardening/entrance-option")]
     [DataRow(@"C:\App\Configuration\RecognitionAssets\ImageMatching\1920x1080\battle-chat.png", null, "battle-chat")]
     [DataRow(@"D:\Temp\sample.v2.png", null, "sample.v2")]
     [DataRow("battle-chat", " chat ", "battle-chat@chat")]

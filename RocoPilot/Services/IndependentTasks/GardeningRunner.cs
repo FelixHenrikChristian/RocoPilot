@@ -30,6 +30,35 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
     private const int FieldPollMs = 180;
     private const int CarePollMs = 1200;
 
+    internal sealed class FieldTracker
+    {
+        private GardenPosition? _lastPosition;
+        private DateTimeOffset _lastLocatedAt;
+        private TimeSpan? _entryStarted;
+
+        public GardenPosition? Update(GardenPosition? position, DateTimeOffset capturedAt)
+        {
+            if (position is not { } current) return null;
+
+            // 正常行走 400 ms 约移动半格。突然跨过整格时先停步，不用可疑坐标更新位置。
+            if (_lastPosition is { } last && (capturedAt - _lastLocatedAt).TotalMilliseconds <= WalkFrameDeadlineMs &&
+                (Math.Abs(current.Column - last.Column) >= 1 || Math.Abs(current.Row - last.Row) >= 1))
+                return null;
+
+            _lastPosition = current;
+            _lastLocatedAt = capturedAt;
+            return current;
+        }
+
+        public int RemainingEntryWalkMs(TimeSpan stepElapsed)
+        {
+            // 入口落点看不到田地。从首次直行开始计时，排除传送加载和切出前台的时间。
+            if (_lastPosition.HasValue) return 0;
+            _entryStarted ??= stepElapsed;
+            return Math.Max(0, 5000 - (int)(stepElapsed - _entryStarted.Value).TotalMilliseconds);
+        }
+    }
+
     public async Task<string> RunAsync(RuntimeTaskState state, IndependentTaskSettings settings,
         Action<IndependentTaskProgress> progress, CancellationToken token, int previouslySown = 0)
     {
@@ -37,6 +66,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
         var method = state.Options.AutoBattleSettings.KeyboardInputMethod;
         keyboard.EnsureReady(method);
         await using var walk = new ForwardWalk(keyboard, window.Hwnd, method, token, WalkFrameDeadlineMs);
+        var tracker = new FieldTracker();
         var harvestCamera = new GardenHarvestCamera(mouse, window.Hwnd, method);
         var route = Enumerable.Range(0, 15).Select(i =>
             (2 - i / 5) * 5 + (i / 5 == 1 ? 4 - i % 5 : i % 5)).ToArray();
@@ -230,9 +260,19 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                     return null;
                 }
                 var vision = new GardenVision(frame, window);
-                var pos = vision.Locate();
+                var pos = tracker.Update(vision.Locate(), frame.CapturedAt);
+                if (pos is null)
+                {
+                    stable = 0;
+                    var remaining = loop.Step == Step.Approach ? tracker.RemainingEntryWalkMs(loop.StepElapsed) : 0;
+                    if (remaining > 0)
+                    {
+                        await walk.AdvanceAsync(frame.CapturedAt, maxHoldMs: remaining);
+                        return null;
+                    }
+                }
                 // 从南侧入口直行，提前一行松键，停稳后再微调到收菜位置，避免惯性或掉帧偏前。
-                if (loop.Step == Step.Approach && (pos == null || pos.Value.Row > 3.5))
+                if (loop.Step == Step.Approach && pos is { Row: > 3.5 })
                 {
                     await walk.AdvanceAsync(frame.CapturedAt);
                     return null;
@@ -268,7 +308,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                     loop.RequireFreshFrame();
                     return null;
                 }
-                if (pos is not { } location) { stable = 0; return null; }
+                if (pos is not { } location) return null;
                 switch (loop.Step)
                 {
                     case Step.Approach:

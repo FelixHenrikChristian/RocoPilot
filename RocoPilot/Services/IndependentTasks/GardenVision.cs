@@ -1,3 +1,4 @@
+using OpenCvSharp;
 using RocoPilot.Models.Capture;
 using RocoPilot.Services.Recognition;
 
@@ -35,18 +36,24 @@ internal sealed class GardenVision
 
     public GardenPosition? Locate()
     {
+        // 只缩放右上角的小地图。288 在 960×540、1366×768 等常用分辨率下对应整数边长，避免裁剪取整偏移。
+        const int mapSize = 288;
+        var side = (int)Math.Round(mapSize * _scale);
+        using var frame = Mat.FromPixelData(_frame.Height, _frame.Width, MatType.CV_8UC4, _frame.Pixels);
+        using var corner = new Mat(frame, new Rect(_x + _width - side, _y, side, side));
+        using var map = corner.Resize(new Size(mapSize, mapSize), interpolation: InterpolationFlags.Linear);
+
         const int size = 179, center = 89, soilWidth = 74, soilHeight = 44;
         var cols = new int[size];
         var rows = new int[size];
-        var cx = _x + _width - 121 * _scale;
-        var cy = _y + 137 * _scale;
         for (var y = 0; y < size; y++)
         for (var x = 0; x < size; x++)
         {
             var dx = x - center;
             var dy = y - center;
             if (dx * dx + dy * dy > 86 * 86) continue;
-            var (r, g, b) = Pixel((int)Math.Round(cx + dx * _scale), (int)Math.Round(cy + dy * _scale));
+            var pixel = map.At<Vec4b>(137 + dy, mapSize - 121 + dx);
+            var (r, g, b) = (pixel.Item2, pixel.Item1, pixel.Item0);
             if (r is > 128 and < 238 && r - g is > 7 and < 41 && g - b is > 18 and < 68)
             {
                 cols[x]++;

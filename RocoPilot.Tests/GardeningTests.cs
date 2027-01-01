@@ -21,6 +21,45 @@ public sealed class GardeningTests
     }
 
     [TestMethod]
+    public void EntryWalkBudgetStartsAfterLoadingAndCannotBeRenewed()
+    {
+        var tracker = new GardeningRunner.FieldTracker();
+        var start = TimeSpan.FromSeconds(9);
+        Assert.AreEqual(5000, tracker.RemainingEntryWalkMs(start));
+        Assert.AreEqual(100, tracker.RemainingEntryWalkMs(start + TimeSpan.FromMilliseconds(4900)));
+        Assert.AreEqual(0, tracker.RemainingEntryWalkMs(start + TimeSpan.FromSeconds(5)));
+        Assert.AreEqual(0, tracker.RemainingEntryWalkMs(start + TimeSpan.FromSeconds(6)));
+    }
+
+    [TestMethod]
+    public void LosingTheFieldDoesNotResumeTheEntryWalk()
+    {
+        var tracker = new GardeningRunner.FieldTracker();
+        var at = DateTimeOffset.UtcNow;
+        var seen = new GardenPosition(2.5, 3.7);
+        Assert.AreEqual(seen, tracker.Update(seen, at));
+        Assert.IsNull(tracker.Update(null, at.AddMilliseconds(100)));
+        Assert.AreEqual(0, tracker.RemainingEntryWalkMs(TimeSpan.FromMilliseconds(100)));
+        var closer = new GardenPosition(2.5, 3.3);
+        Assert.AreEqual(closer, tracker.Update(closer, at.AddMilliseconds(300)));
+    }
+
+    [TestMethod]
+    public void SuddenJumpStopsMovementUntilPositionIsRechecked()
+    {
+        var tracker = new GardeningRunner.FieldTracker();
+        var at = DateTimeOffset.UtcNow;
+        var start = new GardenPosition(.5, 2.5);
+        tracker.Update(start, at);
+        Assert.IsNull(tracker.Update(new(1.5, 2.5), at.AddMilliseconds(100)));
+        Assert.AreEqual(0, tracker.RemainingEntryWalkMs(TimeSpan.FromMilliseconds(100)));
+        Assert.AreEqual(start, tracker.Update(start, at.AddMilliseconds(200)));
+        var nextRow = new GardenPosition(.5, 1.5);
+        Assert.IsNull(tracker.Update(nextRow, at.AddMilliseconds(300)));
+        Assert.AreEqual(nextRow, tracker.Update(nextRow, at.AddSeconds(1)));
+    }
+
+    [TestMethod]
     public void SowContinuousWalkStopsNearTargetCenterForMicroStepSettle()
     {
         // 横向跨格（A/D）：从第 1 块地中心 (0.5, 2.5) 走向第 2 块地中心 (1.5, 2.5)，距 0.68 格内松键转短步。
@@ -43,7 +82,7 @@ public sealed class GardeningTests
     [DataRow("2026-11-14", "planted", 4, 0, false)]
     public async Task LocatesPlotAndRecognizesPlantAction(string date, string name, int column, int row, bool empty)
     {
-        foreach (var width in new[] { 2048, 1600, 1280, 960 })
+        foreach (var width in new[] { 2048, 1600, 1366, 1280, 960 })
         {
             var (frame, window) = Load(date, name, width);
             using (frame)
@@ -148,6 +187,7 @@ public sealed class GardeningTests
     [TestMethod]
     [DataRow(2048)]
     [DataRow(1600)]
+    [DataRow(1366)]
     [DataRow(1280)]
     [DataRow(960)]
     public async Task RestoredTenthPlotCanNavigateToEleventh(int width)
@@ -173,7 +213,7 @@ public sealed class GardeningTests
     [DataRow("success-turn-client", .68, .61)]
     public void VideoTurnPositionsRemainVisibleUnderPlayerMarker(string name, double column, double row)
     {
-        foreach (var width in new[] { 2048, 1600, 1280, 960 })
+        foreach (var width in new[] { 2048, 1600, 1366, 1280, 960 })
         {
             var (frame, window) = Load("2026-11-17", name, width);
             using (frame)

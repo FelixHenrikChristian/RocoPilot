@@ -317,6 +317,14 @@ public sealed class IndependentTaskService : IIndependentTaskService
             else
                 _logger.LogWarning("{Task}：未能把游戏窗口切换到前台，请手动切到游戏", taskName);
 
+            // 每次启动只检查一次。一键兑换可以从已打开的兑换窗口继续。
+            if (kind != IndependentTaskKind.RedeemCodes && _worldRecovery is not null)
+            {
+                UpdateProgress(new("准备任务", "确认大世界，必要时按 Esc 退出当前界面"));
+                if (!await _worldRecovery.ReturnToWorldAsync(state, taskCts.Token, maxEscapes: 3))
+                    throw new InvalidOperationException("未能回到大世界，请手动返回后重试。");
+            }
+
             for (var index = 0; index < tasks.Count; index++)
             {
                 taskCts.Token.ThrowIfCancellationRequested();

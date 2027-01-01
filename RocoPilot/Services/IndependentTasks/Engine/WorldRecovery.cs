@@ -7,18 +7,16 @@ using RocoPilot.Models.Runtime;
 namespace RocoPilot.Services.IndependentTasks.Engine;
 
 /// <summary>
-/// 任务卡住后的统一收场：按 Esc 逐层退出，直到看见大世界 HUD。
-/// 每个任务都从大世界开始，所以退回大世界之后既可以重跑这个任务，也可以接着跑清单里的下一个。
+/// 任务启动或卡住时，按 Esc 逐层退出，直到看见大世界 HUD。
 /// </summary>
 public sealed class WorldRecovery(IScreenCaptureService capture, IImageMatchingService images,
     IKeyboardInputService keyboard, ILogger<WorldRecovery>? logger = null)
 {
-    private const int MaximumEscapes = 8;
     private static readonly TimeSpan EscapeInterval = TimeSpan.FromMilliseconds(1500);
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(40);
 
     /// <returns>是否已回到大世界。窗口关闭、长时间不在前台、退不出去（例如战斗中、掉线弹窗）时返回 false。</returns>
-    public async Task<bool> ReturnToWorldAsync(RuntimeTaskState state, CancellationToken token)
+    public async Task<bool> ReturnToWorldAsync(RuntimeTaskState state, CancellationToken token, int maxEscapes = 8)
     {
         var window = state.TargetWindow;
         var input = state.Options.AutoBattleSettings;
@@ -39,7 +37,7 @@ public sealed class WorldRecovery(IScreenCaptureService capture, IImageMatchingS
                 // 连续两次看到才算数，避免把界面切换中的一帧当成已经回到大世界。
                 if (++seen >= 2)
                 {
-                    logger?.LogInformation("已退回大世界（按了 {Count} 次 Esc）", escapes);
+                    if (escapes > 0) logger?.LogInformation("已退回大世界（尝试按 Esc {Count} 次）", escapes);
                     return true;
                 }
 
@@ -48,7 +46,9 @@ public sealed class WorldRecovery(IScreenCaptureService capture, IImageMatchingS
 
             seen = 0;
             if (escapes > 0 && sinceEscape.Elapsed < EscapeInterval) continue;
-            if (escapes >= MaximumEscapes) break;
+            if (escapes >= maxEscapes) break;
+            // 启动时任务还没初始化输入设备，驱动不可用时直接报告原因。
+            if (escapes == 0) keyboard.EnsureReady(input.KeyboardInputMethod);
             try
             {
                 await keyboard.SendSequenceAsync(window.Hwnd, "Esc",
@@ -56,15 +56,14 @@ public sealed class WorldRecovery(IScreenCaptureService capture, IImageMatchingS
             }
             catch (InvalidOperationException ex)
             {
-                logger?.LogDebug(ex, "退回大世界时 Esc 没有发出去，稍后重试");
-                continue;
+                logger?.LogDebug(ex, "退回大世界时 Esc 没有发出去");
             }
 
             escapes++;
             sinceEscape.Restart();
         }
 
-        logger?.LogWarning("没能退回大世界：按了 {Count} 次 Esc 后仍未看到大世界界面", escapes);
+        logger?.LogWarning("没能退回大世界：尝试按 Esc {Count} 次后仍未看到大世界界面", escapes);
         return false;
     }
 }

@@ -1076,7 +1076,7 @@ public sealed class FlowerSeedChallengeRunnerTests
         public void Dispose() => _cached?.Dispose();
     }
 
-    private sealed class FreshListCapture : IScreenCaptureService
+    internal sealed class FreshListCapture : IScreenCaptureService
     {
         public byte Scene = 6;
         public CapturedFrame Capture(CaptureTargetWindow targetWindow, CaptureMethod method)
@@ -1231,7 +1231,7 @@ public sealed class FlowerSeedChallengeRunnerTests
         public void Release(CaptureTargetWindow targetWindow, CaptureMethod method) { }
     }
 
-    private sealed class Images : IImageMatchingService
+    internal sealed class Images : IImageMatchingService
     {
         public Action? BeforeWorldMatch;
         public int FramesRead;
@@ -1370,7 +1370,7 @@ public sealed class FlowerSeedChallengeRunnerTests
         await keyboard.Released.Task.WaitAsync(TimeSpan.FromSeconds(1.5));
     }
 
-    private sealed class Keyboard : IKeyboardInputService
+    internal sealed class Keyboard : IKeyboardInputService
     {
         public bool SimulateHold;
         public TaskCompletionSource Released { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

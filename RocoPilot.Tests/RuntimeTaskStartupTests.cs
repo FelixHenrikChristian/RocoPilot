@@ -30,6 +30,30 @@ namespace RocoPilot.Tests;
 public sealed class RuntimeTaskStartupTests
 {
     [TestMethod]
+    public async Task AutoSkipDefaultsOffAndPersistsIndependentlyOfAutoBattle()
+    {
+        var settings = new ControlledSettingsStore();
+        using (var first = new StartupFixture(settings: settings))
+        {
+            await first.Runtime.LoadSettingsAsync();
+            Assert.IsFalse(first.Runtime.AutoSkipEnabled);
+            first.Runtime.SetAutoSkipEnabled(true);
+        }
+
+        using var restarted = new StartupFixture(settings: settings);
+        Assert.IsTrue((await restarted.Runtime.StartAsync(Options(enabled: false))).Success);
+        try
+        {
+            Assert.IsTrue(restarted.Runtime.AutoSkipEnabled);
+            Assert.IsFalse(restarted.Runtime.AutoBattleSettings.IsEnabled);
+            Assert.AreEqual(1, restarted.Window.ForegroundCalls);
+            restarted.Runtime.SetAutoSkipEnabled(false);
+            Assert.AreEqual(false, settings.ReadSaved<bool?>(SettingsKeys.AutoSkipEnabled));
+        }
+        finally { await restarted.Runtime.StopAsync(); }
+    }
+
+    [TestMethod]
     public async Task EncounterPanelPreferenceSurvivesRestartAndCanChangeWhileRunning()
     {
         var settings = new ControlledSettingsStore();
@@ -871,7 +895,7 @@ public sealed class RuntimeTaskStartupTests
             Catalog.MatchName = (text, threshold) => new SpiritCatalogIndex(Catalog.Document).Match(text, threshold);
             var recognizer = new RuntimeFrameRecognizer(Matching, Ocr, Overlay);
             var battleScreen = new BattleScreenRecognizer(recognizer);
-            Runtime = new(Window, Keyboard, Capture, new RegionConfigStub(battleRecognition), Matching, recognizer,
+            Runtime = new(Window, Keyboard, new MouseInputService(Keyboard), Capture, new RegionConfigStub(battleRecognition), Matching, recognizer,
                 new GameSceneRecognizer(recognizer, Matching, Overlay, battleScreen), battleScreen,
                 new AutoBattleInputExecutor(Keyboard, NullLogger<AutoBattleInputExecutor>.Instance),
                 seasonConfig ?? (battleRecognition ? new EncounterSeasonConfigService(NullLogger<EncounterSeasonConfigService>.Instance)

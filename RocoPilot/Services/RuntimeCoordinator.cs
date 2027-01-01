@@ -29,6 +29,7 @@ public sealed class RuntimeCoordinator(
     public bool IsRunning => runtime.IsRunning;
     public RuntimeTaskState? CurrentState => runtime.CurrentState;
     public bool EncounterStatisticsEnabled => runtime.EncounterStatisticsEnabled;
+    public bool AutoSkipEnabled => runtime.AutoSkipEnabled;
     public bool InfoOverlayEncounterPanelEnabled => runtime.InfoOverlayEncounterPanelEnabled;
     public int InfoOverlayOpacityPercent => runtime.InfoOverlayOpacityPercent;
     public InfoOverlayMaterial InfoOverlayMaterial => runtime.InfoOverlayMaterial;
@@ -115,6 +116,7 @@ public sealed class RuntimeCoordinator(
     public void SetInfoOverlayLiquidGlassTintPercent(int tintPercent) => runtime.SetInfoOverlayLiquidGlassTintPercent(tintPercent);
     public void SetInfoOverlayLiquidGlassBlurPx(double blurPx) => runtime.SetInfoOverlayLiquidGlassBlurPx(blurPx);
     public void SetAutoBattleSettings(AutoBattleSettings settings) => runtime.SetAutoBattleSettings(settings);
+    public void SetAutoSkipEnabled(bool isEnabled) => runtime.SetAutoSkipEnabled(isEnabled);
 
     private CancellationTokenSource? CreateGameExitWatch()
     {

@@ -33,6 +33,7 @@ public partial class RealtimeViewModel : ObservableRecipient
     private string _spiritCatalogSummary = "图鉴数据待加载";
     private string _spiritCatalogSyncStatus = "可手动同步 wiki 图鉴";
     private bool _isAutoBattleEnabled;
+    private bool _isAutoSkipEnabled;
     private AutoBattleEncounterRelievedActionOption? _selectedAutoBattleEncounterRelievedActionOption;
 
     public IReadOnlyList<AutoBattleEncounterRelievedActionOption> AutoBattleEncounterRelievedActionOptions
@@ -134,6 +135,18 @@ public partial class RealtimeViewModel : ObservableRecipient
             if (SetProperty(ref _isAutoBattleEnabled, value))
             {
                 SaveAutoBattleSettings();
+            }
+        }
+    }
+
+    public bool IsAutoSkipEnabled
+    {
+        get => _isAutoSkipEnabled;
+        set
+        {
+            if (SetProperty(ref _isAutoSkipEnabled, value) && CanPersistSettings)
+            {
+                _runtimeTaskService.SetAutoSkipEnabled(value);
             }
         }
     }
@@ -348,6 +361,7 @@ public partial class RealtimeViewModel : ObservableRecipient
             _isEncounterStatisticsEnabled = _runtimeTaskService.EncounterStatisticsEnabled;
             OnPropertyChanged(nameof(IsEncounterStatisticsEnabled));
             ApplyAutoBattleSettings(_runtimeTaskService.AutoBattleSettings);
+            IsAutoSkipEnabled = _runtimeTaskService.AutoSkipEnabled;
         }
         finally
         {

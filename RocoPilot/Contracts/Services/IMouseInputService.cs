@@ -12,6 +12,10 @@ public interface IMouseInputService
     Task PressAtCurrentPositionAsync(IntPtr hwnd, int holdMs, KeyboardInputMethod method, CancellationToken token,
         int lookDownDistance = 0);
 
+    /// <summary>仅当光标位于未被遮挡的游戏客户区内时原地单击。</summary>
+    Task<bool> TryClickAtCurrentPositionAsync(IntPtr hwnd, KeyboardInputMethod method, CancellationToken token)
+        => Task.FromResult(false);
+
     Task MoveVerticallyAsync(IntPtr hwnd, int distance, KeyboardInputMethod method, CancellationToken token);
 
     Task DragAsync(IntPtr hwnd, int x, int y, int endX, int endY, KeyboardInputMethod method,

@@ -87,8 +87,11 @@ public sealed class MouseInputService(
         }
     }
 
-    private async Task PressAsync(IntPtr hwnd, WindowPoint? start, WindowPoint? end, int holdMs, KeyboardInputMethod method,
-        CancellationToken cancellationToken, int lookDownDistance = 0)
+    public Task<bool> TryClickAtCurrentPositionAsync(IntPtr hwnd, KeyboardInputMethod method, CancellationToken token)
+        => PressAsync(hwnd, null, null, 50, method, token, requireClientPosition: true);
+
+    private async Task<bool> PressAsync(IntPtr hwnd, WindowPoint? start, WindowPoint? end, int holdMs, KeyboardInputMethod method,
+        CancellationToken cancellationToken, int lookDownDistance = 0, bool requireClientPosition = false)
     {
         await _inputGate.WaitAsync(cancellationToken);
         try
@@ -100,6 +103,8 @@ public sealed class MouseInputService(
                 await Task.Delay(50, cancellationToken);
             }
             EnsureForeground(hwnd);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (requireClientPosition && !IsCursorOverClient(hwnd)) return false;
             SendMouseInput(hook, MouseEventLeftDown, InterceptionMouseState.LeftButtonDown);
             try
             {
@@ -134,11 +139,21 @@ public sealed class MouseInputService(
             {
                 SendMouseInput(hook, MouseEventLeftUp, InterceptionMouseState.LeftButtonUp);
             }
+            return true;
         }
         finally
         {
             _inputGate.Release();
         }
+    }
+
+    private static bool IsCursorOverClient(IntPtr hwnd)
+    {
+        return GetCursorPos(out var point)
+            && GetAncestor(WindowFromPoint(point), 2) == GetAncestor(hwnd, 2)
+            && ScreenToClient(hwnd, ref point)
+            && GetClientRect(hwnd, out var bounds)
+            && point.X >= 0 && point.X < bounds.Right && point.Y >= 0 && point.Y < bounds.Bottom;
     }
 
     public Task ScrollAsync(
@@ -479,6 +494,9 @@ public sealed class MouseInputService(
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool ClientToScreen(IntPtr hwnd, ref WindowPoint point);
+
+    [DllImport("user32.dll")]
+    private static extern bool ScreenToClient(IntPtr hwnd, ref WindowPoint point);
 
     [DllImport("user32.dll")]
     private static extern IntPtr WindowFromPoint(WindowPoint point);

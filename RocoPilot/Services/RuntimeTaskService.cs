@@ -33,6 +33,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
     private readonly GameSceneRecognizer _gameScene;
     private readonly BattleScreenRecognizer _battleScreen;
     private readonly AutoBattleInputExecutor _battleInput;
+    private readonly AutoSkipController _autoSkip;
     private readonly IEncounterSeasonConfigService _encounterSeasonConfigService;
     private readonly ISpiritCatalogService _spiritCatalogService;
     private readonly IStatisticsService _statisticsService;
@@ -133,6 +134,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
     public RuntimeTaskService(
         IGameWindowService gameWindowService,
         IKeyboardInputService keyboardInputService,
+        IMouseInputService mouseInputService,
         IScreenCaptureService screenCaptureService,
         IRecognitionRegionConfigService recognitionRegionConfigService,
         IImageMatchingService imageMatchingService,
@@ -161,6 +163,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
         _gameScene = gameScene;
         _battleScreen = battleScreen;
         _battleInput = battleInput;
+        _autoSkip = new AutoSkipController(imageMatchingService, keyboardInputService, mouseInputService, logger);
         _encounterSeasonConfigService = encounterSeasonConfigService;
         _spiritCatalogService = spiritCatalogService;
         _statisticsService = statisticsService;
@@ -188,6 +191,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
             var savedEncounterStatisticsEnabled =
                 await _localSettingsService.ReadSettingAsync<bool?>(SettingsKeys.EncounterStatisticsEnabled);
             _encounterStatisticsEnabled = savedEncounterStatisticsEnabled ?? true;
+            _autoSkip.Enabled = await _localSettingsService.ReadSettingAsync<bool?>(SettingsKeys.AutoSkipEnabled) ?? false;
 
             var savedInfoOverlayEncounterPanelEnabled =
                 await _localSettingsService.ReadSettingAsync<bool?>(SettingsKeys.InfoOverlayEncounterPanelEnabled);
@@ -265,7 +269,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
                 return RuntimeTaskStartResult.Failed(missingWindowMessage);
             }
 
-            if (autoBattleSettings.IsEnabled)
+            if (autoBattleSettings.IsEnabled || AutoSkipEnabled)
             {
                 // 初始化驱动和键盘设备可能阻塞；启动前检查不发送任何按键。
                 await Task.Run(() => _keyboardInputService.EnsureReady(autoBattleSettings.KeyboardInputMethod), cancellationToken);
@@ -288,7 +292,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
                 else
                 {
                     _logger.LogWarning(
-                        "实时任务：未能把游戏窗口切换到前台，自动战斗的按键可能发不出去，请手动切到游戏（输入方式 {InputMethod}）",
+                        "实时任务：未能把游戏窗口切换到前台，请手动切到游戏以执行自动操作（输入方式 {InputMethod}）",
                         autoBattleSettings.KeyboardInputMethod);
                 }
             }
@@ -400,11 +404,12 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
             session.Start(CaptureLoopAsync, RuntimeOcrLoopAsync);
 
             _logger.LogInformation(
-                "实时任务已启动：{Window}，{ClientWidth}×{ClientHeight}，自动战斗{AutoBattle}，奇遇计数{Statistics}",
+                "实时任务已启动：{Window}，{ClientWidth}×{ClientHeight}，自动战斗{AutoBattle}，自动跳过{AutoSkip}，奇遇计数{Statistics}",
                 targetWindow.DisplayName,
                 configResolutionWidth,
                 configResolutionHeight,
                 autoBattleSettings.IsEnabled ? "已开启" : "未开启",
+                AutoSkipEnabled ? "已开启" : "未开启",
                 options.EncounterStatisticsEnabled ? "已开启" : "未开启");
 
             _logger.LogDebug(
@@ -455,8 +460,8 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
 
     private bool ShouldBringGameWindowToForegroundOnStart(AutoBattleSettings settings)
     {
-        return settings.IsEnabled
-            && _keyboardInputService.RequiresForeground(settings.KeyboardInputMethod);
+        return AutoSkipEnabled || (settings.IsEnabled
+            && _keyboardInputService.RequiresForeground(settings.KeyboardInputMethod));
     }
 
     public async Task StopAsync()
@@ -496,6 +501,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
         finally
         {
             _session = null;
+            _autoSkip.Reset();
             // 等待后台任务退出期间仍可能收到开关热键，收尾时一并使其 UID 请求失效。
             _statisticsUidCoordinator.Clear();
             ResetAutoBattleBattleState();
@@ -607,6 +613,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
     // 挂起清理在截图循环线程内执行，避免与扫描逻辑并发修改战斗状态。
     private void EnterCaptureLoopSuspension(RuntimeSession session)
     {
+        _autoSkip.Reset();
         _scene = GameScene.Unknown;
         _unrecognizedStateDetectedAt = null;
         _battleStartedAt = null;
@@ -724,6 +731,7 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
         var match = await _gameScene.RecognizeAsync(state, frame, cancellationToken);
         if (_scene != match.Scene) _logger.LogDebug("游戏场景变化：{Previous} → {Current}", _scene, match.Scene);
         _scene = match.Scene;
+        if (match.Scene != GameScene.Unknown) _autoSkip.Reset();
         switch (match.Scene)
         {
             case GameScene.World:
@@ -742,6 +750,8 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
                 CompleteAutoBattleSkillSelectionState();
                 _battle.ObservePetSwitching(false);
                 TryUpdateUnrecognizedInfoOverlaySnapshot(DateTimeOffset.Now);
+                if (_isSuspended || !AutoSkipEnabled) _autoSkip.Reset();
+                else await _autoSkip.ProcessAsync(state.TargetWindow, frame, _autoBattleSettings, cancellationToken);
                 break;
         }
     }

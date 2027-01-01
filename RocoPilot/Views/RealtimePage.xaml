@@ -26,7 +26,7 @@
                     <TextBlock Style="{StaticResource PageHeaderTitleStyle}" Text="实时" />
                     <TextBlock
                         Style="{StaticResource PageHeaderDescriptionStyle}"
-                        Text="持续识别运行中的游戏场景，按需开启奇遇计数与自动战斗。" />
+                        Text="持续识别运行中的游戏场景，按需开启奇遇计数、自动战斗与自动跳过。" />
                 </StackPanel>
             </Grid>
 
@@ -306,6 +306,34 @@
                     </Grid>
                 </StackPanel>
             </Expander>
+
+            <Border Style="{StaticResource CardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource CardHeaderIconTileStyle}">
+                        <FontIcon Style="{StaticResource CardHeaderIconGlyphStyle}" Glyph="{StaticResource AutoSkipGlyph}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                        <TextBlock Style="{StaticResource CardTitleTextStyle}" Text="自动跳过" />
+                        <TextBlock
+                            Style="{StaticResource CardDescriptionTextStyle}"
+                            Text="自动跳过剧情、推进对话、关闭奖励弹窗，遇到选项按 1。" />
+                    </StackPanel>
+                    <ToggleSwitch
+                        Grid.Column="2"
+                        Margin="0,0,54,0"
+                        MinWidth="0"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="自动跳过"
+                        IsOn="{x:Bind ViewModel.IsAutoSkipEnabled, Mode=TwoWay}"
+                        OffContent=""
+                        OnContent="" />
+                </Grid>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

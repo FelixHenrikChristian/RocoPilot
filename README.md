@@ -94,7 +94,12 @@
 3. **按需配置输入驱动**
    - **仅使用奇遇计数、精灵图鉴或截图热键**：无需安装驱动，在「启动」页点击 **启动** 即可开始。
    - **使用自动战斗、挑战任务或每日清单**：在「启动」页将按键输入方式切换为 `Interception`，按应用弹窗引导完成自动安装并 **重启电脑**（详见 [驱动配置](https://felixhenrikchristian.github.io/RocoPilot/document/guide/driver.html)）。
-4. **查阅完整指南**
+4. **按需开启自动跳过**
+   - 在「实时」页开启「自动跳过」，从「启动」页启动实时任务，保持游戏在前台，鼠标放在游戏画面内。开关默认关闭，重启后沿用上次选择。
+   - 出现「跳过」时自动按 Esc 并确认跳过剧情。3 秒内没有弹窗时重试一次，仍未出现弹窗时继续推进对话。
+   - 带 Tab 的对话和带三个圆点的旁白会在鼠标当前位置连续单击推进，出现对话选项时按 1。黑底白字过场单击后若文字仍在，每隔 1.5 秒重试。
+   - 出现「获得奖励」弹窗时，鼠标会移到奖励框左侧空白处单击一次。
+5. **查阅完整指南**
    - 各页面详细配置、多设备同步教程与故障排查请访问 [RocoPilot 使用文档](https://felixhenrikchristian.github.io/RocoPilot/document/) 与 [常见问题](https://felixhenrikchristian.github.io/RocoPilot/document/reference/faq.html)。
 
 <details>

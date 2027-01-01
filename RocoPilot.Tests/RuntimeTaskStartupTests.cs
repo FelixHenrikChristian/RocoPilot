@@ -19,6 +19,7 @@ using RocoPilot.Models.Statistics;
 using RocoPilot.Models.TextRecognition;
 using RocoPilot.Services;
 using RocoPilot.Services.Encounters;
+using RocoPilot.Services.Recognition;
 using RocoPilot.Services.RuntimeTasks;
 using RocoPilot.Services.Spirits;
 using RocoPilot.Services.Statistics;
@@ -292,6 +293,24 @@ public sealed class RuntimeTaskStartupTests
     }
 
     [TestMethod]
+    public async Task UnsupportedResolutionDoesNotBringGameToForeground()
+    {
+        var config = new RecognitionRegionConfigService(NullLogger<RecognitionRegionConfigService>.Instance);
+        using var fixture = new StartupFixture(regionConfig: config);
+        fixture.Window.Target.ClientWidth = 1680;
+        fixture.Window.Target.ClientHeight = 1050;
+
+        var result = await fixture.Runtime.StartAsync(Options());
+
+        Assert.IsFalse(result.Success);
+        StringAssert.Contains(result.Message, "不支持的游戏分辨率");
+        Assert.IsFalse(fixture.Runtime.IsRunning);
+        Assert.AreEqual(0, fixture.Window.ForegroundCalls);
+        Assert.AreEqual(0, fixture.Overlay.Shows);
+        Assert.AreEqual(1, fixture.Capture.Releases);
+    }
+
+    [TestMethod]
     [DataRow(KeyboardInputMethod.Interception)]
     [DataRow(KeyboardInputMethod.SendInput)]
     [DataRow(KeyboardInputMethod.PostMessage)]
@@ -304,6 +323,7 @@ public sealed class RuntimeTaskStartupTests
             Assert.IsTrue(result.Success, result.Message);
             Assert.IsTrue(fixture.Runtime.IsRunning);
             CollectionAssert.AreEqual(new[] { method }, fixture.Keyboard.CheckedMethods);
+            Assert.AreEqual(method == KeyboardInputMethod.PostMessage ? 0 : 1, fixture.Window.ForegroundCalls);
             Assert.IsTrue(fixture.Capture.Calls > 0);
             Assert.AreEqual(2, fixture.Overlay.Shows);
             Assert.AreEqual(0, fixture.Keyboard.Sends);
@@ -862,7 +882,9 @@ public sealed class RuntimeTaskStartupTests
         public AppNotificationStub Notifications { get; } = new();
         public AutoBattleController Battle => (AutoBattleController)GetField("_battle")!;
 
-        public StartupFixture(bool sceneRecognition = false, bool battleRecognition = false, RocoPilot.Contracts.Services.Encounters.IEncounterSeasonConfigService? seasonConfig = null, ControlledSettingsStore? settings = null)
+        public StartupFixture(bool sceneRecognition = false, bool battleRecognition = false,
+            RocoPilot.Contracts.Services.Encounters.IEncounterSeasonConfigService? seasonConfig = null,
+            ControlledSettingsStore? settings = null, IRecognitionRegionConfigService? regionConfig = null)
         {
             settings ??= new ControlledSettingsStore();
             Statistics = new(settings, NullLogger<StatisticsService>.Instance, seasonConfig);
@@ -871,7 +893,7 @@ public sealed class RuntimeTaskStartupTests
             Catalog.MatchName = (text, threshold) => new SpiritCatalogIndex(Catalog.Document).Match(text, threshold);
             var recognizer = new RuntimeFrameRecognizer(Matching, Ocr, Overlay);
             var battleScreen = new BattleScreenRecognizer(recognizer);
-            Runtime = new(Window, Keyboard, Capture, new RegionConfigStub(battleRecognition), Matching, recognizer,
+            Runtime = new(Window, Keyboard, Capture, regionConfig ?? new RegionConfigStub(battleRecognition), Matching, recognizer,
                 new GameSceneRecognizer(recognizer, Matching, Overlay, battleScreen), battleScreen,
                 new AutoBattleInputExecutor(Keyboard, NullLogger<AutoBattleInputExecutor>.Instance),
                 seasonConfig ?? (battleRecognition ? new EncounterSeasonConfigService(NullLogger<EncounterSeasonConfigService>.Instance)

@@ -34,52 +34,12 @@ internal sealed class GardenVision
         return (_frame.Pixels[i + 2], _frame.Pixels[i + 1], _frame.Pixels[i]);
     }
 
-    public GardenPosition? Locate()
+    public GardenPosition? Locate(GardenMap garden)
     {
-        // 只缩放右上角的小地图。288 在 960×540、1366×768 等常用分辨率下对应整数边长，避免裁剪取整偏移。
-        const int mapSize = 288;
-        var side = (int)Math.Round(mapSize * _scale);
+        var side = (int)Math.Round(GardenMap.MinimapSize * _scale);
         using var frame = Mat.FromPixelData(_frame.Height, _frame.Width, MatType.CV_8UC4, _frame.Pixels);
         using var corner = new Mat(frame, new Rect(_x + _width - side, _y, side, side));
-        using var map = corner.Resize(new Size(mapSize, mapSize), interpolation: InterpolationFlags.Linear);
-
-        const int size = 179, center = 89, soilWidth = 74, soilHeight = 44;
-        var cols = new int[size];
-        var rows = new int[size];
-        for (var y = 0; y < size; y++)
-        for (var x = 0; x < size; x++)
-        {
-            var dx = x - center;
-            var dy = y - center;
-            if (dx * dx + dy * dy > 86 * 86) continue;
-            var pixel = map.At<Vec4b>(137 + dy, mapSize - 121 + dx);
-            var (r, g, b) = (pixel.Item2, pixel.Item1, pixel.Item0);
-            if (r is > 128 and < 238 && r - g is > 7 and < 41 && g - b is > 18 and < 68)
-            {
-                cols[x]++;
-                rows[y]++;
-            }
-        }
-
-        // Ignore isolated patches of the same colour outside the rectangular field.
-        static int? Edge(int[] counts, int span, int minimum)
-        {
-            var best = 0;
-            int? edge = null;
-            for (var i = 0; i + span <= counts.Length; i++)
-            {
-                var score = 0;
-                for (var j = i; j < i + span; j++)
-                    if (counts[j] >= minimum) score++;
-                if (score <= best) continue;
-                best = score;
-                edge = i;
-            }
-            return best >= span - 5 ? edge : null;
-        }
-        // 角色箭头和朝向扇区会遮住同一列的大部分土色，按剩余可见像素定位。
-        if (Edge(cols, soilWidth, 8) is not { } left || Edge(rows, soilHeight, 19) is not { } top) return null;
-        return new((center - left) * 5d / soilWidth, (center - top) * 3d / soilHeight);
+        return garden.Match(corner);
     }
 
     // The white rim encloses a blue drop or orange bag. Probe at

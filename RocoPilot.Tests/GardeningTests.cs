@@ -10,6 +10,8 @@ namespace RocoPilot.Tests;
 [TestCategory("LocalScreenshots")]
 public sealed class GardeningTests
 {
+    private static readonly int[] MapWidths = [2560, 2048, 1920, 1600, 1366, 1280, 1024, 960, 854];
+
     private static string Folder([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
 
     [TestMethod]
@@ -82,16 +84,18 @@ public sealed class GardeningTests
     [DataRow("2026-11-14", "planted", 4, 0, false)]
     public async Task LocatesPlotAndRecognizesPlantAction(string date, string name, int column, int row, bool empty)
     {
+        var images = new ImageMatchingService();
+        using var garden = new GardenMap(images.TemplateDirectory);
         foreach (var width in new[] { 2048, 1600, 1366, 1280, 960 })
         {
             var (frame, window) = Load(date, name, width);
             using (frame)
             {
-                var pos = new GardenVision(frame, window).Locate();
+                var pos = new GardenVision(frame, window).Locate(garden);
                 Assert.IsNotNull(pos);
                 Assert.AreEqual(column, (int)pos.Value.Column);
                 Assert.AreEqual(row, (int)pos.Value.Row);
-                var screen = new DailyTaskScreen(frame, window, new ImageMatchingService());
+                var screen = new DailyTaskScreen(frame, window, images);
                 Assert.AreEqual(empty, await screen.CanPlant(default));
                 Assert.IsNotNull(await screen.World(default));
                 if (!empty)
@@ -195,10 +199,12 @@ public sealed class GardeningTests
         var (frame, window) = Load("2026-11-17", "plot-ten-manually-restored", width);
         using (frame)
         {
-            var screen = new DailyTaskScreen(frame, window, new ImageMatchingService());
+            var images = new ImageMatchingService();
+            using var garden = new GardenMap(images.TemplateDirectory);
+            var screen = new DailyTaskScreen(frame, window, images);
             Assert.IsNotNull(await screen.World(default));
             Assert.IsNull(await screen.Find("gardening/pet-panel", 1650, 0, 1980, 145, default, .89));
-            var position = new GardenVision(frame, window).Locate();
+            var position = new GardenVision(frame, window).Locate(garden);
             Assert.IsNotNull(position);
             Assert.AreEqual(0, (int)position.Value.Column);
             Assert.AreEqual(1, (int)position.Value.Row);
@@ -213,18 +219,54 @@ public sealed class GardeningTests
     [DataRow("success-turn-client", .68, .61)]
     public void VideoTurnPositionsRemainVisibleUnderPlayerMarker(string name, double column, double row)
     {
-        foreach (var width in new[] { 2048, 1600, 1366, 1280, 960 })
+        using var garden = new GardenMap(new ImageMatchingService().TemplateDirectory);
+        foreach (var width in MapWidths)
         {
             var (frame, window) = Load("2026-11-17", name, width);
             using (frame)
             {
-                var position = new GardenVision(frame, window).Locate();
+                var position = new GardenVision(frame, window).Locate(garden);
                 Assert.IsNotNull(position, $"{name} {width}");
                 // 视频压缩及缩放会使边缘偏移少量像素，按田格单位比较位置。
                 Assert.AreEqual(column, position.Value.Column, .15, $"{name} {width}");
                 Assert.AreEqual(row, position.Value.Row, .15, $"{name} {width}");
                 if (name == "failure-stalled-client") Assert.AreEqual("W", position.Value.DirectionTo(.5, .5));
             }
+        }
+    }
+
+    [TestMethod]
+    [DataRow("2026-11-09", "garden-arrival", 2.28, 13.42, 2.5, "W")]
+    [DataRow("2026-11-14", "sowing", 2.45, 2.45, 2.5, null)]
+    [DataRow("2026-11-15", "care-already-finished", 2.41, 4.10, 4.3, null)]
+    public void LocatesEntranceFieldAndCarePosition(string date, string name, double column, double row,
+        double targetRow, string? direction)
+    {
+        using var garden = new GardenMap(new ImageMatchingService().TemplateDirectory);
+        foreach (var width in MapWidths)
+        {
+            var (frame, window) = Load(date, name, width);
+            using (frame)
+            {
+                var position = new GardenVision(frame, window).Locate(garden);
+                Assert.IsNotNull(position, $"{name} {width}");
+                Assert.AreEqual(column, position.Value.Column, .15, $"{name} {width}");
+                Assert.AreEqual(row, position.Value.Row, .15, $"{name} {width}");
+                Assert.AreEqual(direction, position.Value.DirectionTo(2.5, targetRow), $"{name} {width}");
+            }
+        }
+    }
+
+    [TestMethod]
+    public void MissingMinimapDoesNotReuseTheLastPosition()
+    {
+        using var garden = new GardenMap(new ImageMatchingService().TemplateDirectory);
+        var (frame, window) = Load("2026-11-09", "garden-arrival", 1366);
+        using (frame)
+        {
+            Assert.IsNotNull(new GardenVision(frame, window).Locate(garden));
+            Array.Clear(frame.Pixels);
+            Assert.IsNull(new GardenVision(frame, window).Locate(garden));
         }
     }
 

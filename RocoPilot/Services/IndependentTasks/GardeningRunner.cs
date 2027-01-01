@@ -52,7 +52,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
 
         public int RemainingEntryWalkMs(TimeSpan stepElapsed)
         {
-            // 入口落点看不到田地。从首次直行开始计时，排除传送加载和切出前台的时间。
+            // 入口尚未定位时，从首次直行开始计时，排除传送加载和切出前台的时间。
             if (_lastPosition.HasValue) return 0;
             _entryStarted ??= stepElapsed;
             return Math.Max(0, 5000 - (int)(stepElapsed - _entryStarted.Value).TotalMilliseconds);
@@ -67,6 +67,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
         keyboard.EnsureReady(method);
         await using var walk = new ForwardWalk(keyboard, window.Hwnd, method, token, WalkFrameDeadlineMs);
         var tracker = new FieldTracker();
+        using var garden = new GardenMap(images.TemplateDirectory);
         var harvestCamera = new GardenHarvestCamera(mouse, window.Hwnd, method);
         var route = Enumerable.Range(0, 15).Select(i =>
             (2 - i / 5) * 5 + (i / 5 == 1 ? 4 - i % 5 : i % 5)).ToArray();
@@ -260,7 +261,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                     return null;
                 }
                 var vision = new GardenVision(frame, window);
-                var pos = tracker.Update(vision.Locate(), frame.CapturedAt);
+                var pos = tracker.Update(vision.Locate(garden), frame.CapturedAt);
                 if (pos is null)
                 {
                     stable = 0;

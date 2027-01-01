@@ -11,7 +11,7 @@ namespace RocoPilot.Services.IndependentTasks;
 public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchingService images,
     IKeyboardInputService keyboard, IMouseInputService mouse, ILogger<GardeningRunner>? logger = null)
 {
-    private enum Step { Map, Garden, Entrance, Teleport, OpenPocket, PickSeed, EquipSeed, WaitForGarden, Approach, Harvest, Recall, RestoreView, Sow, Observe, Care }
+    private enum Step { Map, Garden, Entrance, OpenPocket, PickSeed, EquipSeed, WaitForGarden, Approach, Harvest, Recall, RestoreView, Sow, Observe, Care }
 
     // 田里的长动画操作等待时长。
     private const int FieldSettleMs = 1300;
@@ -144,7 +144,7 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
 
             var result = await loop.RunStepAsync(async () =>
             {
-                if (loop.Step <= Step.Teleport)
+                if (loop.Step <= Step.Entrance)
                 {
                     switch (loop.Step)
                     {
@@ -164,19 +164,13 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
                                 await loop.ClickAsync(screen, target);
                             break;
                         case Step.Entrance:
-                            if (await screen.Garden(token) != null &&
-                                await Find("gardening/entrance", 350, 210, 1580, 1080) is { } marker &&
-                                await loop.ClickAsync(screen, marker))
-                                Advance(Step.Teleport, "传送到种植园入口");
-                            break;
-                        case Step.Teleport:
-                            if (await Find("gardening/entrance-detail", 1300, 0, 1450, 110) != null &&
-                                await screen.Teleport(token) is { } teleport &&
-                                await loop.ClickAsync(screen, teleport))
-                            {
-                                if (settings.ReuseEquippedSeed) Advance(Step.Approach, "从入口接近田地");
-                                else Advance(Step.OpenPocket, "打开种子口袋");
-                            }
+                            var click = await new GardenVision(frame, window).EntranceClick(screen, garden, token);
+                            if (click is not { } point) break;
+                            if (!point.IsTeleport && !loop.InputIdleFor(TaskPacing.RepeatKeyMs)) break;
+                            if (!await loop.ClickAsync(point.X, point.Y)) break;
+                            if (!point.IsTeleport) loop.Report("传送到种植园入口");
+                            else if (settings.ReuseEquippedSeed) Advance(Step.Approach, "从入口接近田地");
+                            else Advance(Step.OpenPocket, "打开种子口袋");
                             break;
                     }
                     return null;

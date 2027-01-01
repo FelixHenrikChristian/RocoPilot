@@ -42,6 +42,26 @@ internal sealed class GardenVision
         return garden.Match(corner);
     }
 
+    public async Task<(int X, int Y, bool IsTeleport)?> EntranceClick(
+        DailyTaskScreen screen, GardenMap garden, CancellationToken token)
+    {
+        if (await screen.Garden(token) is null) return null;
+
+        // 列表和详情背后仍能匹配到地图，先处理前景，避免再次点击入口。
+        var detail = await screen.Find("gardening/entrance-detail", 1300, 0, 1450, 110, token);
+        var button = detail != null
+            ? await screen.Teleport(token)
+            : await screen.Find("gardening/entrance-option", 1450, 270, 1930, 895, token, .90);
+        if (button != null)
+            return (screen.ClientX(button.X + button.Width / 2d), screen.ClientY(button.Y + button.Height / 2d), detail != null);
+        if (detail != null) return null;
+
+        using var frame = Mat.FromPixelData(_frame.Height, _frame.Width, MatType.CV_8UC4, _frame.Pixels);
+        using var client = new Mat(frame, new Rect(_x, _y, _width, _height));
+        if (garden.LocateEntrance(client) is not { } entrance) return null;
+        return (screen.ClientX(_x + entrance.X), screen.ClientY(_y + entrance.Y), false);
+    }
+
     // The white rim encloses a blue drop or orange bag. Probe at
     // multiple radii so that a distant bubble counts just as much as a nearby one.
     public bool HasCareBubble()

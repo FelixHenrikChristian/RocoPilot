@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using OpenCvSharp;
 using RocoPilot.Models.Capture;
 using RocoPilot.Services.ImageMatching;
 using RocoPilot.Services.IndependentTasks;
@@ -271,23 +272,87 @@ public sealed class GardeningTests
     }
 
     [TestMethod]
-    [DataRow("garden-map")]
-    [DataRow("garden-teleport")]
-    public async Task MapScreensCannotEnterFieldNavigation(string name)
+    [DataRow(1680, 1050)]
+    [DataRow(1280, 800)]
+    [DataRow(2560, 1440)]
+    [DataRow(2048, 1152)]
+    [DataRow(1920, 1080)]
+    [DataRow(1600, 900)]
+    [DataRow(1366, 768)]
+    [DataRow(1280, 720)]
+    [DataRow(1024, 576)]
+    [DataRow(960, 540)]
+    [DataRow(854, 480)]
+    public async Task OverlappingQuestLeadsToGardenOptionThenTeleport(int width, int height)
     {
-        foreach (var width in new[] { 2048, 1600, 1280, 960 })
+        var images = new ImageMatchingService();
+        using var garden = new GardenMap(images.TemplateDirectory);
+        var wide = width * 10 != height * 16;
+        var scale = width / 1680d;
+        foreach (var (name, x, y, teleport) in new[]
         {
-            var (frame, window) = Load("2026-11-09", name, width);
-            // Runner 先确认大世界，地图页不能进入小地图导航。
+            ("entrance-quest-overlap", 832, 782, false),
+            ("entrance-quest-options", 1331, 487, false),
+            ("entrance-quest-garden-detail", 1341, 994, true)
+        })
+        {
+            var (frame, window) = Load("2027-01-01", name, width, height, wide ? CropToWide : null);
             using (frame)
-                Assert.IsNull(await new DailyTaskScreen(frame, window, new ImageMatchingService()).World(default), $"{name} {width}");
+            {
+                var screen = new DailyTaskScreen(frame, window, images);
+                if (name == "entrance-quest-overlap")
+                {
+                    var (selected, target) = await screen.SelectGarden(default);
+                    Assert.IsTrue(selected);
+                    Assert.IsNull(target);
+                }
+                var click = await new GardenVision(frame, window).EntranceClick(screen, garden, default);
+                Assert.IsNotNull(click, name);
+                Assert.AreEqual(teleport, click.Value.IsTeleport, name);
+                Assert.AreEqual(x * scale, click.Value.X, 4, name);
+                var offsetY = wide ? (teleport ? 105 : 52) : 0;
+                Assert.AreEqual((y - offsetY) * scale, click.Value.Y, 4, name);
+            }
+        }
+
+        // 原图是 1680×1050。模拟 16:9 时保留顶栏和底部按钮，居中裁地图，避免拉伸地形。
+        static void CropToWide(Mat source)
+        {
+            using var header = source.RowRange(0, 90);
+            using var map = source.RowRange(142, 907);
+            using var footer = source.RowRange(960, 1050);
+            Cv2.VConcat([header, map, footer], source);
         }
     }
 
-    private static (CapturedFrame, CaptureTargetWindow) Load(string date, string name, int width)
+    [TestMethod]
+    [DataRow("garden-map", 1006, 689, false)]
+    [DataRow("garden-teleport", 1634, 1085, true)]
+    public async Task MapScreensCannotEnterFieldNavigation(string name, int x, int y, bool teleport)
     {
-        var window = new CaptureTargetWindow { ClientWidth = width, ClientHeight = width * 9 / 16, ClientOffsetX = 12, ClientOffsetY = 30 };
+        var images = new ImageMatchingService();
+        using var garden = new GardenMap(images.TemplateDirectory);
+        foreach (var width in MapWidths)
+        {
+            var (frame, window) = Load("2026-11-09", name, width);
+            using (frame)
+            {
+                var screen = new DailyTaskScreen(frame, window, images);
+                Assert.IsNull(await screen.World(default), $"{name} {width}");
+                var click = await new GardenVision(frame, window).EntranceClick(screen, garden, default);
+                Assert.IsNotNull(click, $"{name} {width}");
+                Assert.AreEqual(teleport, click.Value.IsTeleport);
+                Assert.AreEqual(x * screen.Scale, click.Value.X, 4);
+                Assert.AreEqual(y * screen.Scale, click.Value.Y, 4);
+            }
+        }
+    }
+
+    private static (CapturedFrame, CaptureTargetWindow) Load(string date, string name, int width,
+        int? height = null, Action<Mat>? transform = null)
+    {
+        var window = new CaptureTargetWindow { ClientWidth = width, ClientHeight = height ?? width * 9 / 16, ClientOffsetX = 12, ClientOffsetY = 30 };
         var path = Path.Combine(Folder(), "LocalScreenshots", date, "gardening", name + ".png");
-        return (FlowerSeedScreenRecognizerTests.LoadFixture(path, width, window.ClientHeight, 12, 30), window);
+        return (FlowerSeedScreenRecognizerTests.LoadFixture(path, width, window.ClientHeight, 12, 30, transform), window);
     }
 }

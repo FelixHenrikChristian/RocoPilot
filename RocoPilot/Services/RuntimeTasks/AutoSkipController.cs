@@ -129,6 +129,16 @@ internal sealed class AutoSkipController(
         }
         else _skipPhase = SkipPhase.Ready;
 
+        // 炼金和魔力之源是交互菜单。即使有 Tab、三点提示或数字键，也交给玩家选择。
+        var alchemy = await images.MatchAsync(frame, Area(1420, 600, 490, 155, RecognitionAnchor.BottomRight),
+            "2048x1152/stamina-crafting/choices.png", MatchOptions(.82, ImageMatchAlgorithm.OpenCvCCoeffNormalized), token);
+        if (alchemy.IsMatch || (await Match("magic-source", 460, 830, 370, 130, RecognitionAnchor.BottomCenter,
+            .85, ImageMatchAlgorithm.OpenCvCCoeffNormalized)).IsMatch)
+        {
+            _choiceSelected = false;
+            return;
+        }
+
         // 选项的图标随剧情变化。先识别数字键和选项条，再判断普通对话的 Tab 提示。
         // 选项自下向上排列，数量增加时第一项会上移。逐个验证数字候选，避免背景中的高分误匹配盖过真正的选项。
         var firstRows = await images.FindMatchesAsync(frame,

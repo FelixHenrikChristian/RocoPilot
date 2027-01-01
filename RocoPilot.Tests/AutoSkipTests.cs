@@ -188,7 +188,6 @@ public sealed class AutoSkipTests
     [DataRow("choice", "1")]
     [DataRow("review", "1")]
     [DataRow("review-full", "1")]
-    [DataRow("time", "1")]
     public async Task DialogueUsesTheExpectedInput(string name, string action)
     {
         using var frame = Load(name);
@@ -196,6 +195,21 @@ public sealed class AutoSkipTests
         await Process(frame);
         await Process(frame);
         CollectionAssert.AreEqual(action == "1" ? new[] { "1" } : new[] { "current", "current" }, _input.Actions);
+    }
+
+    [TestMethod]
+    [DataRow("alchemy")]
+    [DataRow("time")]
+    public async Task InteractionMenusWaitForManualSelection(string name)
+    {
+        using var menu = Load(name);
+        using var choice = Load("choice");
+        _controller.Enabled = true;
+        await Process(menu);
+        await Process(menu);
+        Assert.IsEmpty(_input.Actions);
+        await Process(choice);
+        CollectionAssert.AreEqual(new[] { "1" }, _input.Actions);
     }
 
     [TestMethod]

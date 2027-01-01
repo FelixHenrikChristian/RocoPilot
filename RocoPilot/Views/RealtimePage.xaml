@@ -321,11 +321,11 @@
                         <TextBlock Style="{StaticResource CardTitleTextStyle}" Text="自动跳过" />
                         <TextBlock
                             Style="{StaticResource CardDescriptionTextStyle}"
-                            Text="自动跳过剧情、推进对话、关闭奖励弹窗，遇到选项按 1。" />
+                            Text="跳过剧情、推进对话并关闭奖励弹窗，遇到普通剧情选项时按 1。" />
                     </StackPanel>
                     <ToggleSwitch
                         Grid.Column="2"
-                        Margin="0,0,54,0"
+                        Margin="0,0,60,0"
                         MinWidth="0"
                         VerticalAlignment="Center"
                         AutomationProperties.Name="自动跳过"

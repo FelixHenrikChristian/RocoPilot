@@ -23,16 +23,20 @@ public sealed class WindowsGraphicsCaptureBackend(
     OverlayBackdropGpuStore? gpuBackdropStore = null)
     : ICaptureBackend, IDisposable
 {
+    private static readonly TimeSpan SessionOperationTimeout = TimeSpan.FromSeconds(3);
     private readonly ILogger _logger = logger ?? NullLogger<WindowsGraphicsCaptureBackend>.Instance;
     private readonly OverlayBackdropGpuStore? _gpuBackdropStore = gpuBackdropStore;
 
     // 截图每秒约 10 次，同一种故障不逐次记录。
     private readonly RepeatedFailureGate _captureFailures = new(TimeSpan.FromSeconds(30));
-    private readonly ConcurrentDictionary<IntPtr, CaptureSessionState> _sessions = new();
-    private readonly object _deviceLock = new();
+
+    // 只把会话的创建和关闭排到同一个后台线程。取帧、等待首帧和转换都不占用这个线程。
+    private readonly Dictionary<IntPtr, Task<CaptureSessionState>> _sessions = new();
+    private readonly BlockingCollection<Action> _sessionWork = new();
+    private Thread? _sessionThread;
 
     private IDirect3DDevice? _ownedDevice;
-    private bool _disposed;
+    private volatile bool _disposed;
 
     public CaptureMethod Method => CaptureMethod.WindowsGraphicsCapture;
 
@@ -45,10 +49,10 @@ public sealed class WindowsGraphicsCaptureBackend(
 
         try
         {
-            var session = _sessions.GetOrAdd(
-                targetWindow.Hwnd,
-                hwnd => new CaptureSessionState(hwnd, GetOrCreateDevice(), _gpuBackdropStore, RemoveSession));
-
+            // 系统关闭上次会话时也可能阻塞，不能让下一次启动无限等待。
+            var session = GetOrCreateSession(targetWindow.Hwnd)
+                .WaitAsync(SessionOperationTimeout)
+                .GetAwaiter().GetResult();
             var frame = session.GetLatestFrame();
             if (frame is not null)
             {
@@ -73,51 +77,138 @@ public sealed class WindowsGraphicsCaptureBackend(
     {
         if (targetWindow.Hwnd != IntPtr.Zero)
         {
-            if (_sessions.TryRemove(targetWindow.Hwnd, out var session))
-            {
-                session.Dispose();
-            }
-
+            RemoveSession(targetWindow.Hwnd);
             _gpuBackdropStore?.ClearWindow(targetWindow.Hwnd);
         }
     }
 
     public void Dispose()
     {
-        _disposed = true;
-
-        foreach (var session in _sessions.Values)
+        lock (_sessions)
         {
-            session.Dispose();
-        }
-
-        _sessions.Clear();
-        _ownedDevice?.Dispose();
-        _ownedDevice = null;
-    }
-
-    private IDirect3DDevice GetOrCreateDevice()
-    {
-        lock (_deviceLock)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_gpuBackdropStore?.TryGetSharedDirect3DDevice() is { } sharedDevice)
+            if (_disposed)
             {
-                return sharedDevice;
+                return;
             }
 
-            return _ownedDevice ??= Direct3D11DeviceFactory.CreateDevice();
+            _disposed = true;
+            foreach (var session in _sessions.Values)
+            {
+                QueueClose(session);
+            }
+
+            _sessions.Clear();
+            if (_sessionThread is null)
+            {
+                _sessionWork.Dispose();
+                return;
+            }
+
+            _sessionWork.Add(() => _ownedDevice?.Dispose());
+            _sessionWork.CompleteAdding();
+        }
+
+        if (!_sessionThread.Join(SessionOperationTimeout))
+        {
+            _logger.LogWarning("等待 Windows Graphics Capture 线程退出超时，将在后台继续释放资源");
         }
     }
 
-    private void RemoveSession(IntPtr hwnd, CaptureSessionState session)
+    private Task<CaptureSessionState> GetOrCreateSession(IntPtr hwnd)
     {
-        if (_sessions.TryGetValue(hwnd, out var current)
-            && ReferenceEquals(current, session)
-            && _sessions.TryRemove(hwnd, out var removed))
+        lock (_sessions)
         {
-            removed.Dispose();
-            _logger.LogDebug("Windows Graphics Capture 会话已关闭，下次截图时重新建立");
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_sessions.TryGetValue(hwnd, out var existing))
+            {
+                return existing;
+            }
+
+            if (_sessionThread is null)
+            {
+                var thread = new Thread(ProcessSessionWork) { IsBackground = true, Name = "RocoPilot WGC" };
+                thread.Start();
+                _sessionThread = thread;
+            }
+
+            var ready = new TaskCompletionSource<CaptureSessionState>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _sessions.Add(hwnd, ready.Task);
+            _sessionWork.Add(() => CreateSession(hwnd, ready));
+            return ready.Task;
+        }
+    }
+
+    private void CreateSession(IntPtr hwnd, TaskCompletionSource<CaptureSessionState> ready)
+    {
+        // 上次关闭耗时较长时，排队中的请求可能已经超时并释放。
+        lock (_sessions)
+        {
+            if (!_sessions.TryGetValue(hwnd, out var current) || current != ready.Task)
+            {
+                ready.SetCanceled();
+                return;
+            }
+        }
+
+        try
+        {
+            var device = _gpuBackdropStore?.TryGetSharedDirect3DDevice();
+            if (device is null)
+            {
+                device = _ownedDevice ??= Direct3D11DeviceFactory.CreateDevice();
+            }
+
+            ready.SetResult(new CaptureSessionState(hwnd, device, _gpuBackdropStore,
+                () => RemoveSession(hwnd, ready.Task)));
+        }
+        catch (Exception ex)
+        {
+            RemoveSession(hwnd, ready.Task);
+            ready.SetException(ex);
+        }
+    }
+
+    private void RemoveSession(IntPtr hwnd, Task<CaptureSessionState>? expected = null)
+    {
+        lock (_sessions)
+        {
+            // 旧窗口的延迟回调不能关闭同一 HWND 上已重建的会话。
+            if (!_sessions.TryGetValue(hwnd, out var current)
+                || (expected is not null && current != expected))
+            {
+                return;
+            }
+
+            _sessions.Remove(hwnd);
+            QueueClose(current);
+        }
+    }
+
+    private void QueueClose(Task<CaptureSessionState> session)
+    {
+        // 与创建按顺序入队，界面线程和 WGC 回调都不等待系统关闭会话。
+        _sessionWork.Add(() =>
+        {
+            if (session.IsCompletedSuccessfully)
+            {
+                session.Result.Dispose();
+            }
+        });
+    }
+
+    private void ProcessSessionWork()
+    {
+        using var queue = _sessionWork;
+        foreach (var work in queue.GetConsumingEnumerable())
+        {
+            try
+            {
+                work();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "释放 Windows Graphics Capture 资源失败");
+            }
         }
     }
 
@@ -130,7 +221,7 @@ public sealed class WindowsGraphicsCaptureBackend(
 
         private readonly IntPtr _hwnd;
         private readonly OverlayBackdropGpuStore? _gpuBackdropStore;
-        private readonly Action<IntPtr, CaptureSessionState> _removeSession;
+        private readonly Action _removeSession;
         private readonly Direct3D11CaptureFramePool _framePool;
         private readonly GraphicsCaptureItem _item;
         private readonly GraphicsCaptureSession _session;
@@ -145,13 +236,13 @@ public sealed class WindowsGraphicsCaptureBackend(
         private int _frameArrivedWhileConverting;
         private int _deferredCpuSyncScheduled;
         private long _lastFrameConversionTimestamp;
-        private bool _disposed;
+        private volatile bool _disposed;
 
         public CaptureSessionState(
             IntPtr hwnd,
             IDirect3DDevice device,
             OverlayBackdropGpuStore? gpuBackdropStore,
-            Action<IntPtr, CaptureSessionState> removeSession)
+            Action removeSession)
         {
             _hwnd = hwnd;
             _gpuBackdropStore = gpuBackdropStore;
@@ -166,15 +257,23 @@ public sealed class WindowsGraphicsCaptureBackend(
                 4,
                 _item.Size);
 
-            _framePool.FrameArrived += FramePool_FrameArrived;
-            _item.Closed += Item_Closed;
+            try
+            {
+                _session = _framePool.CreateCaptureSession(_item);
+                _framePool.FrameArrived += FramePool_FrameArrived;
+                _item.Closed += Item_Closed;
 
-            _session = _framePool.CreateCaptureSession(_item);
-            // 点击后光标可能停在下一步按钮上；识别帧不应包含遮挡文字的系统光标。
-            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
-                _session.IsCursorCaptureEnabled = false;
-            TryDisableCaptureBorder(_session);
-            _session.StartCapture();
+                // 点击后光标可能停在下一步按钮上，识别帧不应包含遮挡文字的系统光标。
+                if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
+                    _session.IsCursorCaptureEnabled = false;
+                TryDisableCaptureBorder(_session);
+                _session.StartCapture();
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
         }
 
         public CapturedFrame? GetLatestFrame()
@@ -217,21 +316,6 @@ public sealed class WindowsGraphicsCaptureBackend(
             _disposed = true;
             _disposeCts.Cancel();
             _firstFrameReady.Set();
-            _framePool.FrameArrived -= FramePool_FrameArrived;
-            _item.Closed -= Item_Closed;
-            _session.Dispose();
-            _framePool.Dispose();
-            _firstFrameReady.Dispose();
-
-            Direct3D11CaptureFrame? pendingCpuFrame;
-            lock (_pendingCpuFrameLock)
-            {
-                pendingCpuFrame = _pendingStaticCpuFrame;
-                _pendingStaticCpuFrame = null;
-            }
-
-            pendingCpuFrame?.Dispose();
-
             CapturedFrame? latestFrame;
             lock (_frameLock)
             {
@@ -239,12 +323,19 @@ public sealed class WindowsGraphicsCaptureBackend(
                 _latestFrame = null;
             }
 
-            latestFrame?.Dispose();
+            // 按声明的逆序关闭，即使系统关闭会话时抛错，也要归还帧池和缓存帧。
+            using var ready = _firstFrameReady;
+            using var latest = latestFrame;
+            using var pool = _framePool;
+            using var session = _session;
+            using var pending = TakePendingStaticCpuFrame();
+            _framePool.FrameArrived -= FramePool_FrameArrived;
+            _item.Closed -= Item_Closed;
         }
 
         private void Item_Closed(GraphicsCaptureItem sender, object args)
         {
-            _removeSession(_hwnd, this);
+            _removeSession();
         }
 
         private async void FramePool_FrameArrived(Direct3D11CaptureFramePool sender, object args)
@@ -273,7 +364,7 @@ public sealed class WindowsGraphicsCaptureBackend(
                     latestRawFrame?.Dispose();
                     if (!_disposed)
                     {
-                        _removeSession(_hwnd, this);
+                        _removeSession();
                     }
 
                     return;
@@ -383,7 +474,7 @@ public sealed class WindowsGraphicsCaptureBackend(
             {
                 if (!_disposed)
                 {
-                    _removeSession(_hwnd, this);
+                    _removeSession();
                 }
             }
             finally

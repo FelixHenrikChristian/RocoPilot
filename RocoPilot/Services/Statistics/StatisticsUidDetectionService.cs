@@ -52,10 +52,21 @@ public sealed class StatisticsUidDetectionService : IStatisticsUidDetectionServi
         _logger = logger;
     }
 
-    public async Task<StatisticsUidDetectionResult> DetectAsync(
+    public Task<StatisticsUidDetectionResult> DetectAsync(
         CaptureMethod preferredCaptureMethod,
         TextRecognitionMethod textRecognitionMethod,
         CancellationToken cancellationToken = default)
+    {
+        // 取帧、OCR 和释放会话都可能等待系统资源，整个检测过程留在后台。
+        return Task.Run(
+            () => DetectCoreAsync(preferredCaptureMethod, textRecognitionMethod, cancellationToken),
+            cancellationToken);
+    }
+
+    private async Task<StatisticsUidDetectionResult> DetectCoreAsync(
+        CaptureMethod preferredCaptureMethod,
+        TextRecognitionMethod textRecognitionMethod,
+        CancellationToken cancellationToken)
     {
         var targetWindow = _gameWindowService.FindGameWindow();
         if (targetWindow is null)
@@ -83,9 +94,7 @@ public sealed class StatisticsUidDetectionService : IStatisticsUidDetectionServi
                 for (var attempt = 0; attempt < DetectionAttemptCount; attempt++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    using var frame = await Task.Run(
-                        () => _screenCaptureService.Capture(targetWindow, captureMethod),
-                        cancellationToken);
+                    using var frame = _screenCaptureService.Capture(targetWindow, captureMethod);
                     if (frame is null)
                     {
                         break;
@@ -124,7 +133,9 @@ public sealed class StatisticsUidDetectionService : IStatisticsUidDetectionServi
                         recognitionMethod.Method,
                         cancellationToken);
                     attemptedOcr = true;
-                    if (StatisticsUidRules.TryNormalize(result.Text, out var uid))
+                    // 游戏加载时同一区域可能显示版本号，不能把版本号和构建号拼成 UID。
+                    if (!result.Text.Contains("build", StringComparison.OrdinalIgnoreCase)
+                        && StatisticsUidRules.TryNormalize(result.Text, out var uid))
                     {
                         var count = recognizedUidCounts.GetValueOrDefault(uid) + 1;
                         recognizedUidCounts[uid] = count;
@@ -143,7 +154,7 @@ public sealed class StatisticsUidDetectionService : IStatisticsUidDetectionServi
                     else
                     {
                         _logger.LogDebug(
-                            "首页启动 UID OCR 未得到纯数字：Text={Text}, Method={OcrMethod}, Capture={CaptureMethod}",
+                            "首页启动 UID OCR 未得到有效账号：Text={Text}, Method={OcrMethod}, Capture={CaptureMethod}",
                             LoggingHelper.FormatLogText(result.Text, 80),
                             recognitionMethod.Method,
                             captureMethod);
@@ -165,7 +176,15 @@ public sealed class StatisticsUidDetectionService : IStatisticsUidDetectionServi
             }
             finally
             {
-                _screenCaptureService.Release(targetWindow, captureMethod);
+                try
+                {
+                    _screenCaptureService.Release(targetWindow, captureMethod);
+                }
+                catch (Exception ex)
+                {
+                    // 清理失败不能覆盖已确认的 UID 或原本的取消异常。
+                    _logger.LogWarning(ex, "奇遇统计：释放 UID 截图会话失败，截图方式 {CaptureMethod}", captureMethod);
+                }
             }
         }
 

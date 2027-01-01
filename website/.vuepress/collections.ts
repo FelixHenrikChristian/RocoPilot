@@ -40,6 +40,7 @@ const docCollection = defineCollection({
             { text: '捕捉筛选', link: '/document/realtime/auto-battle/capture-filter.html' },
           ],
         },
+        { text: '自动跳过', link: '/document/realtime/auto-skip.html' },
       ],
     },
     {

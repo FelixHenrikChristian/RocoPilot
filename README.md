@@ -93,8 +93,11 @@
    - 运行 `RocoPilot.Install.exe` 完成安装后，请直接以 **普通用户身份** 启动（不要勾选「以管理员身份运行」，以免影响 Windows 系统通知与拖动排序）。
 3. **按需配置输入驱动**
    - **仅使用奇遇计数、精灵图鉴或截图热键**：无需安装驱动，在「启动」页点击 **启动** 即可开始。
-   - **使用自动战斗、挑战任务或每日清单**：在「启动」页将按键输入方式切换为 `Interception`，按应用弹窗引导完成自动安装并 **重启电脑**（详见 [驱动配置](https://felixhenrikchristian.github.io/RocoPilot/document/guide/driver.html)）。
-4. **查阅完整指南**
+   - **使用自动战斗、自动跳过、挑战任务或每日清单** 时，在「启动」页将按键输入方式切换为 `Interception`，按应用弹窗引导完成自动安装并 **重启电脑**（详见 [驱动配置](https://felixhenrikchristian.github.io/RocoPilot/document/guide/driver.html)）。
+4. **按需开启[自动跳过](https://felixhenrikchristian.github.io/RocoPilot/document/realtime/auto-skip.html)**
+   - 在「实时」页开启「自动跳过」，从「启动」页启动实时任务。保持游戏在前台，鼠标放在游戏画面内的空白处。开关默认关闭，重启后沿用上次选择，无需开启自动战斗。
+   - 自动跳过剧情、推进对话与旁白、关闭奖励弹窗。普通剧情选项会自动按 `1` 选第一项，想自己选择时请提前关闭开关。炼金和「魔力之源」菜单由玩家手动选择。
+5. **查阅完整指南**
    - 各页面详细配置、多设备同步教程与故障排查请访问 [RocoPilot 使用文档](https://felixhenrikchristian.github.io/RocoPilot/document/) 与 [常见问题](https://felixhenrikchristian.github.io/RocoPilot/document/reference/faq.html)。
 
 <details>

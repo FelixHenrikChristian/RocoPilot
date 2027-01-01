@@ -50,6 +50,7 @@
     <x:String x:Key="LegendaryMarkGlyph">&#xEA2F;</x:String>
     <x:String x:Key="NormalBattleGlyph">&#xF6BE;</x:String>
     <x:String x:Key="AutoBattleGlyph">&#xE1B8;</x:String>
+    <x:String x:Key="AutoSkipGlyph">&#xE606;</x:String>
     <x:String x:Key="EncounterCountGlyph">&#xF33F;</x:String>
     <x:String x:Key="StartGlyph">&#xF605;</x:String>
     <x:String x:Key="ScreenshotGlyph">&#xF68D;</x:String>

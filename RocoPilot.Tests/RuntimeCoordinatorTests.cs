@@ -278,6 +278,7 @@ public sealed class RuntimeCoordinatorTests
         public bool IsRunning => CurrentState is not null;
         public RuntimeTaskState? CurrentState { get; private set; }
         public bool EncounterStatisticsEnabled => true;
+        public bool AutoSkipEnabled { get; private set; }
         public bool InfoOverlayEncounterPanelEnabled => true;
         public int InfoOverlayOpacityPercent => Models.Overlay.InfoOverlayAppearance.DefaultOpacityPercent;
         public InfoOverlayMaterial InfoOverlayMaterial => Models.Overlay.InfoOverlayAppearance.DefaultMaterial;
@@ -296,6 +297,7 @@ public sealed class RuntimeCoordinatorTests
         public Task StopAsync() { calls.Add("runtime-stop"); CurrentState = null; return Task.CompletedTask; }
         public Task LoadSettingsAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public void SetEncounterStatisticsEnabled(bool isEnabled) { }
+        public void SetAutoSkipEnabled(bool isEnabled) => AutoSkipEnabled = isEnabled;
         public void SetRecognitionOverlayEnabled(bool isEnabled) { }
         public void SetInfoOverlayEnabled(bool isEnabled) { }
         public void SetInfoOverlayLocked(bool isLocked) { }

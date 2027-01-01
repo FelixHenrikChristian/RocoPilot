@@ -14,6 +14,7 @@ internal static class SettingsKeys
     public const string StatisticsSyncSettings = "StatisticsSyncSettings";
 
     public const string EncounterStatisticsEnabled = "EncounterStatisticsEnabled";
+    public const string AutoSkipEnabled = "AutoSkipEnabled";
 
     public const string InfoOverlayEncounterPanelEnabled = "InfoOverlayEncounterPanelEnabled";
 

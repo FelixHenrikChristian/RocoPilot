@@ -8,7 +8,7 @@ config:
     hero:
       name: RocoPilot
       text: 让冒险更轻松
-      tagline: 《洛克王国：世界》桌面辅助工具，支持自动战斗、奇遇统计与每日清单。
+      tagline: 《洛克王国：世界》桌面辅助工具，支持自动战斗、剧情跳过、奇遇统计与每日清单。
       image:
         light: /hero-island-light.png
         dark: /hero-island-dark.png
@@ -28,9 +28,9 @@ config:
         icon: fluent-color:bot-sparkle-24
         details: 多套技能顺序与自定义动作，自定义奇遇解除操作，支持血脉与精灵名单捕捉筛选。
         link: /document/realtime/auto-battle/
-      - title: 奇遇计数
+      - title: 奇遇计数与图鉴
         icon: fluent-color:data-trending-24
-        details: 按 UID 和赛季统计奇遇，异色暂停保护并人工确认，支持新赛季暂存与归档。
+        details: 按 UID 和赛季统计奇遇，异色暂停保护并人工确认。支持赛季归档、图鉴同步与进化链查询。
         link: /document/realtime/encounter.html
       - title: 花种挑战
         icon: fluent-color:reward-24
@@ -48,10 +48,10 @@ config:
         icon: fluent-color:apps-24
         details: 悬浮展示灵动岛与奇遇计数面板，支持经典黑曜石与液态玻璃材质切换、透明度调节、锁定及一键重置。
         link: /document/launch/overlay.html
-      - title: 精灵图鉴
+      - title: 自动跳过
         icon: fluent-color:book-open-24
-        details: 查看精灵头像、变种和进化链，支持一键同步最新图鉴数据。
-        link: /document/realtime/encounter.html
+        details: 跳过剧情、推进对话与旁白，自动选择第一项并关闭奖励弹窗。无需开启自动战斗。
+        link: /document/realtime/auto-skip.html
       - title: 系统通知
         icon: fluent-color:alert-24
         details: 接收每日汇总、任务出错、新兑换码与实时异色原图提醒，支持独立控制提示音。

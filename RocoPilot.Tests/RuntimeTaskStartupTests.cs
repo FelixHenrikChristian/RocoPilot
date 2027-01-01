@@ -31,6 +31,30 @@ namespace RocoPilot.Tests;
 public sealed class RuntimeTaskStartupTests
 {
     [TestMethod]
+    public async Task AutoSkipDefaultsOffAndPersistsIndependentlyOfAutoBattle()
+    {
+        var settings = new ControlledSettingsStore();
+        using (var first = new StartupFixture(settings: settings))
+        {
+            await first.Runtime.LoadSettingsAsync();
+            Assert.IsFalse(first.Runtime.AutoSkipEnabled);
+            first.Runtime.SetAutoSkipEnabled(true);
+        }
+
+        using var restarted = new StartupFixture(settings: settings);
+        Assert.IsTrue((await restarted.Runtime.StartAsync(Options(enabled: false))).Success);
+        try
+        {
+            Assert.IsTrue(restarted.Runtime.AutoSkipEnabled);
+            Assert.IsFalse(restarted.Runtime.AutoBattleSettings.IsEnabled);
+            Assert.AreEqual(1, restarted.Window.ForegroundCalls);
+            restarted.Runtime.SetAutoSkipEnabled(false);
+            Assert.AreEqual(false, settings.ReadSaved<bool?>(SettingsKeys.AutoSkipEnabled));
+        }
+        finally { await restarted.Runtime.StopAsync(); }
+    }
+
+    [TestMethod]
     public async Task EncounterPanelPreferenceSurvivesRestartAndCanChangeWhileRunning()
     {
         var settings = new ControlledSettingsStore();
@@ -500,6 +524,49 @@ public sealed class RuntimeTaskStartupTests
     }
 
     [TestMethod]
+    [DataRow("skip-icon.png", false)]
+    [DataRow("reward.png", true)]
+    public async Task AutoSkipRespectsShinyProtectionUntilWorldReturns(string template, bool protectDuringMatch)
+    {
+        using var fixture = new StartupFixture(sceneRecognition: true);
+        try
+        {
+            Assert.IsTrue((await fixture.Runtime.StartAsync(Options())).Success);
+            fixture.Runtime.SetAutoSkipEnabled(true);
+            fixture.Matching.MatchedTemplate = "battle-chat.png";
+            await fixture.ProcessFrameAsync();
+
+            var battleId = fixture.Battle.BattleId;
+            if (protectDuringMatch)
+                fixture.Matching.OnTemplateMatched = () => fixture.Battle.ObserveShiny(battleId);
+            else
+                Assert.IsTrue(fixture.Battle.ObserveShiny(battleId));
+
+            fixture.Matching.MatchedTemplate = template;
+            fixture.Matching.AdditionalTemplate = "esc-text.png";
+            await fixture.ProcessFrameAsync(200);
+            Assert.AreEqual(InfoOverlayScene.Unknown, fixture.Overlay.Snapshot!.Scene);
+            Assert.IsTrue(fixture.Battle.IsSuspendedForShiny);
+            Assert.IsEmpty(fixture.Keyboard.Sequences);
+            Assert.IsEmpty(fixture.Mouse.Actions);
+
+            fixture.Matching.OnTemplateMatched = null;
+            fixture.Matching.MagicPoints = 6;
+            await fixture.ProcessFrameAsync();
+            Assert.IsFalse(fixture.Battle.IsSuspendedForShiny);
+
+            // 同一组匹配结果在保护解除后应能正常触发输入。
+            fixture.Matching.MagicPoints = 0;
+            await fixture.ProcessFrameAsync(200);
+            if (template == "skip-icon.png")
+                CollectionAssert.AreEqual(new[] { "Esc" }, fixture.Keyboard.Sequences);
+            else
+                CollectionAssert.AreEqual(new[] { "click" }, fixture.Mouse.Actions);
+        }
+        finally { await fixture.Runtime.StopAsync(); }
+    }
+
+    [TestMethod]
     public async Task CaptureLoopPublishesOnlyConfirmedBattleFramesToOcr()
     {
         using var fixture = new StartupFixture(sceneRecognition: true);
@@ -868,6 +935,7 @@ public sealed class RuntimeTaskStartupTests
     {
         public WindowStub Window { get; } = new();
         public KeyboardStub Keyboard { get; } = new();
+        public AutoSkipTests.InputRecorder Mouse { get; } = new();
         public CaptureStub Capture { get; } = new();
         public OverlayStub Overlay { get; } = new();
         public MatchingStub Matching { get; }
@@ -893,7 +961,8 @@ public sealed class RuntimeTaskStartupTests
             Catalog.MatchName = (text, threshold) => new SpiritCatalogIndex(Catalog.Document).Match(text, threshold);
             var recognizer = new RuntimeFrameRecognizer(Matching, Ocr, Overlay);
             var battleScreen = new BattleScreenRecognizer(recognizer);
-            Runtime = new(Window, Keyboard, Capture, regionConfig ?? new RegionConfigStub(battleRecognition), Matching, recognizer,
+            Runtime = new(Window, Keyboard, Mouse, Capture,
+                regionConfig ?? new RegionConfigStub(battleRecognition), Matching, recognizer,
                 new GameSceneRecognizer(recognizer, Matching, Overlay, battleScreen), battleScreen,
                 new AutoBattleInputExecutor(Keyboard, NullLogger<AutoBattleInputExecutor>.Instance),
                 seasonConfig ?? (battleRecognition ? new EncounterSeasonConfigService(NullLogger<EncounterSeasonConfigService>.Instance)
@@ -1055,6 +1124,8 @@ public sealed class RuntimeTaskStartupTests
         public ImageMatchAlgorithm DefaultAlgorithm => default;
         public string TemplateDirectory { get; }
         public volatile string? MatchedTemplate;
+        public string? AdditionalTemplate;
+        public Action? OnTemplateMatched;
         public volatile int MagicPoints;
         public EncounterCaptureButtonState CaptureButtonState;
         public MatchingStub(bool temporaryTemplates = false)
@@ -1078,7 +1149,9 @@ public sealed class RuntimeTaskStartupTests
                     : CaptureButtonState != EncounterCaptureButtonState.Unknown) ? 0.99 : 0.1;
                 return Task.FromResult(new ImageMatchResult(score >= 0.85, score, 0, 0, 1, 1, templatePath));
             }
-            var matched = Path.GetFileName(templatePath) == MatchedTemplate;
+            var name = Path.GetFileName(templatePath);
+            var matched = name == MatchedTemplate || name == AdditionalTemplate;
+            if (matched) OnTemplateMatched?.Invoke();
             return Task.FromResult(new ImageMatchResult(matched, matched ? 0.99 : 0.1, 0, 0, 1, 1, templatePath));
         }
         public Task<ImageMatchCollectionResult> FindMatchesAsync(CapturedFrame frame, RecognitionRegion region, string templatePath,

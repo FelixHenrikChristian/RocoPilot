@@ -24,6 +24,8 @@ public interface IRuntimeTaskService
         get;
     }
 
+    bool AutoSkipEnabled { get; }
+
     bool InfoOverlayEncounterPanelEnabled
     {
         get;
@@ -61,6 +63,8 @@ public interface IRuntimeTaskService
     Task LoadSettingsAsync(CancellationToken cancellationToken = default);
 
     void SetEncounterStatisticsEnabled(bool isEnabled);
+
+    void SetAutoSkipEnabled(bool isEnabled);
 
     void SetRecognitionOverlayEnabled(bool isEnabled);
 

@@ -1,10 +1,13 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using OpenCvSharp;
 using RocoPilot.Contracts.Services;
 using RocoPilot.Models.Capture;
+using RocoPilot.Models.ImageMatching;
 using RocoPilot.Models.Input;
+using RocoPilot.Models.Recognition;
 using RocoPilot.Services.ImageMatching;
 using RocoPilot.Services.RuntimeTasks;
 
@@ -232,23 +235,163 @@ public sealed class AutoSkipTests
     [DataRow("pause", 1760)]
     public async Task PlaybackControlsWorkInEitherCorner(string name, int x)
     {
-        var path = Path.Combine(new ImageMatchingService().TemplateDirectory, "2048x1152", "auto-skip", name + ".png");
-        using var source = Cv2.ImRead(path);
-        using var icon = new Mat();
-        Cv2.CvtColor(source, icon, ColorConversionCodes.BGR2BGRA);
-        using var frame = new CapturedFrame(2048, 1152, new byte[2048 * 1152 * 4]);
-        var height = icon.Height;
-        var rowBytes = icon.Width * 4;
-        for (var y = 0; y < height; y++)
-        {
-            Marshal.Copy(icon.Ptr(y), frame.Pixels, ((y + 30) * frame.Width + x) * 4, rowBytes);
-        }
+        using var frame = FrameWithTemplates((name, x, 30));
         _controller.Enabled = true;
         await Process(frame);
         CollectionAssert.AreEqual(new[] { "current" }, _input.Actions);
     }
 
-    private Task Process(CapturedFrame frame) => _controller.ProcessAsync(_window, frame, _settings, CancellationToken.None);
+    [TestMethod]
+    public async Task CachedFrameCannotRepeatDialogueClicks()
+    {
+        _controller.Enabled = true;
+        using var frame = FrameWithTemplates(("play", 105, 30));
+        for (var scan = 0; scan < 3; scan++)
+        {
+            using var cached = frame.AddReference();
+            await _controller.ProcessAsync(_window, cached, _settings, CancellationToken.None);
+        }
+        CollectionAssert.AreEqual(new[] { "current" }, _input.Actions);
+        await Process(frame);
+        CollectionAssert.AreEqual(new[] { "current", "current" }, _input.Actions);
+    }
+
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    [DataRow(2048)]
+    [DataRow(1536)]
+    [DataRow(1280)]
+    [DataRow(1024)]
+    public async Task AlchemyDialogueCanAdvanceButOptionsWaitForThePlayer(int width)
+    {
+        static string Folder([CallerFilePath] string file = "") =>
+            Path.Combine(Path.GetDirectoryName(file)!, "LocalScreenshots", "2026-11-18", "stamina-crafting");
+
+        _controller.Enabled = true;
+        _window.ClientWidth = width;
+        _window.ClientHeight = width * 9 / 16;
+        _window.ClientOffsetX = 12;
+        _window.ClientOffsetY = 30;
+        using var dialogue = FlowerSeedScreenRecognizerTests.LoadFixture(
+            Path.Combine(Folder(), "dialogue-before-choices.png"), width, _window.ClientHeight, 12, 30);
+        using var options = FlowerSeedScreenRecognizerTests.LoadFixture(
+            Path.Combine(Folder(), "choices.png"), width, _window.ClientHeight, 12, 30);
+        await Process(dialogue);
+        CollectionAssert.AreEqual(new[] { "current" }, _input.Actions);
+        await Process(options);
+        await Process(options);
+        CollectionAssert.AreEqual(new[] { "current" }, _input.Actions);
+    }
+
+    [TestMethod]
+    public async Task RewardClearsThePreviousChoice()
+    {
+        _controller.Enabled = true;
+        using var first = FrameWithTemplates(("choice-number-1", 1430, 730), ("choice-number-2", 1430, 812));
+        using var reward = FrameWithTemplates(("reward", 890, 390));
+        using var next = FrameWithTemplates(("choice-number-1", 1430, 600), ("choice-number-2", 1430, 682));
+        await Process(first);
+        await Process(first);
+        await Process(reward);
+        await Process(reward);
+        await Process(next);
+        CollectionAssert.AreEqual(new[] { "1", "click", "1" }, _input.Actions);
+    }
+
+    [TestMethod]
+    public async Task RewardCancelsPendingSkipConfirmation()
+    {
+        _controller.Enabled = true;
+        using var skip = FrameWithTemplates(("skip-icon", 105, 30), ("esc-text", 105, 80));
+        using var reward = FrameWithTemplates(("reward", 890, 390));
+        using var confirm = FrameWithTemplates(("title", 900, 390), ("confirm", 1100, 900));
+        await Process(skip);
+        await Process(reward);
+        await Process(confirm);
+        CollectionAssert.AreEqual(new[] { "Esc", "click" }, _input.Actions);
+        Assert.AreEqual(260, _input.X);
+        await Process(skip);
+        await Process(confirm);
+        CollectionAssert.AreEqual(new[] { "Esc", "click", "Esc", "click" }, _input.Actions);
+        Assert.AreEqual(1148, _input.X);
+    }
+
+    [TestMethod]
+    [DataRow("play")]
+    [DataRow("pause")]
+    [DataRow("tab")]
+    [DataRow("tab-light")]
+    [DataRow("skip")]
+    [DataRow("skip-icon")]
+    [DataRow("esc")]
+    [DataRow("choice-bubble")]
+    [DataRow("choice-1")]
+    public async Task MaskedTemplatesIgnoreChangingScenery(string name)
+    {
+        var matching = new ImageMatchingService();
+        var path = Path.Combine(matching.TemplateDirectory, "2048x1152", "auto-skip", name + ".png");
+        using var source = Cv2.ImRead(path, ImreadModes.Unchanged);
+        Assert.AreEqual(4, source.Channels());
+        using var alpha = source.ExtractChannel(3);
+        Assert.IsTrue(Cv2.CountNonZero(alpha) < source.Width * source.Height);
+        var options = new ImageMatchOptions
+        {
+            Algorithm = name == "esc"
+                ? ImageMatchAlgorithm.OpenCvSqDiffNormalized : ImageMatchAlgorithm.OpenCvCCoeffNormalized,
+            MinimumScore = name switch { "esc" or "choice-1" => .90, "choice-bubble" => .86, _ => .82 },
+            AlphaThreshold = AutoSkipController.TemplateAlphaThreshold,
+            ScaleTolerance = 0
+        };
+        foreach (var scale in new[] { 1.0, .75, .5 })
+        {
+            options.TemplateScaleX = options.TemplateScaleY = scale;
+            var width = (int)Math.Round(source.Width * scale);
+            var height = (int)Math.Round(source.Height * scale);
+            var area = new RecognitionRegion { Width = width, Height = height };
+            foreach (var color in new[] { new Scalar(5, 10, 15, 255), new Scalar(245, 235, 210, 255) })
+            {
+                using var canvas = new Mat(source.Size(), source.Type(), color);
+                source.CopyTo(canvas, alpha);
+                using var scaled = new Mat();
+                Cv2.Resize(canvas, scaled, new Size(width, height), interpolation: InterpolationFlags.Area);
+                using var frame = CapturedFrame.RentBgra32(width, height);
+                Marshal.Copy(scaled.Data, frame.Pixels, 0, frame.PixelByteLength);
+                var result = await matching.MatchAsync(frame, area, path, options);
+                Assert.IsTrue(result.IsMatch, $"{name} × {scale}，背景 {color}，得分 {result.Score:F3}");
+            }
+            using var blank = CapturedFrame.RentBgra32(width, height);
+            Array.Fill(blank.Pixels, (byte)240);
+            var background = await matching.MatchAsync(blank, area, path, options);
+            Assert.IsFalse(background.IsMatch, $"{name} × {scale}，纯色误匹配 {background.Score:F3}");
+        }
+    }
+
+    private static CapturedFrame FrameWithTemplates(params (string Name, int X, int Y)[] templates)
+    {
+        using var canvas = new Mat(1152, 2048, MatType.CV_8UC4, new Scalar(30, 35, 40, 255));
+        var directory = Path.Combine(new ImageMatchingService().TemplateDirectory, "2048x1152", "auto-skip");
+        foreach (var (name, x, y) in templates)
+        {
+            using var source = Cv2.ImRead(Path.Combine(directory, name + ".png"), ImreadModes.Unchanged);
+            using var region = new Mat(canvas, new Rect(x, y, source.Width, source.Height));
+            if (source.Channels() == 4)
+            {
+                using var alpha = source.ExtractChannel(3);
+                source.CopyTo(region, alpha);
+            }
+            else Cv2.CvtColor(source, region, ColorConversionCodes.BGR2BGRA);
+        }
+        var frame = CapturedFrame.RentBgra32(canvas.Width, canvas.Height);
+        Marshal.Copy(canvas.Data, frame.Pixels, 0, frame.PixelByteLength);
+        return frame;
+    }
+
+    // 同一张素材可以模拟游戏连续输出的新帧。缓存帧测试直接传入 AddReference。
+    private async Task Process(CapturedFrame frame)
+    {
+        using var next = new CapturedFrame(frame.Width, frame.Height, frame.Pixels);
+        await _controller.ProcessAsync(_window, next, _settings, CancellationToken.None);
+    }
 
     private static CapturedFrame Load(string name, int left = 0, int top = 0)
     {
@@ -264,7 +407,7 @@ public sealed class AutoSkipTests
         return new CapturedFrame(canvas.Width, canvas.Height, pixels);
     }
 
-    private sealed class InputRecorder : IKeyboardInputService, IMouseInputService
+    internal sealed class InputRecorder : IKeyboardInputService, IMouseInputService
     {
         public List<string> Actions { get; } = [];
         public bool Foreground { get; set; } = true;

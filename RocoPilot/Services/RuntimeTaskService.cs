@@ -163,7 +163,8 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
         _gameScene = gameScene;
         _battleScreen = battleScreen;
         _battleInput = battleInput;
-        _autoSkip = new AutoSkipController(imageMatchingService, keyboardInputService, mouseInputService, logger);
+        _autoSkip = new AutoSkipController(imageMatchingService, keyboardInputService, mouseInputService,
+            logger, IsAutoSkipInputBlocked);
         _encounterSeasonConfigService = encounterSeasonConfigService;
         _spiritCatalogService = spiritCatalogService;
         _statisticsService = statisticsService;
@@ -724,6 +725,9 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
         }
     }
 
+    // 战斗画面暂时消失时仍须保护异色，后台 OCR 也可能在匹配剧情期间才识别出异色。
+    private bool IsAutoSkipInputBlocked() => _isSuspended || _battle.IsSuspendedForShiny;
+
     private async Task ProcessFrameAsync(
         RuntimeTaskState state,
         CapturedFrame frame,
@@ -747,11 +751,11 @@ public sealed partial class RuntimeTaskService : IRuntimeTaskService, IRuntimeSe
                 await ProcessBattleFrameAsync(state, frame, match.BattleScreen!.Value, cancellationToken);
                 break;
             default:
-                // 无命中只暂停本帧操作，确认大世界后才结束本场战斗。
+                // 无命中暂停本帧战斗操作，确认大世界后才结束本场战斗。
                 CompleteAutoBattleSkillSelectionState();
                 _battle.ObservePetSwitching(false);
                 TryUpdateUnrecognizedInfoOverlaySnapshot(DateTimeOffset.Now);
-                if (_isSuspended || !AutoSkipEnabled) _autoSkip.Reset();
+                if (!AutoSkipEnabled || IsAutoSkipInputBlocked()) _autoSkip.Reset();
                 else await _autoSkip.ProcessAsync(state.TargetWindow, frame, _autoBattleSettings, cancellationToken);
                 break;
         }

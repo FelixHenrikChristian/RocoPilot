@@ -13,12 +13,16 @@ internal sealed class AutoSkipController(
     IImageMatchingService images,
     IKeyboardInputService keyboard,
     IMouseInputService mouse,
-    ILogger logger)
+    ILogger logger,
+    Func<bool>? isInputBlocked = null)
 {
     private static readonly TimeSpan ConfirmationTimeout = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan BlackNarrationRetryDelay = TimeSpan.FromSeconds(1.5);
+    // 缩放时透明背景和按钮边缘会混色。只比较仍接近完全不透明的像素。
+    internal const byte TemplateAlphaThreshold = 224;
     private enum SkipPhase { Ready, Waiting, Retrying, Confirmed, DialogueFallback }
     private SkipPhase _skipPhase;
+    private DateTimeOffset _lastFrameAt;
     private DateTimeOffset _escapeAt;
     private bool _choiceSelected;
     private bool _rewardDismissed;
@@ -41,12 +45,16 @@ internal sealed class AutoSkipController(
         CancellationToken token)
     {
         var hwnd = window.Hwnd;
-        bool CanAct() => Enabled && keyboard.IsWindowForeground(hwnd);
+        bool CanAct() => Enabled && isInputBlocked?.Invoke() != true && keyboard.IsWindowForeground(hwnd);
         if (!CanAct())
         {
             Reset();
             return;
         }
+
+        // WGC 暂无新画面时会返回同一帧的另一个引用。不能据此重试点击或判定字幕已稳定。
+        if (frame.CapturedAt <= _lastFrameAt) return;
+        _lastFrameAt = frame.CapturedAt;
 
         RecognitionRegionImageHelper.TryGetClientAreaInCapturedFrame(frame, window,
             out var left, out var top, out var width, out var height);
@@ -60,7 +68,7 @@ internal sealed class AutoSkipController(
             var title = await Match("title", 870, 365, 308, 118, RecognitionAnchor.Center, .90);
             if (title.IsMatch)
             {
-                if (_skipPhase == SkipPhase.Confirmed) return;
+                if (_skipPhase == SkipPhase.Confirmed || frame.CapturedAt - _escapeAt >= ConfirmationTimeout) return;
                 var button = await Match("confirm", 1040, 855, 300, 185, RecognitionAnchor.Center, .93);
                 if (!button.IsMatch || !CanAct()) return;
                 var x = button.X + button.Width / 2 - left;
@@ -71,12 +79,14 @@ internal sealed class AutoSkipController(
                 return;
             }
             if (_skipPhase == SkipPhase.Confirmed) _skipPhase = SkipPhase.Ready;
-            else if (frame.CapturedAt - _escapeAt < ConfirmationTimeout) return;
         }
 
         var narration = ReadBlackNarration(frame, left, top, width, height);
         if (narration is not null)
         {
+            _skipPhase = SkipPhase.Ready;
+            _choiceSelected = false;
+            _rewardDismissed = false;
             // 连续两帧文字稳定才点击。相邻旁白可以直接换字，中间没有亮屏帧。
             var stable = SameText(_previousNarration, narration);
             _previousNarration = narration;
@@ -97,6 +107,8 @@ internal sealed class AutoSkipController(
             ImageMatchAlgorithm.OpenCvCCoeffNormalized);
         if (reward.IsMatch)
         {
+            _skipPhase = SkipPhase.Ready;
+            _choiceSelected = false;
             if (_rewardDismissed || !CanAct()) return;
             // 奖励框居中，横幅最左侧约在参考坐标 460。点左侧空白处，避开下方对话。
             var outside = Area(260, 576, 1, 1, RecognitionAnchor.Center);
@@ -106,6 +118,19 @@ internal sealed class AutoSkipController(
             return;
         }
         _rewardDismissed = false;
+
+        // 炼金和魔力之源是交互菜单，即使同时出现跳过、Tab 或数字键也交给玩家选择。
+        var alchemy = await images.MatchAsync(frame, Area(1420, 600, 490, 155, RecognitionAnchor.BottomRight),
+            "2048x1152/stamina-crafting/choices.png", MatchOptions(.82, ImageMatchAlgorithm.OpenCvCCoeffNormalized), token);
+        if (alchemy.IsMatch || (await Match("magic-source", 460, 830, 370, 130, RecognitionAnchor.BottomCenter,
+            .85, ImageMatchAlgorithm.OpenCvCCoeffNormalized)).IsMatch)
+        {
+            Reset();
+            return;
+        }
+
+        if ((_skipPhase is SkipPhase.Waiting or SkipPhase.Retrying) && frame.CapturedAt - _escapeAt < ConfirmationTimeout)
+            return;
 
         if (await HasSkipButton(RecognitionAnchor.TopLeft) || await HasSkipButton(RecognitionAnchor.TopRight))
         {
@@ -128,16 +153,6 @@ internal sealed class AutoSkipController(
             }
         }
         else _skipPhase = SkipPhase.Ready;
-
-        // 炼金和魔力之源是交互菜单。即使有 Tab、三点提示或数字键，也交给玩家选择。
-        var alchemy = await images.MatchAsync(frame, Area(1420, 600, 490, 155, RecognitionAnchor.BottomRight),
-            "2048x1152/stamina-crafting/choices.png", MatchOptions(.82, ImageMatchAlgorithm.OpenCvCCoeffNormalized), token);
-        if (alchemy.IsMatch || (await Match("magic-source", 460, 830, 370, 130, RecognitionAnchor.BottomCenter,
-            .85, ImageMatchAlgorithm.OpenCvCCoeffNormalized)).IsMatch)
-        {
-            _choiceSelected = false;
-            return;
-        }
 
         // 选项的图标随剧情变化。先识别数字键和选项条，再判断普通对话的 Tab 提示。
         // 选项自下向上排列，数量增加时第一项会上移。逐个验证数字候选，避免背景中的高分误匹配盖过真正的选项。
@@ -171,12 +186,14 @@ internal sealed class AutoSkipController(
             return;
         }
 
-        // 保留只有一个聊天选项时的识别路径。
-        var bubble = await Match("choice-bubble", 1380, 710, 260, 295, RecognitionAnchor.BottomRight, .86);
+        // 去掉场景背景后浅色键帽占比很高。用相关性识别气泡内的点和数字，排除浅色地面。
+        var bubble = await Match("choice-bubble", 1380, 710, 260, 295, RecognitionAnchor.BottomRight,
+            .86, ImageMatchAlgorithm.OpenCvCCoeffNormalized);
         if (bubble.IsMatch)
         {
             if (_choiceSelected) return;
-            var single = await Match("choice-1", 1360, 710, 190, 295, RecognitionAnchor.BottomRight, .90);
+            var single = await Match("choice-1", 1360, 710, 190, 295, RecognitionAnchor.BottomRight,
+                .90, ImageMatchAlgorithm.OpenCvCCoeffNormalized);
             if (single.IsMatch) await SelectFirstOptionAsync();
             return;
         }
@@ -288,7 +305,11 @@ internal sealed class AutoSkipController(
             => MatchArea(name, Area(x, y, w, h, anchor), threshold, algorithm);
 
         Task<ImageMatchResult> MatchArea(string name, RecognitionRegion region, double threshold, ImageMatchAlgorithm algorithm)
-            => images.MatchAsync(frame, region, $"2048x1152/auto-skip/{name}.png", MatchOptions(threshold, algorithm), token);
+        {
+            var options = MatchOptions(threshold, algorithm);
+            options.AlphaThreshold = TemplateAlphaThreshold;
+            return images.MatchAsync(frame, region, $"2048x1152/auto-skip/{name}.png", options, token);
+        }
 
         ImageMatchOptions MatchOptions(double threshold, ImageMatchAlgorithm algorithm) => new()
         {

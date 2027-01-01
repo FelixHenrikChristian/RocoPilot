@@ -15,6 +15,15 @@ public sealed class BattlePassRunner(IScreenCaptureService capture, IImageMatchi
 {
     private enum Step { World, Menu, EnterTasks, Tasks, ClaimTasks, DismissTasks, OpenRewards, Rewards, ClaimRewards, DismissRewards, ExitRewards, ExitMenu, ExitWorld }
 
+    private static string StageLabel(Step step) => step switch
+    {
+        Step.World or Step.Menu => "准备领取",
+        Step.EnterTasks or Step.Tasks => "检查任务",
+        Step.ClaimTasks or Step.DismissTasks => "领取日常奖励",
+        Step.OpenRewards or Step.Rewards or Step.ClaimRewards or Step.DismissRewards => "领取等级奖励",
+        _ => "退出通行证"
+    };
+
     internal static async Task<bool> IsTasksPageAsync(DailyTaskScreen screen, CancellationToken token) =>
         await screen.Find("battle-pass/tasks-tab", 125, 257, 209, 350, token) is not null;
 
@@ -54,7 +63,8 @@ public sealed class BattlePassRunner(IScreenCaptureService capture, IImageMatchi
             _ => $"通行证任务领取了 {TotalClaimed()}/4，返回大世界"
         };
         // 多处靠“连续两次读数一致”确认，识别间隔比引擎默认值放慢一些，让两次读数隔开。
-        var loop = new TaskLoop<Step>("通行证奖励", state, capture, keyboard, mouse, progress, Describe, Step.World, token, logger)
+        var loop = new TaskLoop<Step>("通行证奖励", state, capture, keyboard, mouse, progress,
+            StageLabel, Describe, Step.World, token, logger)
         {
             Poll = _ => 250
         };

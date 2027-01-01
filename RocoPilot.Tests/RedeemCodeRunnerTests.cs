@@ -182,11 +182,12 @@ public sealed class RedeemCodeRunnerTests
         ];
 
         var processed = new List<(string Id, RedeemCodeToastOutcome Outcome, string? Raw)>();
+        var progress = new List<IndependentTaskProgress>();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
         var result = await runner.RunAsync(
             new(gameWindow, new(), new(), DateTimeOffset.Now),
             codes,
-            _ => { },
+            progress.Add,
             (entry, outcome, raw) =>
             {
                 processed.Add((entry.Id, outcome, raw));
@@ -195,6 +196,9 @@ public sealed class RedeemCodeRunnerTests
             timeout.Token);
 
         Assert.AreEqual("done", game.Scene);
+        CollectionAssert.Contains(progress, new IndependentTaskProgress("兑换中", "正在兑换 1/2", codes[0].Code));
+        CollectionAssert.Contains(progress, new IndependentTaskProgress("兑换中", "正在兑换 2/2", codes[1].Code));
+        Assert.IsFalse(progress.Any(update => update.Stage == "兑换码领取"));
         Assert.AreEqual(2, processed.Count);
         Assert.AreEqual(("24", RedeemCodeToastOutcome.Succeeded), (processed[0].Id, processed[0].Outcome));
         Assert.AreEqual(("22", RedeemCodeToastOutcome.AlreadyRedeemed), (processed[1].Id, processed[1].Outcome));

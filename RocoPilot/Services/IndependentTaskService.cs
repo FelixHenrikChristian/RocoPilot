@@ -320,7 +320,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
             // 每次启动只检查一次。一键兑换可以从已打开的兑换窗口继续。
             if (kind != IndependentTaskKind.RedeemCodes && _worldRecovery is not null)
             {
-                UpdateProgress(new("准备任务", "确认大世界，必要时按 Esc 退出当前界面"));
+                UpdateProgress(new("准备任务", "正在确认大世界"));
                 if (!await _worldRecovery.ReturnToWorldAsync(state, taskCts.Token, maxEscapes: 3))
                     throw new InvalidOperationException("未能回到大世界，请手动返回后重试。");
             }
@@ -496,15 +496,17 @@ public sealed class IndependentTaskService : IIndependentTaskService
                         ? $"第 {seed.Number} 行" : $"第 {seed.Number} 行 {seed.Name}"));
                     outcome = shinySeeds.Count > 0 ? $"成功：发现异色花种 {locations}" : "成功：首屏未发现异色";
                     _logger.LogInformation("检查花种：{Outcome}", outcome);
+                    var checkProgress = outcome;
                     if (shinySeeds.Count > 0)
                     {
                         using var frame = (_challengeRunner as IChallengeResultFrameSource)?.TakeResultFrame();
                         var shinyNames = string.Join("、", shinySeeds.Select(seed => seed.Name)
                             .Where(name => !string.IsNullOrWhiteSpace(name)));
+                        checkProgress = $"异色：{(shinyNames.Length > 0 ? shinyNames : locations)}";
                         await NotifyAsync((shinyNames.Length > 0 ? shinyNames : "发现异色花种", string.Empty), frame, openGame: true);
                     }
 
-                    UpdateProgress(new("返回大世界", outcome));
+                    UpdateProgress(new("返回大世界", checkProgress));
                     if (_worldRecovery is not null && !await _worldRecovery.ReturnToWorldAsync(state, taskCts.Token))
                         throw new TaskStalledException("检查花种后未能退出手册。") { CommittedOutcome = outcome };
                     break;

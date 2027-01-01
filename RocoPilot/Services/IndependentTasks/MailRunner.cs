@@ -16,7 +16,8 @@ public sealed class MailRunner(IScreenCaptureService capture, IImageMatchingServ
     public async Task<string> RunAsync(RuntimeTaskState state, Action<IndependentTaskProgress> progress, CancellationToken token)
     {
         var window = state.TargetWindow;
-        var loop = new TaskLoop<Step>("邮件领取", state, capture, keyboard, mouse, progress, Describe, Step.World, token, logger);
+        var loop = new TaskLoop<Step>("邮件领取", state, capture, keyboard, mouse, progress,
+            StageLabel, Describe, Step.World, token, logger);
         var claimed = false;
         while (true)
         {
@@ -81,6 +82,14 @@ public sealed class MailRunner(IScreenCaptureService capture, IImageMatchingServ
             if (result is not null) return result;
         }
     }
+
+    private static string StageLabel(Step step) => step switch
+    {
+        Step.World or Step.Menu => "准备领取",
+        Step.Mailbox => "检查邮件",
+        Step.AfterClaim => "领取附件",
+        _ => "退出邮箱"
+    };
 
     private static string Describe(Step step) => step switch
     {

@@ -226,8 +226,8 @@ public sealed class InfoOverlayAppearanceTests
     [TestMethod]
     public void IslandTransitionFeedbackSkipsPulseAndShapeChurnOnRoutineTextUpdates()
     {
-        var step1 = new InfoOverlayIslandPresentation("当前步骤", "第 1 块地，已种 0/15", "");
-        var step2 = new InfoOverlayIslandPresentation("当前步骤", "第 1 块地，已种 1/15", "");
+        var step1 = new InfoOverlayIslandPresentation("播种", "第 1 块地，已种 0/15", "");
+        var step2 = new InfoOverlayIslandPresentation("播种", "第 1 块地，已种 1/15", "");
         var warning = new InfoOverlayIslandPresentation("异色保护", "自动操作已暂停", "吸泥鸥 · 退出战斗后恢复", "吸泥鸥", IsWarning: true);
         var warningUpdated = warning with { Description = "吸泥鸥 · 请在统计页面确认" };
         var error = new InfoOverlayIslandPresentation("操作失败", "按键未发送", "键盘设备不可用", IsError: true);

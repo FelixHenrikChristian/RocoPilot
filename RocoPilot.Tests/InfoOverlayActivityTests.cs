@@ -25,16 +25,16 @@ public sealed class InfoOverlayActivityTests
     }
 
     [TestMethod]
-    public void IndependentTaskStepLineDoesNotRepeatTheTaskNameShownInTheTopBar()
+    public void RedeemTaskShowsStepProgressAndCodeBelowTheTaskName()
     {
         var snapshot = new InfoOverlaySnapshot("已挂起", [], Now, Scene: InfoOverlayScene.Suspended,
-            IndependentTaskName: "自动种菜", IndependentTaskProgress: new("自动种菜", "传送到种植园入口"));
+            IndependentTaskName: "兑换码领取", IndependentTaskProgress: new("兑换中", "正在兑换 2/5", "魔方生快"));
 
         var presentation = InfoOverlayIslandPresentation.Resolve(snapshot, null, Now)!;
-        Assert.AreEqual("自动种菜", snapshot.MainStatusText);
-        Assert.AreEqual("当前步骤", presentation.Category);
-        Assert.AreEqual("传送到种植园入口", presentation.Title);
-        Assert.AreEqual("", presentation.Description);
+        Assert.AreEqual("兑换码领取", snapshot.MainStatusText);
+        Assert.AreEqual("兑换中", presentation.Category);
+        Assert.AreEqual("正在兑换 2/5", presentation.Title);
+        Assert.AreEqual("魔方生快", presentation.Description);
     }
 
     [TestMethod]

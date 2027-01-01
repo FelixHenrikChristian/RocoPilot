@@ -96,13 +96,19 @@ public sealed class TaskLoopTests
     public async Task LosingForegroundPausesTheTimeoutAndSendsNothing()
     {
         var game = new Game { Foreground = false };
-        List<string> progress = [];
+        List<IndependentTaskProgress> progress = [];
         var run = RunAsync(game, TimeSpan.FromSeconds(3), progress: progress);
         await Task.Delay(5000);
         Assert.AreEqual(0, game.Clicks);
         game.Foreground = true;
         Assert.AreEqual("done", await run);
-        CollectionAssert.Contains(progress, "已暂停，等待切回游戏");
+        CollectionAssert.AreEqual(new[]
+        {
+            new IndependentTaskProgress("打开菜单", "Open"),
+            new IndependentTaskProgress("打开菜单", "已暂停，等待切回游戏"),
+            new IndependentTaskProgress("打开菜单", "Open"),
+            new IndependentTaskProgress("确认菜单", "Opened")
+        }, progress);
     }
 
     [TestMethod]
@@ -114,13 +120,13 @@ public sealed class TaskLoopTests
     }
 
     private static async Task<string> RunAsync(Game game, TimeSpan? timeout = null, string? committed = null,
-        List<string>? progress = null)
+        List<IndependentTaskProgress>? progress = null)
     {
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var state = new RuntimeTaskState(new CaptureTargetWindow { Hwnd = 1, ClientWidth = 4, ClientHeight = 4 },
             new(), new(), DateTimeOffset.Now);
-        var loop = new TaskLoop<Step>("测试", state, game, game, game, update => progress?.Add(update.Operation),
-            step => step.ToString(), Step.Open, cancellation.Token)
+        var loop = new TaskLoop<Step>("测试", state, game, game, game, update => progress?.Add(update),
+            step => step == Step.Open ? "打开菜单" : "确认菜单", step => step.ToString(), Step.Open, cancellation.Token)
         {
             Timeout = _ => timeout ?? TimeSpan.FromSeconds(20),
             CommittedOutcome = committed

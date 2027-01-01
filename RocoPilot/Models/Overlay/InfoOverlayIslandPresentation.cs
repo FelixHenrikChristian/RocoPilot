@@ -29,9 +29,7 @@ public sealed record InfoOverlayIslandPresentation(string Category, string Title
         // 展开区三行语义固定：Category=当前步骤（小字），Title=具体内容（大字），Description=对象 · 结果（小字）。
         if (!string.IsNullOrWhiteSpace(snapshot.IndependentTaskName) && snapshot.IndependentTaskProgress is { } progress)
             return progress.IsBattleWaiting ? null
-                // 顶栏已显示任务名，步骤行不再重复。
-                : new(progress.Stage == snapshot.IndependentTaskName ? "当前步骤" : progress.Stage,
-                    progress.Operation, progress.Recognition, progress.CreatureName);
+                : new(progress.Stage, progress.Operation, progress.Recognition, progress.CreatureName);
         if (snapshot.IsShinyProtectionActive)
         {
             var protectedCreatureName = snapshot.PendingShinyCapture?.CreatureName ?? snapshot.BattleCreatureName;

@@ -13,6 +13,16 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
 {
     private enum Step { Map, Garden, Entrance, OpenPocket, PickSeed, EquipSeed, WaitForGarden, Approach, Harvest, Recall, RestoreView, Sow, Observe, Care }
 
+    private static string StageLabel(Step step) => step switch
+    {
+        Step.Map or Step.Garden or Step.Entrance => "前往种植园",
+        Step.OpenPocket or Step.PickSeed or Step.EquipSeed => "准备种子",
+        Step.WaitForGarden or Step.Approach => "前往田地",
+        Step.Harvest or Step.Recall or Step.RestoreView => "收获作物",
+        Step.Sow => "播种",
+        _ => "养护作物"
+    };
+
     // 田里的长动画操作等待时长。
     private const int FieldSettleMs = 1300;
     // 格间微调移动只需等角色停稳（实测短步约 250~300ms 停步）。
@@ -80,7 +90,8 @@ public sealed class GardeningRunner(IScreenCaptureService capture, IImageMatchin
         var stable = 0;
         var planted = false;
         var atPlot = false;
-        var loop = new TaskLoop<Step>("自动种菜", state, capture, keyboard, mouse, progress, _ => "打开家园地图", Step.Map, token, logger)
+        var loop = new TaskLoop<Step>("自动种菜", state, capture, keyboard, mouse, progress,
+            StageLabel, _ => "打开家园地图", Step.Map, token, logger)
         {
             Timeout = step => TimeSpan.FromSeconds(step == Step.Care ? 600 : 60),
             // 地图和口袋是静止界面，按引擎节奏识别；田里行走时高频定位及时停步，定点确认每帧只算一次。

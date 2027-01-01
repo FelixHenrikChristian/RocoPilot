@@ -28,6 +28,7 @@ internal sealed class TaskLoop<TStep> where TStep : struct, Enum
     private readonly IKeyboardInputService _keyboard;
     private readonly IMouseInputService _mouse;
     private readonly Action<IndependentTaskProgress> _progress;
+    private readonly Func<TStep, string> _stageLabel;
     private readonly Func<TStep, string> _describe;
     private readonly CancellationToken _token;
     private readonly ILogger? _logger;
@@ -41,7 +42,6 @@ internal sealed class TaskLoop<TStep> where TStep : struct, Enum
     private int _inputs;
     private int _inputsAtStepStart;
     private int _inputFailures;
-    private string? _stageLabel;
     private bool _paused;
     private bool _retrying;
     // 当前步骤是由哪一步的输入带过来的；没有输入就推进的步骤无可补发。
@@ -58,8 +58,8 @@ internal sealed class TaskLoop<TStep> where TStep : struct, Enum
     }
 
     public TaskLoop(string task, RuntimeTaskState state, IScreenCaptureService capture, IKeyboardInputService keyboard,
-        IMouseInputService mouse, Action<IndependentTaskProgress> progress, Func<TStep, string> describe,
-        TStep initial, CancellationToken token, ILogger? logger = null)
+        IMouseInputService mouse, Action<IndependentTaskProgress> progress, Func<TStep, string> stageLabel,
+        Func<TStep, string> describe, TStep initial, CancellationToken token, ILogger? logger = null)
     {
         _task = task;
         _state = state;
@@ -67,13 +67,14 @@ internal sealed class TaskLoop<TStep> where TStep : struct, Enum
         _keyboard = keyboard;
         _mouse = mouse;
         _progress = progress;
+        _stageLabel = stageLabel;
         _describe = describe;
         _token = token;
         _logger = logger;
         Step = initial;
         Status = describe(initial);
         keyboard.EnsureReady(Method);
-        progress(new(task, Status));
+        progress(new(stageLabel(initial), Status));
     }
 
     public TStep Step { get; private set; }
@@ -112,7 +113,7 @@ internal sealed class TaskLoop<TStep> where TStep : struct, Enum
     /// <param name="retryable">
     /// 本次输入没生效时能否照原样再发一次。再发会重复计数或重复消耗的输入传 false，由任务自己处理。
     /// </param>
-    public void Advance(TStep next, string? status = null, bool retryable = true, string? stageLabel = null)
+    public void Advance(TStep next, string? status = null, bool retryable = true)
     {
         if (_retrying)
         {
@@ -124,14 +125,13 @@ internal sealed class TaskLoop<TStep> where TStep : struct, Enum
         _origin = retryable && _inputs != _inputsAtStepStart ? (Step, 0) : null;
         Step = next;
         _stepTimer.Restart();
-        _stageLabel = stageLabel;
         Report(status ?? _describe(next));
     }
 
     public void Report(string status)
     {
         Status = status;
-        _progress(new(_stageLabel ?? _task, status));
+        _progress(new(_stageLabel(Step), status));
     }
 
     /// <summary>步骤内有实际进展（又种了一格、又点了一朵）时调用，重新计超时。</summary>
@@ -151,7 +151,7 @@ internal sealed class TaskLoop<TStep> where TStep : struct, Enum
                 _paused = true;
                 _stepTimer.Stop();
                 if (Paused is not null) await Paused();
-                _progress(new(_task, "已暂停，等待切回游戏"));
+                _progress(new(_stageLabel(Step), "已暂停，等待切回游戏"));
                 _logger?.LogInformation("{Task}：游戏窗口不在前台，已暂停，切回游戏后继续", _task);
             }
 

@@ -109,7 +109,7 @@ public sealed class FlowerSeedChallengeRunnerTests
             CollectionAssert.AreEqual(directTeleport ? expected.Skip(1).ToArray() : expected,
                 keyboard.Keys.Select(key => key.Key).ToArray());
             Assert.AreEqual(2, capture.Captures);
-            if (directTeleport) Assert.IsTrue(updates.Any(update => update.Operation.Contains("等待识别选中状态")));
+            if (directTeleport) Assert.IsTrue(updates.Any(update => update.Operation == "正在确认捕捉印记"));
             Assert.IsTrue(updates.Any(update => update.Operation == "按Esc跳过动画"));
             Assert.AreEqual("挑战完成，成功2次，已返回大世界", updates[^1].Operation);
         }
@@ -123,7 +123,7 @@ public sealed class FlowerSeedChallengeRunnerTests
         }
         Assert.AreEqual("world", capture.Scene);
         Assert.AreEqual(underfilled ? 2 : 0, capture.HelperConfirmClicks);
-        if (underfilled) Assert.IsTrue(updates.Any(update => update.Operation.Contains("等待确认弹窗状态")));
+        if (underfilled) Assert.IsTrue(updates.Any(update => update.Operation == "等待同伴确认"));
         if (shortage == "missing-mark") Assert.AreEqual(2, capture.CancelClicks);
         Assert.AreEqual(difficulty == 3 ? 0 : 2, capture.DifficultyClicks);
     }

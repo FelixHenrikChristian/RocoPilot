@@ -42,7 +42,8 @@ public sealed partial class StaminaCraftingRunner(IScreenCaptureService capture,
         var method = state.Options.AutoBattleSettings.KeyboardInputMethod;
         keyboard.EnsureReady(method);
         await using var walk = new ForwardWalk(keyboard, window.Hwnd, method, token, ApproachWalkFrameDeadlineMs);
-        var loop = new TaskLoop<Step>("体力合成", state, capture, keyboard, mouse, progress, Describe, Step.OpenMap, token, logger)
+        var loop = new TaskLoop<Step>("体力合成", state, capture, keyboard, mouse, progress,
+            StageLabel, Describe, Step.OpenMap, token, logger)
         {
             Timeout = _ => TimeSpan.FromSeconds(45),
             Poll = step => step == Step.Approach && walk.Active ? ApproachWalkPollMs : TaskPacing.PollMs,
@@ -600,6 +601,16 @@ public sealed partial class StaminaCraftingRunner(IScreenCaptureService capture,
 
     private enum Step { OpenMap, SelectMap, Cauldron, Teleport, Approach, Dialogue, ConvertTab, SelectMark, SelectRecipe,
         SetAmount, Make, ConfirmMake, ExitRecipe, CloseRecipe, ExitDialogue, ReturnWorld }
+
+    private static string StageLabel(Step step) => step switch
+    {
+        Step.OpenMap or Step.SelectMap or Step.Cauldron or Step.Teleport or Step.Approach => "前往炼金釜",
+        Step.Dialogue => "打开炼金界面",
+        Step.ConvertTab or Step.SelectMark or Step.SelectRecipe => "选择配方",
+        Step.SetAmount or Step.Make => "设置制造数量",
+        Step.ConfirmMake or Step.ExitRecipe => "确认制造结果",
+        _ => "结束炼金"
+    };
 
     private static string Describe(Step step) => step switch
     {

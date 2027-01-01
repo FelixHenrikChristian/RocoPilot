@@ -25,6 +25,15 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
     private const int FlowerScrollDelta = -6 * 120;
     private enum Step { Map, Garden, Marker, Teleport, Approach, Dialogue, FindFlower, Quantity, Confirm, Reward, Exit }
 
+    private static string StageLabel(Step step) => step switch
+    {
+        Step.Map or Step.Garden or Step.Marker or Step.Teleport or Step.Approach => "前往出售站",
+        Step.Dialogue => "与老山姆对话",
+        Step.FindFlower or Step.Quantity => "选择作物",
+        Step.Confirm or Step.Reward => "出售作物",
+        _ => "离开出售站"
+    };
+
     public async Task<string> RunAsync(RuntimeTaskState state, string flower, int quantity,
         Action<IndependentTaskProgress> progress, CancellationToken token)
     {
@@ -32,7 +41,8 @@ public sealed class CropSaleRunner(IScreenCaptureService capture, IImageMatching
         var method = state.Options.AutoBattleSettings.KeyboardInputMethod;
         keyboard.EnsureReady(method);
         await using var walk = new ForwardWalk(keyboard, window.Hwnd, method, token, ApproachWalkFrameDeadlineMs);
-        var loop = new TaskLoop<Step>("自动出售", state, capture, keyboard, mouse, progress, _ => "打开家园地图", Step.Map, token, logger)
+        var loop = new TaskLoop<Step>("自动出售", state, capture, keyboard, mouse, progress,
+            StageLabel, _ => "打开家园地图", Step.Map, token, logger)
         {
             Timeout = _ => TimeSpan.FromSeconds(45),
             Poll = step => step == Step.Approach && walk.Active ? ApproachWalkPollMs : TaskPacing.PollMs,

@@ -699,8 +699,11 @@ public sealed class ManualChallengeRunner(
                 token.ThrowIfCancellationRequested();
                 if (timer.Elapsed >= TimeSpan.FromSeconds(10))
                     throw new TimeoutException($"{operation}：输入 {attempts} 次后目标仍未消失（{initial.TemplatePath}）。");
-                if (!button.IsMatch) Publish(lastProgress with { Operation = operation + (scene == ManualChallengeScene.UnderfilledTeam
-                    ? "（等待确认弹窗状态）" : "（等待识别选中状态）") });
+                if (!button.IsMatch)
+                {
+                    var waiting = scene == ManualChallengeScene.UnderfilledTeam ? "等待同伴确认" : "正在确认捕捉印记";
+                    Publish(lastProgress with { Operation = waiting });
+                }
                 // F3 是开关按键，只发一次；鼠标点击可以在原目标仍存在时重试。
                 // 非空但未匹配表示动作结果尚不明确，只复查画面，不点击未确认的位置。
                 if (button.IsMatch && keyboard.IsWindowForeground(window.Hwnd) && (action == ManualChallengeAction.Click || attempts == 0))

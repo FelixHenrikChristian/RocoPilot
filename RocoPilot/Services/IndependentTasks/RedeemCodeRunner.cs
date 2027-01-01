@@ -81,6 +81,7 @@ public sealed class RedeemCodeRunner(
                 keyboard,
                 mouse,
                 progress,
+                StageLabel,
                 Describe,
                 Step.World,
                 token,
@@ -295,7 +296,7 @@ public sealed class RedeemCodeRunner(
         Action<CaptureTargetWindow?> trackWindow,
         CancellationToken token)
     {
-        progress(new("兑换码领取", "等待 CDKey 兑换页加载"));
+        progress(new("打开兑换页", "等待 CDKey 兑换页加载"));
 
         var (activeWindow, layout) = await WaitForRedeemPageLayoutAsync(
             state,
@@ -323,7 +324,7 @@ public sealed class RedeemCodeRunner(
         {
             token.ThrowIfCancellationRequested();
             var entry = codes[i];
-            progress(new("兑换码领取", $"正在兑换 ({i + 1}/{codes.Count})：{entry.Code}"));
+            progress(new("兑换中", $"正在兑换 {i + 1}/{codes.Count}", entry.Code));
 
             if (i > 0)
             {
@@ -388,7 +389,7 @@ public sealed class RedeemCodeRunner(
             }
         }
 
-        progress(new("兑换码领取", "关闭 CDKey 兑换页返回游戏"));
+        progress(new("结束兑换", "关闭 CDKey 兑换页返回游戏"));
         await CloseRedeemPageAsync(state, activeWindow, token);
         return (succeeded, alreadyRedeemed, failed, unrecognized);
     }
@@ -423,7 +424,7 @@ public sealed class RedeemCodeRunner(
                 }
                 else if (!keyboard.IsWindowForeground(state.TargetWindow.Hwnd))
                 {
-                    progress(new("兑换码领取", "已暂停，等待切回兑换页"));
+                    progress(new("打开兑换页", "已暂停，等待切回兑换页"));
                     await Task.Delay(300, token);
                     continue;
                 }
@@ -761,6 +762,13 @@ public sealed class RedeemCodeRunner(
         var prefix = succeeded > 0 || (failed == 0 && unrecognized == 0) ? "成功" : "完成";
         return $"{prefix}：{string.Join("，", parts)}";
     }
+
+    private static string StageLabel(Step step) => step switch
+    {
+        Step.World or Step.Menu or Step.Settings => "准备兑换",
+        Step.UserTab or Step.RedeemPage => "打开兑换页",
+        _ => "结束兑换"
+    };
 
     private static string Describe(Step step) => step switch
     {

@@ -32,7 +32,7 @@ public sealed class EveningRestRunner(IScreenCaptureService capture, IImageMatch
         var exitReason = "";
         int? starlight = null;
         var loop = new TaskLoop<Step>("晚风小憩", state, capture, keyboard, mouse, progress,
-            step => Describe(step, null, threshold), Step.Open, token, logger)
+            StageLabel, step => Describe(step, null, threshold), Step.Open, token, logger)
         {
             Timeout = _ => TimeSpan.FromSeconds(60),
             Poll = step => step == Step.Monitor ? 5000 : TaskPacing.PollMs
@@ -132,7 +132,7 @@ public sealed class EveningRestRunner(IScreenCaptureService capture, IImageMatch
                         else if (arrived)
                         {
                             // 有效活动页可以长时间停留；只对界面丢失使用导航超时。
-                            if (loop.Step != Step.Monitor) loop.Advance(Step.Monitor, Describe(Step.Monitor, starlight, threshold), stageLabel: "收集星光");
+                            if (loop.Step != Step.Monitor) loop.Advance(Step.Monitor, Describe(Step.Monitor, starlight, threshold));
                             else
                             {
                                 loop.KeepAlive();
@@ -225,6 +225,15 @@ public sealed class EveningRestRunner(IScreenCaptureService capture, IImageMatch
         current >= IndependentTaskSettings.MaximumEveningRestStarlightThreshold
             ? $"成功：本日星光已达 {IndependentTaskSettings.MaximumEveningRestStarlightThreshold}/{IndependentTaskSettings.MaximumEveningRestStarlightThreshold}"
             : $"成功：本日星光 {current}/{IndependentTaskSettings.MaximumEveningRestStarlightThreshold}，已达阈值 {threshold}";
+
+    private static string StageLabel(Step step) => step switch
+    {
+        Step.Open or Step.Explore or Step.CheckEvent => "查找活动",
+        Step.Teleport or Step.Arrival => "前往活动地点",
+        Step.Monitor => "收集星光",
+        Step.WishMenu => "领取许愿星",
+        _ => "结束小憩"
+    };
 
     private static string Describe(Step step, int? starlight, int threshold) => step switch
     {

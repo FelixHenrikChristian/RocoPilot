@@ -198,6 +198,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
 
             var settings = dailySettings?.Normalize(LegendaryTargets) ?? _settings.Clone();
             settings.FlowerSeedOptions = [.. _settings.FlowerSeedOptions];
+            if (isDaily) settings.FlowerSeedAtTargetLocation = false;
             settings.UseLegendaryMarkWhenInsufficient = _settings.UseLegendaryMarkWhenInsufficient;
             if (tasks.Contains(IndependentTaskKind.Gardening) && !settings.ReuseEquippedSeed &&
                 (!IndependentTaskSettings.SaleFlowers.Contains(settings.GardenSeed) || settings.SeedsPerPlot is < 1 or > 3))
@@ -206,11 +207,13 @@ public sealed class IndependentTaskService : IIndependentTaskService
             if (tasks.Contains(IndependentTaskKind.Sell) && (!IndependentTaskSettings.SaleFlowers.Contains(settings.SaleFlower) || settings.SaleQuantity < 1))
                 return IndependentTaskStartResult.Failed("请选择要出售的花，并填写正整数数量。");
 
-            if (tasks.Contains(IndependentTaskKind.FlowerSeedChallenge)
-                && !settings.FlowerSeedAtTargetLocation
-                && !settings.FlowerSeedOptions.Any(option => option.Number == settings.FlowerSeedTargetNumber))
+            if (tasks.Contains(IndependentTaskKind.FlowerSeedChallenge) && !settings.FlowerSeedAtTargetLocation)
             {
-                return IndependentTaskStartResult.Failed("请先扫描并选择目标花种。");
+                var target = settings.FlowerSeedOptions.FirstOrDefault(option => option.Number == settings.FlowerSeedTargetNumber);
+                if (target is null)
+                    return IndependentTaskStartResult.Failed("请先扫描并选择目标花种。");
+                if (target.IsLocked)
+                    return IndependentTaskStartResult.Failed($"花种 {target.DisplayName} 无法传送，请先在游戏中解锁后重新扫描。");
             }
 
             if (tasks.Contains(IndependentTaskKind.LegendaryChallenge) && !settings.LegendaryAtTargetLocation

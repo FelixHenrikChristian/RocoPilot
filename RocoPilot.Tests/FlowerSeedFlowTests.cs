@@ -284,6 +284,34 @@ public sealed class FlowerSeedFlowTests
     }
 
     [TestMethod]
+    public void LockedRowsKeepTheirNumbersAndNeverOpenTheMap()
+    {
+        var top = PositionedPage(100, "里拉鳐", "鳗尾兽", "闪电鳗鱼");
+        top = top with { Rows = [top.Rows[0], top.Rows[1] with { IsLocked = true }, top.Rows[2] with { IsLocked = true }] };
+        var next = PositionedPage(244, "鳗尾兽", "闪电鳗鱼", "幽影树");
+        next = next with { Rows = next.Rows.Select(row => row with { IsLocked = true }).ToArray() };
+        var flow = new ManualChallengeFlow(null);
+        flow.Next(top, 1152);
+        ExecuteScroll(flow, top);
+        ExecuteScroll(flow, top);
+        flow.RecordScroll(top, 1152);
+        Assert.AreEqual(ManualChallengeAction.ScrollDown, flow.Next(next, 1152).Action);
+        Assert.AreEqual(ManualChallengeAction.ScrollDown, ExecuteScroll(flow, next).Action);
+        Assert.AreEqual(ManualChallengeAction.Complete, ExecuteScroll(flow, next).Action);
+        CollectionAssert.AreEqual(new[] { new FlowerSeedOption(1, "里拉鳐"), new(2, "鳗尾兽", true),
+            new(3, "闪电鳗鱼", true), new(4, "幽影树", true) }, flow.Options.ToArray());
+
+        // 旧的扫描结果可能还没有锁定标记。
+        var challenge = new ManualChallengeFlow(new FlowerSeedOption(2, "鳗尾兽"));
+        challenge.Next(top, 1152);
+        ExecuteScroll(challenge, top);
+        var decision = ExecuteScroll(challenge, top);
+        Assert.AreEqual(ManualChallengeAction.Stop, decision.Action);
+        Assert.IsNull(decision.Button);
+        StringAssert.Contains(challenge.StopReason, "未解锁");
+    }
+
+    [TestMethod]
     public void TargetNumberOutsideTheCurrentListFailsRatherThanSelectingAnotherDuplicate()
     {
         var flow = new ManualChallengeFlow(new FlowerSeedOption(3, "小皮球"));
@@ -298,6 +326,7 @@ public sealed class FlowerSeedFlowTests
     [TestMethod]
     [DataRow(84)]
     [DataRow(168)]
+    [DataRow(228)]
     public void FullTwentyFourRowScanKeepsEveryEntryInOrderAcrossPartialScrolls(int step)
     {
         const int lastOffset = 19 * 228;
@@ -336,6 +365,60 @@ public sealed class FlowerSeedFlowTests
                     _ => $"花种{index + 1}"
                 }, Button with { Y = 100 + index * 228 - offset - Button.Height / 2 }, index == 10 ? "电球羊羊" : ""))
                 .ToArray());
+    }
+
+    [TestMethod]
+    [DataRow(228)]
+    [DataRow(252)]
+    public void OccasionalFullRowScrollsDoNotOverwriteEarlierFlowerSeeds(int longScroll)
+    {
+        const int spacing = 228;
+        const int visibleHeight = 4 * spacing;
+        var names = Enumerable.Range(1, 32).Select(number => $"花种{number}").ToArray();
+        var lastOffset = (names.Length - 1) * spacing - visibleHeight;
+        var flow = new ManualChallengeFlow(null);
+        var screen = AtOffset(0);
+        flow.Next(screen, 1152);
+        ExecuteScroll(flow, screen);
+        ExecuteScroll(flow, screen);
+
+        var offset = 0;
+        for (var scroll = 1; offset < lastOffset; scroll++)
+        {
+            flow.RecordScroll(screen, 1152);
+            var distance = scroll is 6 or 13 or 20 or 27 ? longScroll : 168;
+            offset = Math.Min(offset + distance, lastOffset);
+            screen = AtOffset(offset);
+            Assert.AreEqual(ManualChallengeAction.ScrollDown, flow.Next(screen, 1152).Action);
+        }
+
+        Assert.AreEqual(ManualChallengeAction.ScrollDown, ExecuteScroll(flow, screen).Action);
+        Assert.AreEqual(ManualChallengeAction.Complete, ExecuteScroll(flow, screen).Action);
+        Assert.HasCount(names.Length, flow.Options);
+        CollectionAssert.AreEqual(names, flow.Options.Select(option => option.Name).ToArray());
+
+        ManualChallengeScreen AtOffset(int distance) => new(ManualChallengeScene.FlowerList,
+            names.Select((name, index) => (name, y: index * spacing - distance))
+                .Where(row => row.y is >= 0 and <= visibleHeight)
+                .Select(row => new ManualChallengeRow(row.name, Button with { Y = 100 + row.y }))
+                .ToArray());
+    }
+
+    [TestMethod]
+    public void OneMisreadNameAtTheBottomDoesNotAddAnotherPairOfRepeatedRows()
+    {
+        var flow = new ManualChallengeFlow(null);
+        var page = Page("小皮球", "友爱星飞", "小皮球", "友爱星飞");
+        flow.Next(page, 1152);
+        ExecuteScroll(flow, page);
+        ExecuteScroll(flow, page);
+
+        flow.RecordScroll(page, 1152);
+        var misread = Page("小皮球", "友爱星飞", "小皮球", "怖哭菇");
+        flow.Next(misread, 1152);
+
+        Assert.HasCount(4, flow.Options);
+        CollectionAssert.AreEqual(new[] { 1, 2, 3, 4 }, misread.Rows.Select(row => row.Number).ToArray());
     }
 
     [TestMethod]

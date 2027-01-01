@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using RocoPilot.Contracts.Services;
@@ -96,6 +97,7 @@ public sealed class ManualChallengeRunner(
         var lastAdvance = DateTimeOffset.UtcNow;
         var lastAction = DateTimeOffset.MinValue;
         var lastActionScene = ManualChallengeScene.Unknown;
+        var pointerFailures = 0;
         var lastFrameTime = DateTimeOffset.MinValue;
         var minimumFrameAt = DateTimeOffset.UtcNow;
         await using var approachWalk = scanning ? null : new ForwardWalk(keyboard, window.Hwnd, inputMethod, token, frameDeadlineMs: 550);
@@ -443,9 +445,11 @@ public sealed class ManualChallengeRunner(
                             case ManualChallengeAction.ScrollUp:
                             case ManualChallengeAction.ScrollDown:
                                 var row = screen.Rows[screen.Rows.Count / 2];
-                                await mouse.ScrollAsync(window.Hwnd, (int)Math.Round(nativeWidth * .23),
-                                    (int)Math.Round((row.Button.Y + row.Button.Height / 2d - clientY) * nativeHeight / height),
-                                    decision.Action == ManualChallengeAction.ScrollUp ? 3600 : -720, inputMethod, token);
+                                var x = (int)Math.Round(nativeWidth * .23);
+                                var y = (int)Math.Round((row.Button.Y + row.Button.Height / 2d - clientY) * nativeHeight / height);
+                                var delta = decision.Action == ManualChallengeAction.ScrollUp ? 3600 : -720;
+                                if (!await TryPointerAsync(() => mouse.ScrollAsync(window.Hwnd, x, y, delta, inputMethod, token)))
+                                    continue;
                                 flow.RecordScroll(screen, height);
                                 break;
                             case ManualChallengeAction.ScrollBalls:
@@ -516,6 +520,26 @@ public sealed class ManualChallengeRunner(
             overlay.Hide();
         }
 
+        async Task<bool> TryPointerAsync(Func<Task> send)
+        {
+            try
+            {
+                await send();
+                pointerFailures = 0;
+                return true;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or ArgumentException
+                && !token.IsCancellationRequested && keyboard.IsWindowForeground(window.Hwnd))
+            {
+                if (++pointerFailures >= Engine.TaskPacing.MaxInputFailures)
+                    throw new Engine.TaskStalledException($"手册挑战输入连续失败：{ex.Message}", ex)
+                        { CompletedRuns = flow.CompletedCount };
+                logger.LogWarning(ex, "手册挑战：鼠标输入未发出，重新识别画面后重试（连续 {Count} 次）", pointerFailures);
+                await Task.Delay(Engine.TaskPacing.SettleMs, token);
+                return false;
+            }
+        }
+
         async Task<CapturedFrame> CaptureNextFrameAsync(Stopwatch? actionTimer = null, string? actionDescription = null,
             bool allowRepeatedFrame = false)
         {
@@ -553,8 +577,11 @@ public sealed class ManualChallengeRunner(
                     await Task.Delay(200, token);
                     continue;
                 }
+                // 鼠标未到位时没有改变界面，可以重新识别同一静止帧，但仍拒绝上次成功输入前的画面。
+                var retrySameFrame = pointerFailures > 0 && frame.CapturedAt == lastFrameTime;
+                var stale = frame.CapturedAt < minimumFrameAt
+                    || (!allowRepeatedFrame && !retrySameFrame && frame.CapturedAt <= lastFrameTime);
                 // WGC 在进入任务前就已打开的静止页面、已到顶时的向上滚动后都可能只返回原帧。
-                var stale = !allowRepeatedFrame && frame.CapturedAt <= lastFrameTime || frame.CapturedAt < minimumFrameAt;
                 var canReuse = checkShiny && (lastFrameTime == DateTimeOffset.MinValue || lastActionScene == ManualChallengeScene.FlowerList)
                     && DateTimeOffset.UtcNow - lastAction >= TimeSpan.FromMilliseconds(Engine.TaskPacing.StaleFrameAfterMs);
                 if (stale && !canReuse)
@@ -679,6 +706,7 @@ public sealed class ManualChallengeRunner(
                 if (button.IsMatch && keyboard.IsWindowForeground(window.Hwnd) && (action == ManualChallengeAction.Click || attempts == 0))
                 {
                     Publish(lastProgress with { Operation = operation });
+                    var sent = true;
                     if (action == ManualChallengeAction.OpenManual)
                     {
                         await SendKey("F3", settings.KeyboardHoldDurationMs);
@@ -697,12 +725,16 @@ public sealed class ManualChallengeRunner(
                         var nativeHeight = window.ClientHeight > 0 ? window.ClientHeight : height;
                         var x = (int)Math.Round((button.X + button.Width / 2d - clientX) * nativeWidth / width);
                         var y = (int)Math.Round((button.Y + button.Height / 2d - clientY) * nativeHeight / height);
-                        await mouse.ClickAsync(window.Hwnd, x, y, inputMethod, token);
-                        logger.LogDebug("挑战点击：{Operation}，第 {Attempt} 次，模板 {Template}，得分 {Score:F3}，客户区坐标 ({X},{Y})",
-                            operation, attempts + 1, button.TemplatePath, button.Score, x, y);
+                        sent = await TryPointerAsync(() => mouse.ClickAsync(window.Hwnd, x, y, inputMethod, token));
+                        if (sent)
+                            logger.LogDebug("挑战点击：{Operation}，第 {Attempt} 次，模板 {Template}，得分 {Score:F3}，客户区坐标 ({X},{Y})",
+                                operation, attempts + 1, button.TemplatePath, button.Score, x, y);
                     }
-                    minimumFrameAt = DateTimeOffset.UtcNow;
-                    attempts++;
+                    if (sent)
+                    {
+                        minimumFrameAt = DateTimeOffset.UtcNow;
+                        attempts++;
+                    }
                 }
                 await Task.Delay(700, token);
                 using var next = await CaptureNextFrameAsync(timer, $"{operation}（{initial.TemplatePath}，已输入 {attempts} 次）");

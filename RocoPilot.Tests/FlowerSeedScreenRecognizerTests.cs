@@ -354,6 +354,86 @@ public sealed class FlowerSeedScreenRecognizerTests
 
     [TestMethod]
     [TestCategory("LocalScreenshots")]
+    [DataRow("list-teleport-and-go", 1)]
+    [DataRow("list-go-only", 0)]
+    [DataRow("list-go-retry", 0)]
+    public async Task FlowerListCountsLockedRowsAlongsideTeleportButtons(string file, int unlocked)
+    {
+        var path = Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2027-01-01", "flower-seed", file + ".png");
+        var recognizer = new ManualChallengeScreenRecognizer(new ImageMatchingService(), new NameOcr(), new Catalog(), new Seasons(.55));
+        // 全「前往」的桌面录屏中第三个按钮只露出下半截，不据此补行。
+        var expectedCenters = unlocked == 1 ? new[] { 272, 500, 728, 956 } : new[] { 330, 558, 1014 };
+        foreach (var (width, height) in StandardSixteenByNineSizes)
+        {
+            using var frame = LoadFixture(path, width, height, 12, 30);
+            var screen = await recognizer.ReadAsync(frame, 12, 30, width, height, CancellationToken.None);
+            var details = $"{file} {width} {screen.Scene} " + string.Join(", ", screen.Rows.Select(row =>
+                $"Y={row.Button.Y}, {Path.GetFileName(row.Button.TemplatePath)} {row.Button.Score:F3}"));
+            Assert.AreEqual(ManualChallengeScene.FlowerList, screen.Scene, details);
+            Assert.HasCount(expectedCenters.Length, screen.Rows, details);
+            for (var index = 0; index < screen.Rows.Count; index++)
+            {
+                var row = screen.Rows[index];
+                Assert.AreEqual(index >= unlocked, row.IsLocked, details);
+                var center = (row.Button.Y + row.Button.Height / 2d - 30) * 1152 / height;
+                Assert.AreEqual(expectedCenters[index], center, 5, details);
+            }
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    public async Task FlowerScanKeepsOverlappingNamesWhenOnlyLockedRowsRemain()
+    {
+        var folder = Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2027-01-01", "flower-seed");
+        using var mixed = LoadFixture(Path.Combine(folder, "list-teleport-and-go.png"));
+        using var locked = LoadFixture(Path.Combine(folder, "list-go-only.png"));
+        using var backend = new OnnxOcrSingleLineTextRecognitionBackend();
+        var directory = Directory.CreateTempSubdirectory("RocoPilot-flower-scan-");
+        try
+        {
+            using var catalog = new SpiritCatalogService(directory.FullName, AppContext.BaseDirectory,
+                NullLogger<SpiritCatalogService>.Instance, new ControlledSettingsStore(), new HttpClient());
+            var recognizer = new ManualChallengeScreenRecognizer(new ImageMatchingService(),
+                new TextRecognitionService([new OnnxOcrTextRecognitionBackend(backend)]), catalog, new Seasons(.55));
+            var first = await recognizer.ReadAsync(mixed, 0, 0, mixed.Width, mixed.Height, CancellationToken.None);
+            var second = await recognizer.ReadAsync(locked, 0, 0, locked.Width, locked.Height, CancellationToken.None);
+            // 回放从录屏第 24 项开始，这一段的编号从 1 起算。
+            var flow = new ManualChallengeFlow(null, 0);
+            for (var i = 0; i < 2; i++)
+            {
+                Assert.AreEqual(ManualChallengeAction.ScrollUp, flow.Next(first, mixed.Height).Action);
+                flow.RecordScroll(first, mixed.Height);
+            }
+            Assert.AreEqual(ManualChallengeAction.ScrollDown, flow.Next(first, mixed.Height).Action);
+            flow.RecordScroll(first, mixed.Height);
+            Assert.AreEqual(ManualChallengeAction.ScrollDown, flow.Next(second, locked.Height).Action);
+            FlowerSeedOption[] expected =
+            [
+                new(1, "里拉鳐"), new(2, "鳗尾兽", true), new(3, "闪电鳗鱼", true),
+                new(4, "幽影树", true), new(5, "芋香巨角蛛", true)
+            ];
+            CollectionAssert.AreEqual(expected, flow.Options.ToArray(), string.Join("、", flow.Options));
+        }
+        finally { directory.Delete(true); }
+    }
+
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    [DataRow("go-map-teal-marker")]
+    [DataRow("go-map-purple-marker")]
+    public async Task FlowerMapMarkerAloneDoesNotOfferTeleport(string file)
+    {
+        var path = Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2027-01-01", "flower-seed", file + ".png");
+        var recognizer = new ManualChallengeScreenRecognizer(new ImageMatchingService(), new NameOcr(), new Catalog(), new Seasons(.55));
+        using var frame = LoadFixture(path);
+        var screen = await recognizer.ReadAsync(frame, 0, 0, frame.Width, frame.Height, CancellationToken.None);
+        Assert.IsNull(screen.Button);
+        Assert.IsEmpty(screen.Rows);
+    }
+
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
     public async Task FlowerSeedCheckFindsOnlyTheBadgeBesideThePortraitAcrossResolutions()
     {
         var path = Path.Combine(TestProjectDirectory(), "LocalScreenshots", "2027-01-01", "flower-seed", "challenge-list-top.png");

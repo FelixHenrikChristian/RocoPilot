@@ -583,6 +583,32 @@ public sealed class IndependentTaskServiceTests
     }
 
     [TestMethod]
+    public async Task LockedFlowerSeedCannotStartAnAutomaticChallenge()
+    {
+        var fixture = new Fixture();
+        await fixture.Service.LoadSettingsAsync();
+        var settings = new IndependentTaskSettings
+        {
+            FlowerSeedOptions = [new(1, "小皮球"), new(2, "小皮球", IsLocked: true)],
+            FlowerSeedTargetNumber = 2
+        };
+        fixture.Service.SetSettings(settings);
+
+        var challenge = await fixture.Service.StartAsync(IndependentTaskKind.FlowerSeedChallenge);
+        Assert.IsFalse(challenge.Success);
+        StringAssert.Contains(challenge.Message, "未解锁");
+        StringAssert.Contains(challenge.Message, "重新扫描");
+
+        settings.FlowerSeedAtTargetLocation = true;
+        fixture.Service.SetSettings(settings);
+        var daily = await fixture.Service.StartDailyAsync([IndependentTaskKind.FlowerSeedChallenge], settings);
+        Assert.IsFalse(daily.Success);
+        StringAssert.Contains(daily.Message, "未解锁");
+        Assert.AreEqual(0, fixture.Runtime.Suspends);
+        Assert.IsFalse(fixture.Runner.ChallengeStarted.Task.IsCompleted);
+    }
+
+    [TestMethod]
     public async Task ChallengeRequiresASelectedNumberFromTheCurrentScan()
     {
         var fixture = new Fixture();

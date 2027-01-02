@@ -35,6 +35,7 @@ foreach ($entry in $Only) {
 $shotCatalog = @(
     @{ Id = 'launch-overview';          Group = 'launch';        Desc = '启动页默认总览' }
     @{ Id = 'launch-options';           Group = 'launch';        Desc = '启动页展开配置' }
+    @{ Id = 'redeem-codes-dialog';      Group = 'redeem';        Desc = '兑换码弹窗' }
     @{ Id = 'realtime-overview';        Group = 'realtime';      Desc = '实时页默认总览' }
     @{ Id = 'realtime-options';         Group = 'realtime';      Desc = '实时页展开奇遇计数与自动战斗' }
     @{ Id = 'spirit-catalog';           Group = 'catalog';       Desc = '精灵图鉴子窗口' }
@@ -412,6 +413,7 @@ function Stop-DemoApp($proc) {
 $needMainPass = (
     (Should-Capture 'launch-overview' 'launch') -or
     (Should-Capture 'launch-options' 'launch') -or
+    (Should-Capture 'redeem-codes-dialog' 'redeem') -or
     (Should-Capture 'realtime-overview' 'realtime') -or
     (Should-Capture 'realtime-options' 'realtime') -or
     (Should-Capture 'spirit-catalog' 'catalog') -or
@@ -447,6 +449,13 @@ try {
             # Launch page
             if (Should-Capture 'launch-overview' 'launch') {
                 Save-WindowShot $mainHwnd 'launch-overview.png'
+            }
+            if (Should-Capture 'redeem-codes-dialog' 'redeem') {
+                Invoke-ButtonByText $mainRoot '兑换码'
+                Start-Sleep -Milliseconds 1000
+                Save-WindowShot $mainHwnd 'redeem-codes-dialog.png'
+                try { Invoke-ButtonByText $mainRoot '关闭' } catch {}
+                Start-Sleep -Milliseconds 500
             }
             if (Should-Capture 'launch-options' 'launch') {
                 Set-Expander $mainRoot '启动任务' $true

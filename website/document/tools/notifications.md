@@ -26,7 +26,7 @@ description: 开启 Windows 原生提醒、提示音与测试通知，了解各�
 | **任务出错 / 每日清单未完成** | 出错画面缩略图 | 切回游戏窗口 | `%LOCALAPPDATA%\RocoPilot\Screenshots\Notifications`（保留最近 20 张） |
 | **单独挑战完成** | 完成画面缩略图 | 打开 RocoPilot | 同上（保留最近 20 张） |
 | **每日清单完成** | 无配图 | 打开 RocoPilot | — |
-| **发现新兑换码** | 无配图 | 打开 RocoPilot | — |
+| [发现新兑换码](../launch/redeem-codes.md) | 无配图 | 打开 RocoPilot | — |
 
 ::: warning 收不到 Windows 通知怎么办？
 - 请确认你是**以普通用户身份**启动 RocoPilot（Windows 不支持以管理员身份运行的应用发送原生通知）。

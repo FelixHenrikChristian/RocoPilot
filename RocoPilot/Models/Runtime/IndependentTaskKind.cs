@@ -16,5 +16,6 @@ public enum IndependentTaskKind
     Sell,
     BattlePassRewards,
     RedeemCodes,
-    FlowerSeedCheck
+    FlowerSeedCheck,
+    GiftBall
 }

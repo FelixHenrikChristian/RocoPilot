@@ -30,6 +30,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
     private readonly GardeningRunner _gardening;
     private readonly EveningRestRunner _eveningRest;
     private readonly StaminaCraftingRunner _staminaCrafting;
+    private readonly GiftBallRunner? _giftBall;
     private readonly RedeemCodeRunner? _redeemCodeRunner;
     private readonly IRedeemCodeService? _redeemCodeService;
     private readonly IManualChallengeRunner _challengeRunner;
@@ -86,13 +87,15 @@ public sealed class IndependentTaskService : IIndependentTaskService
         IEncounterSeasonConfigService? encounterSeasons = null,
         Func<DateTimeOffset>? nowProvider = null,
         RedeemCodeRunner? redeemCodeRunner = null,
-        IRedeemCodeService? redeemCodeService = null)
+        IRedeemCodeService? redeemCodeService = null,
+        GiftBallRunner? giftBall = null)
     {
         _worldRecovery = worldRecovery;
         _encounterSeasons = encounterSeasons;
         _nowProvider = nowProvider;
         _redeemCodeRunner = redeemCodeRunner;
         _redeemCodeService = redeemCodeService;
+        _giftBall = giftBall;
         _recognitionDiagnostics = recognitionDiagnostics;
         _screenCapture = screenCapture;
         _screenshots = screenshots;
@@ -318,7 +321,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
                 _logger.LogWarning("{Task}：未能把游戏窗口切换到前台，请手动切到游戏", taskName);
 
             // 每次启动只检查一次。一键兑换可以从已打开的兑换窗口继续。
-            if (kind != IndependentTaskKind.RedeemCodes && _worldRecovery is not null)
+            if (kind is not (IndependentTaskKind.RedeemCodes or IndependentTaskKind.GiftBall) && _worldRecovery is not null)
             {
                 UpdateProgress(new("准备任务", "正在确认大世界"));
                 if (!await _worldRecovery.ReturnToWorldAsync(state, taskCts.Token, maxEscapes: 3))
@@ -362,7 +365,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
                         var stalled = ex is TimeoutException;
                         var committed = (ex as TaskStalledException)?.CommittedOutcome;
                         doneRuns += (ex as TaskStalledException)?.CompletedRuns ?? 0;
-                        var retry = stalled && committed is null && attempt < MaximumTaskRetries;
+                        var retry = stalled && kind != IndependentTaskKind.GiftBall && committed is null && attempt < MaximumTaskRetries;
                         // 单独运行且不再重试：保持原样，让画面停在出错的界面，方便看卡在哪。
                         if (!isDaily && !retry && committed is null) break;
                         if (retry)
@@ -527,6 +530,13 @@ public sealed class IndependentTaskService : IIndependentTaskService
                     break;
                 case IndependentTaskKind.StaminaCrafting:
                     outcome = await _staminaCrafting.RunAsync(state, settings, UpdateProgress, taskCts.Token);
+                    break;
+                case IndependentTaskKind.GiftBall:
+                    outcome = await (_giftBall ?? throw new InvalidOperationException("自动送球服务不可用。"))
+                        .RunAsync(state, settings, UpdateProgress, taskCts.Token);
+                    taskCts.Token.ThrowIfCancellationRequested();
+                    _runtimeTaskService.ShowIndependentTaskResult("送球任务完成", outcome);
+                    await NotifyAsync(("送球任务完成", outcome));
                     break;
                 case IndependentTaskKind.RedeemCodes:
                     if (_redeemCodeRunner is null)
@@ -735,6 +745,7 @@ public sealed class IndependentTaskService : IIndependentTaskService
             IndependentTaskKind.Gardening => "自动种菜",
             IndependentTaskKind.EveningRest => "晚风小憩",
             IndependentTaskKind.StaminaCrafting => "体力合成",
+            IndependentTaskKind.GiftBall => "自动送球",
             IndependentTaskKind.LegendaryScan => "扫描传说精灵",
             IndependentTaskKind.RedeemCodes => "兑换码领取",
             _ => "独立"

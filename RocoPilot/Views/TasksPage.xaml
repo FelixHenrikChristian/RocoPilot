@@ -535,7 +535,7 @@
                                 <TextBlock
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="向附近玩家赠送条件球。"
+                                    Text="向附近玩家赠送条件球。（加入炼金学分院可用功能）"
                                     TextWrapping="Wrap" />
                             </StackPanel>
                             <Button

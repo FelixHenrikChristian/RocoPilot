@@ -593,7 +593,7 @@
                                 Minimum="1"
                                 Maximum="50"
                                 SmallChange="1"
-                                SpinButtonPlacementMode="Inline"
+                                SpinButtonPlacementMode="Compact"
                                 Value="{x:Bind ViewModel.GiftBallQuantity, Mode=TwoWay}" />
                         </Grid>
                         <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" />
@@ -614,7 +614,7 @@
                                 Minimum="0"
                                 Maximum="{x:Bind ViewModel.MaximumGiftBallRounds}"
                                 SmallChange="1"
-                                SpinButtonPlacementMode="Inline"
+                                SpinButtonPlacementMode="Compact"
                                 Value="{x:Bind ViewModel.GiftBallRounds, Mode=TwoWay}" />
                         </Grid>
                     </StackPanel>

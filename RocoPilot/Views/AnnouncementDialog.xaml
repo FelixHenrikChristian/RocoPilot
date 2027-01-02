@@ -24,54 +24,7 @@
         HorizontalScrollBarVisibility="Disabled"
         VerticalScrollBarVisibility="Auto">
         <StackPanel Padding="0,0,4,0" Spacing="10">
-            <!-- 顶部状态与刷新栏（自动弹窗聚焦模式下隐藏） -->
-            <Border
-                x:Name="HeaderBanner"
-                Padding="14,10"
-                Style="{StaticResource DialogBannerCardStyle}">
-                <Grid ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center" Spacing="2">
-                        <TextBlock
-                            x:Name="SummaryTextBlock"
-                            Style="{StaticResource DialogSectionTitleStyle}"
-                            Text="正在加载公告..." />
-                        <TextBlock
-                            x:Name="SyncTimeTextBlock"
-                            Style="{StaticResource DialogCaptionTextStyle}"
-                            Text="同步 RocoPilot 官方适配进度、已知问题与维护通知" />
-                    </StackPanel>
-                    <Button
-                        x:Name="RefreshButton"
-                        Grid.Column="1"
-                        MinHeight="30"
-                        Padding="10,4"
-                        VerticalAlignment="Center"
-                        helpers:UiMotionHelper.EnablePressScale="True"
-                        Click="OnRefreshClicked"
-                        Style="{StaticResource DialogButtonStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <ProgressRing
-                                x:Name="RefreshProgressRing"
-                                Width="13"
-                                Height="13"
-                                IsActive="False"
-                                Visibility="Collapsed" />
-                            <FontIcon
-                                x:Name="RefreshIcon"
-                                FontFamily="{StaticResource AppIconFont}"
-                                FontSize="13"
-                                Glyph="{StaticResource CatalogSyncGlyph}" />
-                            <TextBlock FontSize="12.5" Text="刷新" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
-            </Border>
-
-            <!-- 错误提示条 -->
+            <!-- 错误提示条（仅在拉取失败时显示，附带重试按钮） -->
             <Border
                 x:Name="ErrorBanner"
                 Style="{StaticResource DialogCriticalHintBarStyle}"
@@ -80,6 +33,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <FontIcon
                         Foreground="{ThemeResource SystemFillColorCriticalBrush}"
@@ -88,7 +42,28 @@
                     <TextBlock
                         x:Name="ErrorTextBlock"
                         Grid.Column="1"
+                        VerticalAlignment="Center"
                         Style="{StaticResource DialogCaptionTextStyle}" />
+                    <Button
+                        x:Name="RetryButton"
+                        Grid.Column="2"
+                        MinHeight="28"
+                        Height="28"
+                        Padding="10,0"
+                        VerticalAlignment="Center"
+                        helpers:UiMotionHelper.EnablePressScale="True"
+                        Click="OnRetryClicked"
+                        Style="{StaticResource DialogButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <ProgressRing
+                                x:Name="RetryProgressRing"
+                                Width="12"
+                                Height="12"
+                                IsActive="False"
+                                Visibility="Collapsed" />
+                            <TextBlock FontSize="12" Text="重试" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
             </Border>
 
@@ -102,6 +77,14 @@
                 Style="{StaticResource DialogCardStyle}"
                 Visibility="Collapsed">
                 <StackPanel HorizontalAlignment="Center" Spacing="6">
+                    <ProgressRing
+                        x:Name="EmptyLoadingRing"
+                        Width="18"
+                        Height="18"
+                        Margin="0,0,0,2"
+                        HorizontalAlignment="Center"
+                        IsActive="False"
+                        Visibility="Collapsed" />
                     <TextBlock
                         x:Name="EmptyTitleTextBlock"
                         HorizontalAlignment="Center"

@@ -16,9 +16,12 @@ namespace RocoPilot.Views;
 
 public sealed partial class AnnouncementDialog : AppContentDialog
 {
+    private static readonly TimeSpan OpenRefreshCooldown = TimeSpan.FromSeconds(30);
+
     private readonly IAnnouncementService _announcementService;
     private readonly HashSet<string> _newlyOpenedUnreadIds;
     private IReadOnlyList<AnnouncementEntry>? _autoPopupFocusEntries;
+    private bool _isOpen;
 
     public AnnouncementDialog(
         IAnnouncementService announcementService,
@@ -35,6 +38,7 @@ public sealed partial class AnnouncementDialog : AppContentDialog
 
     private void OnOpened(ContentDialog sender, ContentDialogOpenedEventArgs args)
     {
+        _isOpen = true;
         _announcementService.StateChanged -= AnnouncementService_StateChanged;
         _announcementService.StateChanged += AnnouncementService_StateChanged;
         if (XamlRoot is not null)
@@ -45,14 +49,51 @@ public sealed partial class AnnouncementDialog : AppContentDialog
 
         UpdateContentBounds();
         RenderState();
+
+        if (_autoPopupFocusEntries is null && ShouldRefreshOnOpen())
+        {
+            _ = RefreshSilentlyAsync();
+        }
     }
 
     private void OnClosed(ContentDialog sender, ContentDialogClosedEventArgs args)
     {
+        _isOpen = false;
         _announcementService.StateChanged -= AnnouncementService_StateChanged;
         if (XamlRoot is not null)
         {
             XamlRoot.Changed -= OnXamlRootChanged;
+        }
+    }
+
+    private bool ShouldRefreshOnOpen()
+    {
+        if (_announcementService.IsRefreshing)
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(_announcementService.LastError))
+        {
+            return true;
+        }
+
+        return _announcementService.LastSyncedAtUtc is not { } lastSynced
+            || DateTimeOffset.UtcNow - lastSynced >= OpenRefreshCooldown;
+    }
+
+    private async Task RefreshSilentlyAsync()
+    {
+        try
+        {
+            var ok = await _announcementService.RefreshAsync(notifyIfNew: false);
+            if (ok && _isOpen)
+            {
+                await _announcementService.MarkActiveAnnouncementsAsReadAsync();
+            }
+        }
+        catch
+        {
         }
     }
 
@@ -84,10 +125,9 @@ public sealed partial class AnnouncementDialog : AppContentDialog
         }
     }
 
-    private async void OnRefreshClicked(object sender, RoutedEventArgs e)
+    private async void OnRetryClicked(object sender, RoutedEventArgs e)
     {
-        await _announcementService.RefreshAsync(notifyIfNew: false);
-        await _announcementService.MarkActiveAnnouncementsAsReadAsync();
+        await RefreshSilentlyAsync();
     }
 
     private async void OnShowAllAnnouncementsClicked(object sender, RoutedEventArgs e)
@@ -133,52 +173,14 @@ public sealed partial class AnnouncementDialog : AppContentDialog
         var refreshing = _announcementService.IsRefreshing;
         var isFocusMode = _autoPopupFocusEntries is { Count: > 0 };
 
-        HeaderBanner.Visibility = isFocusMode ? Visibility.Collapsed : Visibility.Visible;
-        RefreshButton.IsEnabled = !refreshing;
-        RefreshProgressRing.IsActive = refreshing;
-        RefreshProgressRing.Visibility = refreshing ? Visibility.Visible : Visibility.Collapsed;
-        RefreshIcon.Visibility = refreshing ? Visibility.Collapsed : Visibility.Visible;
+        RetryButton.IsEnabled = !refreshing;
+        RetryProgressRing.IsActive = refreshing;
+        RetryProgressRing.Visibility = refreshing ? Visibility.Visible : Visibility.Collapsed;
 
-        if (!isFocusMode)
+        if (!isFocusMode && !string.IsNullOrWhiteSpace(_announcementService.LastError))
         {
-            if (allActive.Count == 0 && refreshing)
-            {
-                SummaryTextBlock.Text = "正在拉取最新公告...";
-            }
-            else if (allActive.Count == 0)
-            {
-                SummaryTextBlock.Text = "当前暂无公告";
-            }
-            else
-            {
-                var urgentOrImportantCount = allActive.Count(item => item.RequiresAutoPopup);
-                SummaryTextBlock.Text = urgentOrImportantCount > 0
-                    ? $"当前公告 {allActive.Count} 条 · 重点关注 {urgentOrImportantCount} 条"
-                    : $"当前公告 {allActive.Count} 条";
-            }
-
-            if (_announcementService.LastSyncedAtUtc is { } synced)
-            {
-                var localSynced = synced.ToLocalTime();
-                var sourceSuffix = _announcementService.SourceUpdatedAtUtc is { } src
-                    ? $" · 发布更新 {src.ToLocalTime():MM-dd HH:mm}"
-                    : string.Empty;
-                SyncTimeTextBlock.Text = $"同步时间 {localSynced:MM-dd HH:mm}{sourceSuffix}";
-            }
-            else
-            {
-                SyncTimeTextBlock.Text = "同步 RocoPilot 官方适配进度、已知问题与维护通知";
-            }
-
-            if (!string.IsNullOrWhiteSpace(_announcementService.LastError))
-            {
-                ErrorTextBlock.Text = _announcementService.LastError;
-                ErrorBanner.Visibility = Visibility.Visible;
-            }
-            else
-            {
-                ErrorBanner.Visibility = Visibility.Collapsed;
-            }
+            ErrorTextBlock.Text = _announcementService.LastError;
+            ErrorBanner.Visibility = Visibility.Visible;
         }
         else
         {
@@ -190,9 +192,11 @@ public sealed partial class AnnouncementDialog : AppContentDialog
         ActiveAnnouncementsPanel.Children.Clear();
         if (itemsToDisplay.Count == 0)
         {
-            EmptyTitleTextBlock.Text = refreshing ? "正在从云端同步公告..." : "当前暂无公告";
+            EmptyLoadingRing.IsActive = refreshing;
+            EmptyLoadingRing.Visibility = refreshing ? Visibility.Visible : Visibility.Collapsed;
+            EmptyTitleTextBlock.Text = refreshing ? "正在同步公告..." : "当前暂无公告";
             EmptySubtitleTextBlock.Text = refreshing
-                ? "请稍候，正在拉取最新通知。"
+                ? "请稍候，正在检查最新通知。"
                 : "有新的版本适配进度、已知问题或维护通知时会在此显示。";
             EmptyStateCard.Visibility = Visibility.Visible;
             ActiveAnnouncementsPanel.Visibility = Visibility.Collapsed;

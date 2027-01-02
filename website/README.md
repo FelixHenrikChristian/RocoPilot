@@ -50,7 +50,7 @@ config:
         link: /document/launch/overlay.html
       - title: 自动跳过
         icon: fluent-color:book-open-24
-        details: 跳过剧情、推进对话与旁白，自动选择第一项并关闭奖励弹窗。无需开启自动战斗。
+        details: 跳过剧情、推进对话与旁白，自动选择带对话气泡的第一项并关闭奖励弹窗。无需开启自动战斗。
         link: /document/realtime/auto-skip.html
       - title: 系统通知
         icon: fluent-color:alert-24

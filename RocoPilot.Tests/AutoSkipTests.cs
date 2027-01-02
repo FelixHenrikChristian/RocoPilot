@@ -284,12 +284,86 @@ public sealed class AutoSkipTests
     }
 
     [TestMethod]
+    public async Task BubbleOnSecondRowDoesNotAuthorizeTheFirstOption()
+    {
+        _controller.Enabled = true;
+        using var menu = FrameWithTemplates(("pause", 1760, 30), ("choice-1", 1420, 730),
+            ("choice-number-2", 1429, 812), ("choice-bubble", 1475, 813));
+        await Process(menu);
+        Assert.IsEmpty(_input.Actions);
+    }
+
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    [DataRow(2048)]
+    [DataRow(1152)]
+    [DataRow(1024)]
+    public async Task RecordedChoicesOnlySelectTheFirstDialogueBubble(int width)
+    {
+        _controller.Enabled = true;
+        using var menu = LoadLocal("2026-12-31/crop-sale/sam-dialogue-stalled.jpg", width);
+        using var covered = LoadLocal("2027-01-02/auto-skip/choice-behind-confirm.png", width);
+        using var options = LoadLocal("2027-01-02/auto-skip/choices-long.png", width);
+        await Process(menu);
+        await Process(covered);
+        Assert.IsEmpty(_input.Actions);
+        await Process(options);
+        await Process(options);
+        CollectionAssert.AreEqual(new[] { "1" }, _input.Actions);
+    }
+
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    [DataRow("choice-single")]
+    [DataRow("choice-single-bright")]
+    public async Task SingleChoiceWorksWithCountdownAndCursorTrail(string name)
+    {
+        _controller.Enabled = true;
+        using var choice = LoadLocal($"2027-01-02/auto-skip/{name}.png");
+        await Process(choice);
+        await Process(choice);
+        CollectionAssert.AreEqual(new[] { "1" }, _input.Actions);
+    }
+
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    public async Task ScaledCinematicSkipsAndConfirmsOnlyOnce()
+    {
+        _controller.Enabled = true;
+        using var skip = LoadLocal("2027-01-02/auto-skip/cinematic-before-confirm.png", 1152);
+        using var confirm = LoadLocal("2027-01-02/auto-skip/cinematic-confirm.png", 1152);
+        await Process(skip);
+        await Process(confirm);
+        await Process(confirm);
+        CollectionAssert.AreEqual(new[] { "Esc", "click" }, _input.Actions);
+    }
+
+    [TestMethod]
+    [TestCategory("LocalScreenshots")]
+    public async Task SimilarLengthBlackNarrationsAdvanceOnEachNewPage()
+    {
+        _controller.Enabled = true;
+        foreach (var page in new[] { "two", "three" })
+        {
+            using var start = LoadLocal($"2027-01-02/auto-skip/black-page-{page}.png");
+            using var stable = LoadLocal($"2027-01-02/auto-skip/black-page-{page}-stable.png");
+            await Process(start);
+            await Process(stable);
+        }
+        CollectionAssert.AreEqual(new[] { "current", "current" }, _input.Actions);
+    }
+
+    private static CapturedFrame LoadLocal(string path, int width = 0, [CallerFilePath] string file = "") =>
+        FlowerSeedScreenRecognizerTests.LoadFixture(
+            Path.Combine(Path.GetDirectoryName(file)!, "LocalScreenshots", path), width, width * 9 / 16);
+
+    [TestMethod]
     public async Task RewardClearsThePreviousChoice()
     {
         _controller.Enabled = true;
-        using var first = FrameWithTemplates(("choice-number-1", 1430, 730), ("choice-number-2", 1430, 812));
+        using var first = FrameWithTemplates(("choice-1", 1420, 730), ("choice-bubble", 1475, 736));
         using var reward = FrameWithTemplates(("reward", 890, 390));
-        using var next = FrameWithTemplates(("choice-number-1", 1430, 600), ("choice-number-2", 1430, 682));
+        using var next = FrameWithTemplates(("choice-1", 1420, 600), ("choice-bubble", 1475, 606));
         await Process(first);
         await Process(first);
         await Process(reward);

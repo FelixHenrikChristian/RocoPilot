@@ -132,6 +132,28 @@ internal sealed class AutoSkipController(
         if ((_skipPhase is SkipPhase.Waiting or SkipPhase.Retrying) && frame.CapturedAt - _escapeAt < ConfirmationTimeout)
             return;
 
+        // 只看第一项的键帽和紧邻的三点气泡。功能菜单的「再见」也有气泡，但在其他行。
+        var first = await Match("choice-1", 1400, 360, 140, 645, RecognitionAnchor.BottomRight,
+            .90, ImageMatchAlgorithm.OpenCvCCoeffNormalized);
+        if (first.IsMatch)
+        {
+            // 键帽左边缘可能被鼠标拖尾遮住，取数字左侧的浅色底。
+            if (!IsBright(first, first.Width / 4)) return;
+            var icon = new RecognitionRegion
+            {
+                X = first.X + first.Width,
+                Y = first.Y - (int)Math.Round(6 * scale),
+                Width = (int)Math.Round(72 * scale),
+                Height = (int)Math.Round(56 * scale)
+            };
+            var dialogue = await MatchArea("choice-bubble", icon, .86, ImageMatchAlgorithm.OpenCvCCoeffNormalized);
+            if (!dialogue.IsMatch)
+            {
+                Reset();
+                return;
+            }
+        }
+
         if (await HasSkipButton(RecognitionAnchor.TopLeft) || await HasSkipButton(RecognitionAnchor.TopRight))
         {
             // 只在原按钮仍可见、确认弹窗未出现时重试。第二次超时后继续处理对话和选项。
@@ -154,28 +176,13 @@ internal sealed class AutoSkipController(
         }
         else _skipPhase = SkipPhase.Ready;
 
-        // 选项的图标随剧情变化。先识别数字键和选项条，再判断普通对话的 Tab 提示。
-        // 选项自下向上排列，数量增加时第一项会上移。逐个验证数字候选，避免背景中的高分误匹配盖过真正的选项。
-        var firstRows = await images.FindMatchesAsync(frame,
-            Area(1360, 360, 190, 645, RecognitionAnchor.BottomRight), "2048x1152/auto-skip/choice-number-1.png",
-            5, MatchOptions(.84, ImageMatchAlgorithm.OpenCvCCoeffNormalized), cancellationToken: token);
-        foreach (var first in firstRows.Matches)
+        if (first.IsMatch)
         {
-            if (!IsActiveOption(first)) continue;
-            if (_choiceSelected) return;
-            var secondArea = new RecognitionRegion
-            {
-                X = first.X - (int)Math.Round(12 * scale),
-                Y = first.Y + (int)Math.Round(55 * scale),
-                Width = first.Width + (int)Math.Round(24 * scale),
-                Height = (int)Math.Round(65 * scale)
-            };
-            var second = await MatchArea("choice-number-2", secondArea, .84, ImageMatchAlgorithm.OpenCvCCoeffNormalized);
-            if (second.IsMatch && IsActiveOption(second))
-            {
-                await SelectFirstOptionAsync();
-                return;
-            }
+            if (_choiceSelected || !CanAct()) return;
+            await keyboard.SendSequenceAsync(hwnd, "1", AutoBattleInputExecutor.CreateOptions(settings), token);
+            _choiceSelected = true;
+            logger.LogInformation("自动跳过：已选择第一个对话选项");
+            return;
         }
 
         var hasTab = await HasTabButton(RecognitionAnchor.TopRight) || await HasTabButton(RecognitionAnchor.TopLeft);
@@ -186,50 +193,16 @@ internal sealed class AutoSkipController(
             return;
         }
 
-        // 去掉场景背景后浅色键帽占比很高。用相关性识别气泡内的点和数字，排除浅色地面。
+        // 选项还在但第一项未识别时，避免用鼠标误点其他选项。
         var bubble = await Match("choice-bubble", 1380, 710, 260, 295, RecognitionAnchor.BottomRight,
             .86, ImageMatchAlgorithm.OpenCvCCoeffNormalized);
-        if (bubble.IsMatch)
-        {
-            if (_choiceSelected) return;
-            var single = await Match("choice-1", 1360, 710, 190, 295, RecognitionAnchor.BottomRight,
-                .90, ImageMatchAlgorithm.OpenCvCCoeffNormalized);
-            if (single.IsMatch) await SelectFirstOptionAsync();
-            return;
-        }
+        if (bubble.IsMatch) return;
 
         _choiceSelected = false;
         // 对话提示仍在时，每轮识别都推进一次，允许游戏忽略首次点击后继续推进。
         if (CanAct() && await mouse.TryClickAtCurrentPositionAsync(hwnd, method, token))
         {
             logger.LogDebug("自动跳过：已单击{Type}", hasNarration ? "旁白" : "对话");
-        }
-
-        async Task SelectFirstOptionAsync()
-        {
-            if (!CanAct()) return;
-            await keyboard.SendSequenceAsync(hwnd, "1", AutoBattleInputExecutor.CreateOptions(settings), token);
-            _choiceSelected = true;
-            logger.LogInformation("自动跳过：已选择第一个对话选项");
-        }
-
-        bool IsActiveOption(ImageMatchResult number)
-        {
-            // 白色数字键帽在弹窗遮挡后会变暗。选项条右端是与图标、文字无关的深色背景。
-            var x = number.X + number.Width / 2;
-            var y = number.Y + number.Height / 2;
-            var end = x + (int)Math.Round(460 * scale);
-            if (end >= left + width) return false;
-            var pixels = frame.Pixels;
-            var badge = (y * frame.Width + x - number.Width / 2) * 4;
-            if (pixels[badge] < 170 || pixels[badge + 1] < 170 || pixels[badge + 2] < 170) return false;
-            var start = x + (int)Math.Round(300 * scale);
-            for (var column = start; column <= end; column += 4)
-            {
-                var i = (y * frame.Width + column) * 4;
-                if (pixels[i] > 75 || pixels[i + 1] > 75 || pixels[i + 2] > 75) return false;
-            }
-            return true;
         }
 
         async Task<bool> HasSkipButton(RecognitionAnchor anchor)
@@ -242,9 +215,8 @@ internal sealed class AutoSkipController(
                 skip = await MatchArea("skip", area, .82, ImageMatchAlgorithm.OpenCvCCoeffNormalized);
             if (!skip.IsMatch) return false;
 
-            // 弹窗下方仍能看见跳过图标，但已变暗。
-            var edge = (skip.Y + skip.Height / 2) * frame.Width + skip.X + (int)Math.Round(5 * scale);
-            if (frame.Pixels[edge * 4 + 1] < 170) return false;
+            // 检查白色圆边是否被弹窗压暗，避开缩小后与黑色三角形混色的像素。
+            if (!IsBright(skip, skip.Width / 12)) return false;
 
             var keyArea = new RecognitionRegion
             {
@@ -264,9 +236,9 @@ internal sealed class AutoSkipController(
             var area = Area(x, 64, 290, 78, anchor);
             // 浅色菜单与键帽底色相近，使用相关性匹配检查 Tab 字形及边缘。
             var tab = await MatchArea("tab", area, .82, ImageMatchAlgorithm.OpenCvCCoeffNormalized);
-            if (tab.IsMatch && IsBrightTab(tab)) return true;
+            if (tab.IsMatch && IsBright(tab, tab.Width / 8)) return true;
             var lightTab = await MatchArea("tab-light", area, .82, ImageMatchAlgorithm.OpenCvCCoeffNormalized);
-            if (lightTab.IsMatch && IsBrightTab(lightTab)) return true;
+            if (lightTab.IsMatch && IsBright(lightTab, lightTab.Width / 8)) return true;
 
             // 「自动」和「播放中」分别显示播放和暂停图标，连同下方的 Tab 一起匹配。
             var controls = Area(x, 8, 290, 140, anchor);
@@ -281,9 +253,9 @@ internal sealed class AutoSkipController(
             return false;
         }
 
-        bool IsBrightTab(ImageMatchResult tab)
+        bool IsBright(ImageMatchResult match, int offsetX)
         {
-            var edge = (tab.Y + tab.Height / 2) * frame.Width + tab.X + tab.Width / 8;
+            var edge = (match.Y + match.Height / 2) * frame.Width + match.X + offsetX;
             return frame.Pixels[edge * 4 + 1] >= 170;
         }
 
@@ -360,7 +332,7 @@ internal sealed class AutoSkipController(
             overlap += Math.Min(previous[i], current[i]);
             total += Math.Max(previous[i], current[i]);
         }
-        return overlap >= total * .70;
+        return overlap >= total * .80;
     }
 
     private static bool HasWhiteTextOnDarkBackground(CapturedFrame frame, RecognitionRegion region)

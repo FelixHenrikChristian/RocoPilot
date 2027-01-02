@@ -25,7 +25,7 @@ dotnet test RocoPilot.Tests -p:Platform=x64
 - `blue` 为 1920×1080 的蓝色背景对话，左上角的跳过图标和 Esc 键帽横跨两种背景色。
 - `attic` 为 1920×1080 的魔法石对话，用于验证跳过弹窗未出现时的重试和对话推进。
 - `reward` 为 1344×756 的「获得奖励」弹窗，`quest` 为 1728×972 的「任务·旅途」页面。
-- `review`、`review-full` 为「回顾 / 下次吧」对话的 1536×864 和 1920×1080 原图。
+- `review`、`review-full` 为金牌信使噜噜「回顾 / 下次吧」的 1536×864 和 1920×1080 原图，验证由玩家手动选择。
 - `time` 和 `alchemy` 分别为 1152×648 的「魔力之源」和炼金菜单，验证手动选择时无自动输入。
 - `black`、`dialogue`、`choice` 分别为黑底白字、带 Tab 的普通对话和带选项的对话，均为 1536×864。
 - `black-next` 为 1536×864 的第二段黑底白字旁白，与 `black` 连续回放，中间无亮屏帧。
@@ -33,6 +33,7 @@ dotnet test RocoPilot.Tests -p:Platform=x64
 - `world` 为 1920×1080 的大世界画面，用于验证对话结束后停止点击。
 - `chapel` 为 1920×1080 的教堂旁白，右上角同时有 Tab，底部有三点提示。
 - `short-dialogue` 为 1152×648 的普通对话，`narration` 为 1344×756 的三点旁白。
+- `star-dialogue` 为 1152×648 的星标对话，角落无 Tab，用于复现「圣剑！住手！」卡住的画面。
 
 `ChallengeRecognitionResolutionTests` 覆盖凝练印记的选中状态、数量不足提示，以及跳过回合的顺延箭头与队列变化。运行：
 

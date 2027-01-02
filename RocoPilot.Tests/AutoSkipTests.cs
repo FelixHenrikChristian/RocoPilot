@@ -186,11 +186,10 @@ public sealed class AutoSkipTests
     [TestMethod]
     [DataRow("dialogue", "current")]
     [DataRow("short-dialogue", "current")]
+    [DataRow("star-dialogue", "current")]
     [DataRow("narration", "current")]
     [DataRow("chapel", "current")]
     [DataRow("choice", "1")]
-    [DataRow("review", "1")]
-    [DataRow("review-full", "1")]
     public async Task DialogueUsesTheExpectedInput(string name, string action)
     {
         using var frame = Load(name);
@@ -201,8 +200,36 @@ public sealed class AutoSkipTests
     }
 
     [TestMethod]
+    public async Task StarDialogueRequiresThePanelAndStopsWhenTheStarDisappears()
+    {
+        using var frame = FrameWithTemplates(("dialogue-star", 1563, 1022));
+        _controller.Enabled = true;
+        await Process(frame);
+        Assert.IsEmpty(_input.Actions);
+
+        FillCreamPanel(frame, 540, 1015, 940, 60);
+        await Process(frame);
+        await Process(frame);
+        CollectionAssert.AreEqual(new[] { "current", "current" }, _input.Actions);
+
+        FillCreamPanel(frame, 1510, 990, 155, 112);
+        await Process(frame);
+        CollectionAssert.AreEqual(new[] { "current", "current" }, _input.Actions);
+
+        static void FillCreamPanel(CapturedFrame frame, int x, int y, int width, int height)
+        {
+            const uint cream = 0xFFF4EEE1;
+            var pixels = MemoryMarshal.Cast<byte, uint>(frame.Pixels.AsSpan());
+            for (var row = y; row < y + height; row++)
+                pixels.Slice(row * frame.Width + x, width).Fill(cream);
+        }
+    }
+
+    [TestMethod]
     [DataRow("alchemy")]
     [DataRow("time")]
+    [DataRow("review")]
+    [DataRow("review-full")]
     public async Task InteractionMenusWaitForManualSelection(string name)
     {
         using var menu = Load(name);
@@ -211,6 +238,20 @@ public sealed class AutoSkipTests
         await Process(menu);
         await Process(menu);
         Assert.IsEmpty(_input.Actions);
+        await Process(choice);
+        CollectionAssert.AreEqual(new[] { "1" }, _input.Actions);
+    }
+
+    [TestMethod]
+    public async Task LuluChoiceWaitsForThePlayerEvenWithAChatBubble()
+    {
+        _controller.Enabled = true;
+        using var menu = FrameWithTemplates(("lulu-name", 561, 876), ("choice-1", 1420, 730), ("choice-bubble", 1475, 736));
+        using var choice = FrameWithTemplates(("choice-1", 1420, 730), ("choice-bubble", 1475, 736));
+        await Process(menu);
+        await Process(menu);
+        Assert.IsEmpty(_input.Actions);
+
         await Process(choice);
         CollectionAssert.AreEqual(new[] { "1" }, _input.Actions);
     }

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -35,12 +37,39 @@ public sealed partial class AnnouncementDialog : AppContentDialog
     {
         _announcementService.StateChanged -= AnnouncementService_StateChanged;
         _announcementService.StateChanged += AnnouncementService_StateChanged;
+        if (XamlRoot is not null)
+        {
+            XamlRoot.Changed -= OnXamlRootChanged;
+            XamlRoot.Changed += OnXamlRootChanged;
+        }
+
+        UpdateContentBounds();
         RenderState();
     }
 
     private void OnClosed(ContentDialog sender, ContentDialogClosedEventArgs args)
     {
         _announcementService.StateChanged -= AnnouncementService_StateChanged;
+        if (XamlRoot is not null)
+        {
+            XamlRoot.Changed -= OnXamlRootChanged;
+        }
+    }
+
+    private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+    {
+        UpdateContentBounds();
+    }
+
+    private void UpdateContentBounds()
+    {
+        if (XamlRoot is null)
+        {
+            return;
+        }
+
+        AnnouncementScrollViewer.Width = Math.Clamp(XamlRoot.Size.Width - 112, 340, 512);
+        AnnouncementScrollViewer.MaxHeight = Math.Clamp(XamlRoot.Size.Height - 280, 220, 420);
     }
 
     private void AnnouncementService_StateChanged(object? sender, EventArgs e)
@@ -365,13 +394,7 @@ public sealed partial class AnnouncementDialog : AppContentDialog
             UiMotionHelper.SetEnablePressScale(linkButton, true);
             linkButton.Click += async (_, _) =>
             {
-                try
-                {
-                    await Launcher.LaunchUriAsync(targetUri);
-                }
-                catch
-                {
-                }
+                await OpenExternalLinkAsync(targetUri);
             };
 
             rootStack.Children.Add(linkButton);
@@ -396,6 +419,31 @@ public sealed partial class AnnouncementDialog : AppContentDialog
         }
 
         return string.Join(" · ", parts);
+    }
+
+    private static async Task OpenExternalLinkAsync(Uri targetUri)
+    {
+        try
+        {
+            if (await Launcher.LaunchUriAsync(targetUri))
+            {
+                return;
+            }
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(targetUri.AbsoluteUri)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+        }
     }
 
     private static Border CreatePillBadge(string text, Brush background, Brush border, Brush foreground)

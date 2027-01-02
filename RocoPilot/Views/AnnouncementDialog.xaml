@@ -17,8 +17,9 @@
     </controls:AppContentDialog.Resources>
 
     <ScrollViewer
+        x:Name="AnnouncementScrollViewer"
         Width="512"
-        MaxHeight="516"
+        MaxHeight="420"
         HorizontalScrollMode="Disabled"
         HorizontalScrollBarVisibility="Disabled"
         VerticalScrollBarVisibility="Auto">

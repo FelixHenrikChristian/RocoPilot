@@ -299,12 +299,14 @@ internal sealed class AutoSkipController(
         const int rows = 36;
         int[]? distribution = null;
         var pixels = frame.Pixels;
-        var samples = ((width + 3) / 4) * ((height + 3) / 4);
+        // 小窗口里字的笔画更细，每隔 4 像素采样容易漏掉短句。
+        var step = width <= 1024 ? 2 : 4;
+        var samples = ((width + step - 1) / step) * ((height + step - 1) / step);
         var nonDark = 0;
         var white = 0;
-        for (var y = 0; y < height; y += 4)
+        for (var y = 0; y < height; y += step)
         {
-            for (var x = 0; x < width; x += 4)
+            for (var x = 0; x < width; x += step)
             {
                 var i = ((top + y) * frame.Width + left + x) * 4;
                 if (pixels[i] < 25 && pixels[i + 1] < 25 && pixels[i + 2] < 25) continue;

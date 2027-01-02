@@ -340,13 +340,15 @@ public sealed class AutoSkipTests
 
     [TestMethod]
     [TestCategory("LocalScreenshots")]
-    public async Task SimilarLengthBlackNarrationsAdvanceOnEachNewPage()
+    [DataRow(2048)]
+    [DataRow(854)]
+    public async Task SimilarLengthBlackNarrationsAdvanceOnEachNewPage(int width)
     {
         _controller.Enabled = true;
         foreach (var page in new[] { "two", "three" })
         {
-            using var start = LoadLocal($"2027-01-02/auto-skip/black-page-{page}.png");
-            using var stable = LoadLocal($"2027-01-02/auto-skip/black-page-{page}-stable.png");
+            using var start = LoadLocal($"2027-01-02/auto-skip/black-page-{page}.png", width);
+            using var stable = LoadLocal($"2027-01-02/auto-skip/black-page-{page}-stable.png", width);
             await Process(start);
             await Process(stable);
         }

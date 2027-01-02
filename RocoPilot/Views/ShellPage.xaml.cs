@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media;
 
 using RocoPilot.Contracts.Services;
 using RocoPilot.Controls;
+using RocoPilot.Core.Announcements;
 using RocoPilot.Helpers;
 using RocoPilot.Models;
 using RocoPilot.Models.Runtime;
@@ -27,6 +28,7 @@ public sealed partial class ShellPage : Page
 
     private readonly IUpdateService _updateService;
     private readonly IRedeemCodeService _redeemCodeService;
+    private readonly IAnnouncementService _announcementService;
     private readonly IHotkeyService _hotkeyService;
     private readonly IRuntimeTaskService _runtimeTaskService;
     private readonly EncounterSeasonReminderService _seasonReminderService;
@@ -35,11 +37,15 @@ public sealed partial class ShellPage : Page
     private bool _areStartupChecksStarted;
     private bool _isRedeemCodeStartupNotified;
     private int _lastKnownUnreadRedeemCount;
+    private bool _isAnnouncementStartupHandled;
+    private int _lastKnownUnreadAnnouncementCount;
+    private bool _isAutoAnnouncementDialogShowing;
 
     public ShellPage(
         ShellViewModel viewModel,
         IUpdateService updateService,
         IRedeemCodeService redeemCodeService,
+        IAnnouncementService announcementService,
         IHotkeyService hotkeyService,
         IRuntimeTaskService runtimeTaskService,
         EncounterSeasonReminderService seasonReminderService,
@@ -49,6 +55,7 @@ public sealed partial class ShellPage : Page
         ViewModel = viewModel;
         _updateService = updateService;
         _redeemCodeService = redeemCodeService;
+        _announcementService = announcementService;
         _hotkeyService = hotkeyService;
         _runtimeTaskService = runtimeTaskService;
         _seasonReminderService = seasonReminderService;
@@ -120,6 +127,8 @@ public sealed partial class ShellPage : Page
         _runtimeTaskService.StateChanged += RuntimeTaskService_StateChanged;
         _redeemCodeService.StateChanged -= RedeemCodeService_StateChanged;
         _redeemCodeService.StateChanged += RedeemCodeService_StateChanged;
+        _announcementService.StateChanged -= AnnouncementService_StateChanged;
+        _announcementService.StateChanged += AnnouncementService_StateChanged;
 
         KeyboardAccelerators.Add(BuildKeyboardAccelerator(VirtualKey.Left, VirtualKeyModifiers.Menu));
         KeyboardAccelerators.Add(BuildKeyboardAccelerator(VirtualKey.GoBack));
@@ -130,6 +139,7 @@ public sealed partial class ShellPage : Page
         App.MainWindow.Activated -= MainWindow_Activated;
         _runtimeTaskService.StateChanged -= RuntimeTaskService_StateChanged;
         _redeemCodeService.StateChanged -= RedeemCodeService_StateChanged;
+        _announcementService.StateChanged -= AnnouncementService_StateChanged;
     }
 
     private void RuntimeTaskService_StateChanged(object? sender, RuntimeTaskStateChangedEventArgs e)
@@ -211,9 +221,154 @@ public sealed partial class ShellPage : Page
         _areStartupChecksStarted = true;
 
         _ = InitializeRedeemCodesOnStartupAsync();
+        var announcementInitTask = InitializeAnnouncementsOnStartupAsync();
         await ShowHotkeyStartupWarningAsync();
         await ShowSeasonReminderOnStartupAsync();
+        await PresentStartupAnnouncementsAsync(announcementInitTask);
         await CheckForUpdatesOnStartupAsync();
+    }
+
+    private async Task InitializeAnnouncementsOnStartupAsync()
+    {
+        try
+        {
+            await _announcementService.InitializeAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "启动时拉取公告失败");
+        }
+    }
+
+    private async Task PresentStartupAnnouncementsAsync(Task announcementInitTask)
+    {
+        try
+        {
+            await announcementInitTask;
+            var pendingPopupItems = _announcementService.GetPendingAutoPopupAnnouncements();
+            if (pendingPopupItems.Count > 0)
+            {
+                await TryShowAutoAnnouncementDialogAsync(pendingPopupItems);
+            }
+            else if (_announcementService.UnreadActiveCount > 0)
+            {
+                ShowUnreadAnnouncementsToast(_announcementService.UnreadActiveCount);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "启动时展示公告提醒失败");
+        }
+        finally
+        {
+            Volatile.Write(ref _lastKnownUnreadAnnouncementCount, _announcementService.UnreadActiveCount);
+            Volatile.Write(ref _isAnnouncementStartupHandled, true);
+        }
+    }
+
+    private void AnnouncementService_StateChanged(object? sender, EventArgs e)
+    {
+        if (!Volatile.Read(ref _isAnnouncementStartupHandled))
+        {
+            return;
+        }
+
+        void HandleChange()
+        {
+            var pendingPopupItems = _announcementService.GetPendingAutoPopupAnnouncements();
+            if (pendingPopupItems.Count > 0 && !_isAutoAnnouncementDialogShowing)
+            {
+                _ = TryShowAutoAnnouncementDialogAsync(pendingPopupItems);
+                return;
+            }
+
+            var unreadCount = _announcementService.UnreadActiveCount;
+            var previousCount = Interlocked.Exchange(ref _lastKnownUnreadAnnouncementCount, unreadCount);
+            if (unreadCount > previousCount)
+            {
+                ShowUnreadAnnouncementsToast(unreadCount);
+            }
+        }
+
+        if (DispatcherQueue.HasThreadAccess)
+        {
+            HandleChange();
+        }
+        else
+        {
+            DispatcherQueue.TryEnqueue(HandleChange);
+        }
+    }
+
+    private async Task TryShowAutoAnnouncementDialogAsync(IReadOnlyList<AnnouncementEntry> pendingPopupItems)
+    {
+        if (_isAutoAnnouncementDialogShowing || pendingPopupItems.Count == 0 || XamlRoot is null)
+        {
+            return;
+        }
+
+        if (AppContentDialog.IsAnyDialogOpen(XamlRoot))
+        {
+            ShowUnreadAnnouncementsToast(
+                _announcementService.UnreadActiveCount,
+                highestLevel: pendingPopupItems.Max(item => item.Level));
+            return;
+        }
+
+        _isAutoAnnouncementDialogShowing = true;
+        try
+        {
+            var unreadSnapshot = _announcementService.GetUnreadActiveAnnouncementIds();
+            var shownIds = pendingPopupItems.Select(item => item.Id).ToArray();
+            await _announcementService.MarkAnnouncementsAsReadAsync(shownIds);
+            Volatile.Write(ref _lastKnownUnreadAnnouncementCount, _announcementService.UnreadActiveCount);
+
+            var dialog = new AnnouncementDialog(
+                _announcementService,
+                unreadSnapshot,
+                pendingPopupItems)
+            {
+                XamlRoot = XamlRoot,
+                RequestedTheme = ActualTheme
+            };
+
+            await dialog.ShowAsync();
+        }
+        finally
+        {
+            Volatile.Write(ref _lastKnownUnreadAnnouncementCount, _announcementService.UnreadActiveCount);
+            _isAutoAnnouncementDialogShowing = false;
+        }
+    }
+
+    private void ShowUnreadAnnouncementsToast(
+        int unreadCount,
+        AnnouncementLevel highestLevel = AnnouncementLevel.Normal)
+    {
+        if (unreadCount <= 0)
+        {
+            return;
+        }
+
+        var severity = highestLevel switch
+        {
+            AnnouncementLevel.Urgent => InfoBarSeverity.Error,
+            AnnouncementLevel.Important => InfoBarSeverity.Warning,
+            _ => InfoBarSeverity.Informational
+        };
+
+        var title = highestLevel switch
+        {
+            AnnouncementLevel.Urgent => "发现紧急公告",
+            AnnouncementLevel.Important => "发现重要公告",
+            _ => unreadCount == 1 ? "发现新公告" : $"发现 {unreadCount} 条新公告"
+        };
+
+        _inAppToastService.Show(
+            severity,
+            title,
+            "点击启动页封面左上角「公告」按钮可查看详情。",
+            TimeSpan.FromSeconds(8));
     }
 
     private async Task InitializeRedeemCodesOnStartupAsync()

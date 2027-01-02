@@ -1,0 +1,55 @@
+name: Sync Announcements to R2
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/announcements/**'
+      - '.github/workflows/sync-announcements.yml'
+  pull_request:
+    paths:
+      - '.github/announcements/**'
+      - '.github/workflows/sync-announcements.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: 20049c2f69ed4c795000cb90655ca4d4
+  CLOUDFLARE_BUCKET_NAME: rocopilot-release
+
+jobs:
+  sync_announcements:
+    name: Validate and sync announcements.json
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate and build announcements.json
+        run: |
+          python3 .github/announcements/build_feed.py \
+            --source-dir .github/announcements \
+            --output "${RUNNER_TEMP}/announcements.json"
+
+      - name: Install AWS CLI
+        if: github.event_name != 'pull_request'
+        run: |
+          python3 -m pip install --user awscli
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Upload announcements.json to R2
+        if: github.event_name != 'pull_request'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          aws s3 cp "${RUNNER_TEMP}/announcements.json" \
+            "s3://${CLOUDFLARE_BUCKET_NAME}/announcements.json" \
+            --content-type "application/json; charset=utf-8" \
+            --cache-control "no-cache" \
+            --endpoint-url "https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"

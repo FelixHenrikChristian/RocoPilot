@@ -16,9 +16,11 @@ using RocoPilot.Core.Contracts.Services;
 using RocoPilot.Core.Services;
 using RocoPilot.Helpers;
 using RocoPilot.Models;
+using RocoPilot.Models.Announcements;
 using RocoPilot.Models.RedeemCodes;
 using RocoPilot.Notifications;
 using RocoPilot.Services;
+using RocoPilot.Services.Announcements;
 using RocoPilot.Services.Capture;
 using RocoPilot.Services.Capture.Backends;
 using RocoPilot.Services.Encounters;
@@ -132,6 +134,7 @@ public partial class App : Application
             services.AddSingleton<IClipboardTextService, Win32ClipboardTextService>();
             services.AddSingleton<IRedeemWindowFinder, RedeemWindowFinder>();
             services.AddSingleton<IRedeemCodeService, RedeemCodeService>();
+            services.AddSingleton<IAnnouncementService, AnnouncementService>();
             services.AddSingleton<RedeemCodeRunner>();
             services.AddSingleton<IManualChallengeRunner, ManualChallengeRunner>();
             services.AddSingleton<IInterceptionDriverService, InterceptionDriverService>();
@@ -217,6 +220,7 @@ public partial class App : Application
             services.Configure<LocalSettingsOptions>(context.Configuration.GetSection(nameof(LocalSettingsOptions)));
             services.Configure<UpdateSourceOptions>(context.Configuration.GetSection(nameof(UpdateSourceOptions)));
             services.Configure<RedeemCodeSourceOptions>(context.Configuration.GetSection(nameof(RedeemCodeSourceOptions)));
+            services.Configure<AnnouncementSourceOptions>(context.Configuration.GetSection(nameof(AnnouncementSourceOptions)));
         }).
         Build();
 

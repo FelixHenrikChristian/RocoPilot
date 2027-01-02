@@ -75,6 +75,7 @@ public sealed class RuntimeCoordinatorTests
             coordinator,
             tasks,
             new RedeemCodeStub(),
+            new AnnouncementStub(),
             new InfoOverlayStub(),
             new TextRecognitionStub(),
             NullLogger<MainViewModel>.Instance);
@@ -103,7 +104,6 @@ public sealed class RuntimeCoordinatorTests
         Assert.IsFalse(coordinator.IsRunning);
         Assert.IsFalse(mainViewModel.IsRealtimeCaptureRunning);
         Assert.AreEqual("启动", mainViewModel.StartStopButtonText);
-        Assert.AreEqual("待机中", mainViewModel.RealtimeStatusText);
         Assert.IsTrue(mainViewModel.IsLaunchConfigurationEnabled);
         Assert.IsNull(uid.PendingConfirmation);
         CollectionAssert.AreEqual(
@@ -218,6 +218,27 @@ public sealed class RuntimeCoordinatorTests
     private sealed class NoticeStub : IInfoOverlayNotificationService
     {
         public void UpdateUidNotice(InfoOverlayNotice? notice) { }
+    }
+
+    private sealed class AnnouncementStub : IAnnouncementService
+    {
+        public event EventHandler? StateChanged { add { } remove { } }
+        public IReadOnlyList<RocoPilot.Core.Announcements.AnnouncementEntry> ActiveAnnouncements => [];
+        public IReadOnlyList<RocoPilot.Core.Announcements.AnnouncementEntry> ArchivedAnnouncements => [];
+        public bool HasUnreadActiveAnnouncements => false;
+        public int UnreadActiveCount => 0;
+        public RocoPilot.Core.Announcements.AnnouncementLevel HighestUnreadLevel => RocoPilot.Core.Announcements.AnnouncementLevel.Normal;
+        public bool IsRefreshing => false;
+        public DateTimeOffset? LastSyncedAtUtc => null;
+        public DateTimeOffset? SourceUpdatedAtUtc => null;
+        public string? LastError => null;
+        public IReadOnlyCollection<string> GetUnreadActiveAnnouncementIds() => [];
+        public IReadOnlyList<RocoPilot.Core.Announcements.AnnouncementEntry> GetPendingAutoPopupAnnouncements() => [];
+        public Task InitializeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<bool> RefreshAsync(bool notifyIfNew = true, CancellationToken cancellationToken = default) => Task.FromResult(true);
+        public Task MarkActiveAnnouncementsAsReadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task MarkAnnouncementsAsReadAsync(IEnumerable<string> announcementIds, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task MarkAutoPopupShownAsync(IEnumerable<string> announcementIds, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     private sealed class RedeemCodeStub : IRedeemCodeService

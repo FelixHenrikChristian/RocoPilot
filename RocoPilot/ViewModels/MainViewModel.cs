@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 
 using RocoPilot.Contracts.Services;
 using RocoPilot.Contracts.Services.TextRecognition;
+using RocoPilot.Core.Announcements;
 using RocoPilot.Core.RedeemCodes;
 using RocoPilot.Models.Capture;
 using RocoPilot.Models.Overlay;
@@ -20,6 +21,7 @@ public partial class MainViewModel : ObservableRecipient
     private readonly IRuntimeTaskService _runtimeTaskService;
     private readonly IIndependentTaskService _independentTaskService;
     private readonly IRedeemCodeService _redeemCodeService;
+    private readonly IAnnouncementService _announcementService;
     private readonly IInfoOverlayService _infoOverlayService;
     private readonly ITextRecognitionService _textRecognitionService;
     private readonly IInAppToastService? _inAppToastService;
@@ -70,7 +72,6 @@ public partial class MainViewModel : ObservableRecipient
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StartStopButtonText))]
     [NotifyPropertyChangedFor(nameof(StartStopButtonGlyph))]
-    [NotifyPropertyChangedFor(nameof(RealtimeStatusText))]
     [NotifyPropertyChangedFor(nameof(IsLaunchConfigurationEnabled))]
     public partial bool IsRealtimeCaptureRunning { get; set; }
 
@@ -139,21 +140,50 @@ public partial class MainViewModel : ObservableRecipient
     [NotifyPropertyChangedFor(nameof(RedeemCodeButtonToolTip))]
     public partial int UnreadRedeemCodeCount { get; set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnreadAnnouncements))]
+    [NotifyPropertyChangedFor(nameof(AnnouncementButtonToolTip))]
+    public partial int UnreadAnnouncementCount { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AnnouncementButtonToolTip))]
+    public partial AnnouncementLevel HighestUnreadAnnouncementLevel { get; set; }
+
     public bool HasUnreadRedeemCodes => UnreadRedeemCodeCount > 0;
+
+    public bool HasUnreadAnnouncements => UnreadAnnouncementCount > 0;
 
     public string RedeemCodeButtonToolTip => HasUnreadRedeemCodes
         ? $"发现 {UnreadRedeemCodeCount} 个新兑换码，点击查看并一键兑换"
         : "兑换码（查看可用兑换码与一键兑换）";
 
+    public string AnnouncementButtonToolTip
+    {
+        get
+        {
+            if (!HasUnreadAnnouncements)
+            {
+                return "公告（查看版本适配进度、已知问题与维护通知）";
+            }
+
+            return HighestUnreadAnnouncementLevel switch
+            {
+                AnnouncementLevel.Urgent => $"有 {UnreadAnnouncementCount} 条未读公告（含紧急公告），点击立即查看",
+                AnnouncementLevel.Important => $"有 {UnreadAnnouncementCount} 条未读公告（含重要公告），点击查看",
+                _ => $"发现 {UnreadAnnouncementCount} 条未读新公告，点击查看"
+            };
+        }
+    }
+
     public bool IsIndependentTaskRunning => _independentTaskService.IsRunning;
 
     public IRedeemCodeService RedeemCodeService => _redeemCodeService;
 
+    public IAnnouncementService AnnouncementService => _announcementService;
+
     public string StartStopButtonText => IsRealtimeCaptureRunning ? "停止" : "启动";
 
     public string StartStopButtonGlyph => IsRealtimeCaptureRunning ? "\uF2D9" : "\uE768";
-
-    public string RealtimeStatusText => IsRealtimeCaptureRunning ? "已启动" : "待机中";
 
     public bool IsLaunchConfigurationEnabled => !IsRealtimeCaptureRunning;
 
@@ -169,6 +199,7 @@ public partial class MainViewModel : ObservableRecipient
         IRuntimeTaskService runtimeTaskService,
         IIndependentTaskService independentTaskService,
         IRedeemCodeService redeemCodeService,
+        IAnnouncementService announcementService,
         IInfoOverlayService infoOverlayService,
         ITextRecognitionService textRecognitionService,
         ILogger<MainViewModel> logger,
@@ -177,14 +208,16 @@ public partial class MainViewModel : ObservableRecipient
         _runtimeTaskService = runtimeTaskService;
         _independentTaskService = independentTaskService;
         _redeemCodeService = redeemCodeService;
+        _announcementService = announcementService;
         _infoOverlayService = infoOverlayService;
         _textRecognitionService = textRecognitionService;
         _inAppToastService = inAppToastService;
         _logger = logger;
-        _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
+        _dispatcherQueue = TryGetCurrentDispatcherQueue();
         _runtimeTaskService.SettingsChanged += RuntimeTaskService_SettingsChanged;
         _runtimeTaskService.StateChanged += RuntimeTaskService_StateChanged;
         _redeemCodeService.StateChanged += RedeemCodeService_StateChanged;
+        _announcementService.StateChanged += AnnouncementService_StateChanged;
         _isApplyingRuntimeTaskSettings = true;
         IsInfoOverlayEnabled = true;
         IsInfoOverlayLocked = true;
@@ -200,6 +233,8 @@ public partial class MainViewModel : ObservableRecipient
         SelectedOverlayMaterial = FindOverlayMaterial(_runtimeTaskService.InfoOverlayMaterial);
         IsRealtimeCaptureRunning = _runtimeTaskService.IsRunning;
         UnreadRedeemCodeCount = _redeemCodeService.UnreadActiveCount;
+        UnreadAnnouncementCount = _announcementService.UnreadActiveCount;
+        HighestUnreadAnnouncementLevel = _announcementService.HighestUnreadLevel;
         if (_runtimeTaskService.CurrentState is { } currentState)
         {
             IsMaskOverlayEnabled = currentState.Options.RecognitionOverlayEnabled;
@@ -411,6 +446,23 @@ public partial class MainViewModel : ObservableRecipient
         _dispatcherQueue.TryEnqueue(Sync);
     }
 
+    private void AnnouncementService_StateChanged(object? sender, EventArgs e)
+    {
+        void Sync()
+        {
+            UnreadAnnouncementCount = _announcementService.UnreadActiveCount;
+            HighestUnreadAnnouncementLevel = _announcementService.HighestUnreadLevel;
+        }
+
+        if (_dispatcherQueue is null || _dispatcherQueue.HasThreadAccess)
+        {
+            Sync();
+            return;
+        }
+
+        _dispatcherQueue.TryEnqueue(Sync);
+    }
+
     public async Task StartRedeemCodesAsync(IReadOnlyList<RedeemCodeEntry> codes)
     {
         var result = await _independentTaskService.StartRedeemCodesAsync(codes);
@@ -466,6 +518,17 @@ public partial class MainViewModel : ObservableRecipient
             ?? OverlayMaterials.First(option => option.Material == InfoOverlayAppearance.DefaultMaterial);
     }
 
+    private static DispatcherQueue? TryGetCurrentDispatcherQueue()
+    {
+        try
+        {
+            return DispatcherQueue.GetForCurrentThread();
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            return null;
+        }
+    }
 }
 
 public sealed record KeyboardInputMethodOption(KeyboardInputMethod Method, string Name, string Description);

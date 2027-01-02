@@ -1,0 +1,151 @@
+<controls:AppContentDialog
+    x:Class="RocoPilot.Views.AnnouncementDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:RocoPilot.Controls"
+    xmlns:helpers="using:RocoPilot.Helpers"
+    Title="公告"
+    TitleGlyph="&#xE789;"
+    Tone="Accent"
+    CloseButtonText="关闭"
+    DefaultButton="Close"
+    Opened="OnOpened"
+    Closed="OnClosed">
+
+    <controls:AppContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">600</x:Double>
+    </controls:AppContentDialog.Resources>
+
+    <ScrollViewer
+        Width="512"
+        MaxHeight="516"
+        HorizontalScrollMode="Disabled"
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="0,0,4,0" Spacing="10">
+            <!-- 顶部状态与刷新栏（自动弹窗聚焦模式下隐藏） -->
+            <Border
+                x:Name="HeaderBanner"
+                Padding="14,10"
+                Style="{StaticResource DialogBannerCardStyle}">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock
+                            x:Name="SummaryTextBlock"
+                            Style="{StaticResource DialogSectionTitleStyle}"
+                            Text="正在加载公告..." />
+                        <TextBlock
+                            x:Name="SyncTimeTextBlock"
+                            Style="{StaticResource DialogCaptionTextStyle}"
+                            Text="同步 RocoPilot 官方适配进度、已知问题与维护通知" />
+                    </StackPanel>
+                    <Button
+                        x:Name="RefreshButton"
+                        Grid.Column="1"
+                        MinHeight="30"
+                        Padding="10,4"
+                        VerticalAlignment="Center"
+                        helpers:UiMotionHelper.EnablePressScale="True"
+                        Click="OnRefreshClicked"
+                        Style="{StaticResource DialogButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <ProgressRing
+                                x:Name="RefreshProgressRing"
+                                Width="13"
+                                Height="13"
+                                IsActive="False"
+                                Visibility="Collapsed" />
+                            <FontIcon
+                                x:Name="RefreshIcon"
+                                FontFamily="{StaticResource AppIconFont}"
+                                FontSize="13"
+                                Glyph="{StaticResource CatalogSyncGlyph}" />
+                            <TextBlock FontSize="12.5" Text="刷新" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- 错误提示条 -->
+            <Border
+                x:Name="ErrorBanner"
+                Style="{StaticResource DialogCriticalHintBarStyle}"
+                Visibility="Collapsed">
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon
+                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                        Glyph="&#xEA39;"
+                        Style="{StaticResource DialogRowIconStyle}" />
+                    <TextBlock
+                        x:Name="ErrorTextBlock"
+                        Grid.Column="1"
+                        Style="{StaticResource DialogCaptionTextStyle}" />
+                </Grid>
+            </Border>
+
+            <!-- 当前有效公告列表 -->
+            <StackPanel x:Name="ActiveAnnouncementsPanel" Spacing="10" />
+
+            <!-- 空状态卡片 -->
+            <Border
+                x:Name="EmptyStateCard"
+                Padding="16,24"
+                Style="{StaticResource DialogCardStyle}"
+                Visibility="Collapsed">
+                <StackPanel HorizontalAlignment="Center" Spacing="6">
+                    <TextBlock
+                        x:Name="EmptyTitleTextBlock"
+                        HorizontalAlignment="Center"
+                        FontSize="13.5"
+                        FontWeight="SemiBold"
+                        Text="当前暂无公告" />
+                    <TextBlock
+                        x:Name="EmptySubtitleTextBlock"
+                        HorizontalAlignment="Center"
+                        Style="{StaticResource DialogCaptionTextStyle}"
+                        Text="有新的版本适配进度、已知问题或维护通知时会在此显示。"
+                        TextAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- 自动弹窗聚焦模式下，若还有其他公告可点击原地展开全部 -->
+            <Button
+                x:Name="ShowAllAnnouncementsButton"
+                HorizontalAlignment="Stretch"
+                helpers:UiMotionHelper.EnablePressScale="True"
+                Click="OnShowAllAnnouncementsClicked"
+                Style="{StaticResource DialogButtonStyle}"
+                Visibility="Collapsed" />
+
+            <!-- 历史归档公告（默认折叠） -->
+            <Expander
+                x:Name="ArchivedExpander"
+                Padding="0"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                IsExpanded="False"
+                Visibility="Collapsed">
+                <Expander.Header>
+                    <TextBlock
+                        x:Name="ArchivedHeaderTextBlock"
+                        FontSize="12.5"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="历史公告" />
+                </Expander.Header>
+                <StackPanel
+                    x:Name="ArchivedAnnouncementsPanel"
+                    Padding="0,8,0,0"
+                    Spacing="8" />
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</controls:AppContentDialog>

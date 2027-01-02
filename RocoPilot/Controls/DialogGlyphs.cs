@@ -22,6 +22,7 @@ public static class DialogGlyphs
     public static readonly string Restart = G(0xE777);
     public static readonly string Computer = G(0xE770);
     public static readonly string Cloud = G(0xE753);
+    public static readonly string Megaphone = G(0xE789);
 
     private static string G(int codePoint) => char.ConvertFromUtf32(codePoint);
 }

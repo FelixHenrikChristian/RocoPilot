@@ -211,6 +211,41 @@ const statisticsData = {
   DeletedAccounts: {},
 }
 
+const demoAnnouncementFeed = {
+  SchemaVersion: 1,
+  UpdatedAtUtc: '2027-01-01T12:00:00Z',
+  Announcements: [
+    {
+      Id: 'demo-s6-ready',
+      Title: 'S6 赛季适配说明',
+      Content: '已完成 **S6 赛季** 奇遇计数与自动战斗适配：\n\n- 新精灵收录可在「实时」页点击 **同步图鉴数据** 更新。\n- 运行自动挑战与一键兑换时请保持游戏窗口位于前台且为 `16:9` 分辨率。',
+      Level: 'important',
+      IsPinned: true,
+      IsArchived: false,
+      PublishedAtUtc: '2027-01-01T04:00:00Z',
+      LinkText: '查看使用文档',
+      LinkUrl: 'https://felixhenrikchristian.github.io/RocoPilot/document/',
+    },
+    {
+      Id: 'demo-redeem-sync',
+      Title: '兑换码与日常清单提示',
+      Content: '封面右上角礼包入口支持每日同步最新可用兑换码，可在启动会话后一键自动领取。',
+      Level: 'normal',
+      IsPinned: false,
+      IsArchived: false,
+      PublishedAtUtc: '2026-12-28T10:00:00Z',
+    },
+  ],
+}
+
+const announcementState = {
+  ReadAnnouncementIds: ['demo-s6-ready', 'demo-redeem-sync'],
+  AutoShownAnnouncementIds: ['demo-s6-ready'],
+  NotifiedAnnouncementIds: ['demo-s6-ready', 'demo-redeem-sync'],
+  LastSyncedAtUtc: '2027-01-01T12:05:00Z',
+  CachedFeed: demoAnnouncementFeed,
+}
+
 const localSettings = {
   AppBackgroundRequestedTheme: JSON.stringify('Dark'),
   AppAccentPalette: JSON.stringify('Amber'),
@@ -225,8 +260,10 @@ const localSettings = {
   AutoBattleSettings: JSON.stringify(autoBattle),
   DailyTaskSettings: JSON.stringify(dailySettings),
   StatisticsData: JSON.stringify(statisticsData),
+  AnnouncementState: JSON.stringify(announcementState),
 }
 
 const outPath = path.join(outDir, 'LocalSettings.json')
 fs.writeFileSync(outPath, JSON.stringify(localSettings, null, 2), 'utf-8')
+fs.writeFileSync(path.join(outDir, 'demo-announcements.json'), JSON.stringify(demoAnnouncementFeed, null, 2), 'utf-8')
 console.log(`[demo-settings] Wrote isolated demo data (${mode}) -> ${outPath}`)

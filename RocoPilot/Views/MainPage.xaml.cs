@@ -6,6 +6,8 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 
 using RocoPilot.Contracts.Services;
+using RocoPilot.Controls;
+using RocoPilot.Core.Announcements;
 using RocoPilot.Helpers;
 using RocoPilot.Seasonal;
 using RocoPilot.Services;
@@ -21,14 +23,13 @@ public sealed partial class MainPage : Page
     private const double CoverAspectRatio = 5.0 / 2.0;
     private const double MinCoverHeight = 176.0;
     private const double MaxCoverHeight = 272.0;
-    private static readonly Color IdleStatusDotColor = Color.FromArgb(0xFF, 0x9C, 0xA3, 0xAF);
-    private static readonly Color RunningStatusDotColor = Color.FromArgb(0xFF, 0x34, 0xD3, 0x99);
     private static readonly Color IdleStatusBorderColor = Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF);
-    private static readonly Color RunningStatusBorderColor = Color.FromArgb(0x4D, 0x34, 0xD3, 0x99);
-    private static readonly Color IdleGiftIconColor = Color.FromArgb(0xFF, 0xF3, 0xF5, 0xF8);
+    private static readonly Color IdleCoverButtonForegroundColor = Color.FromArgb(0xFF, 0xF3, 0xF5, 0xF8);
+    private static readonly Color UrgentUnreadColor = Color.FromArgb(0xFF, 0xF8, 0x71, 0x71);
     private readonly IInterceptionDriverService _interceptionDriverService;
     private readonly IThemeSelectorService _themeSelectorService;
     private bool _isRedeemCodeDialogOpen;
+    private bool _isAnnouncementDialogOpen;
     private KeyboardInputMethodOption? _confirmedKeyboardInputMethod;
     private bool _isKeyboardInputMethodSelectionReady;
     private bool _isRestoringKeyboardInputMethodSelection;
@@ -77,7 +78,7 @@ public sealed partial class MainPage : Page
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
         ApplyCoverImage(ReleaseNotesHtmlHelper.ResolveIsDarkTheme(this));
-        UpdateRealtimeStatusIndicator(ViewModel.IsRealtimeCaptureRunning);
+        UpdateAnnouncementIndicator(ViewModel.HasUnreadAnnouncements, ViewModel.HighestUnreadAnnouncementLevel);
         UpdateRedeemCodeIndicator(ViewModel.HasUnreadRedeemCodes);
 
         if (_isRuntimeSettingsLoaded)
@@ -89,7 +90,6 @@ public sealed partial class MainPage : Page
         await ViewModel.LoadRuntimeTaskSettingsAsync();
         _confirmedKeyboardInputMethod = ViewModel.SelectedKeyboardInputMethod;
         _isKeyboardInputMethodSelectionReady = true;
-        UpdateRealtimeStatusIndicator(ViewModel.IsRealtimeCaptureRunning);
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -98,15 +98,18 @@ public sealed partial class MainPage : Page
         AppAccentPaletteManager.PaletteChanged -= OnAccentPaletteChanged;
         SeasonalThemeManager.StateChanged -= OnSeasonalStateChanged;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
-        UiMotionHelper.SetBreathing(RealtimeStatusDotHalo, isActive: false);
+        UiMotionHelper.SetBreathing(AnnouncementDotHalo, isActive: false);
         UiMotionHelper.SetBreathing(RedeemCodeDotHalo, isActive: false);
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.IsRealtimeCaptureRunning) or null)
+        if (e.PropertyName is nameof(MainViewModel.UnreadAnnouncementCount)
+            or nameof(MainViewModel.HasUnreadAnnouncements)
+            or nameof(MainViewModel.HighestUnreadAnnouncementLevel)
+            or null)
         {
-            UpdateRealtimeStatusIndicator(ViewModel.IsRealtimeCaptureRunning);
+            UpdateAnnouncementIndicator(ViewModel.HasUnreadAnnouncements, ViewModel.HighestUnreadAnnouncementLevel);
         }
 
         if (e.PropertyName is nameof(MainViewModel.UnreadRedeemCodeCount) or nameof(MainViewModel.HasUnreadRedeemCodes) or null)
@@ -117,13 +120,19 @@ public sealed partial class MainPage : Page
 
     private void OnAccentPaletteChanged(object? sender, BrandPaletteColors colors)
     {
+        void RefreshIndicators()
+        {
+            UpdateAnnouncementIndicator(ViewModel.HasUnreadAnnouncements, ViewModel.HighestUnreadAnnouncementLevel);
+            UpdateRedeemCodeIndicator(ViewModel.HasUnreadRedeemCodes);
+        }
+
         if (DispatcherQueue.HasThreadAccess)
         {
-            UpdateRedeemCodeIndicator(ViewModel.HasUnreadRedeemCodes);
+            RefreshIndicators();
         }
         else
         {
-            DispatcherQueue.TryEnqueue(() => UpdateRedeemCodeIndicator(ViewModel.HasUnreadRedeemCodes));
+            DispatcherQueue.TryEnqueue(RefreshIndicators);
         }
     }
 
@@ -139,6 +148,51 @@ public sealed partial class MainPage : Page
         }
     }
 
+    private void UpdateAnnouncementIndicator(bool hasUnread, AnnouncementLevel highestLevel)
+    {
+        var highlightColor = highestLevel == AnnouncementLevel.Urgent
+            ? UrgentUnreadColor
+            : AppAccentPaletteManager.CurrentPaletteColors.DarkFillDefault;
+        var litBorder = Color.FromArgb(0xB8, highlightColor.R, highlightColor.G, highlightColor.B);
+        var haloColor = Color.FromArgb(0x6B, highlightColor.R, highlightColor.G, highlightColor.B);
+
+        AnnouncementButton.BorderBrush = new SolidColorBrush(hasUnread ? litBorder : IdleStatusBorderColor);
+        AnnouncementButtonIcon.Foreground = new SolidColorBrush(hasUnread ? highlightColor : IdleCoverButtonForegroundColor);
+        AnnouncementDotCore.Fill = new SolidColorBrush(highlightColor);
+        AnnouncementDotHalo.Fill = new SolidColorBrush(haloColor);
+        AnnouncementDotContainer.Visibility = hasUnread ? Visibility.Visible : Visibility.Collapsed;
+        UiMotionHelper.SetBreathing(AnnouncementDotHalo, isActive: hasUnread);
+    }
+
+    private async void AnnouncementButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isAnnouncementDialogOpen || XamlRoot is null || AppContentDialog.IsAnyDialogOpen(XamlRoot))
+        {
+            return;
+        }
+
+        _isAnnouncementDialogOpen = true;
+        try
+        {
+            var unreadSnapshot = ViewModel.AnnouncementService.GetUnreadActiveAnnouncementIds();
+            await ViewModel.AnnouncementService.MarkActiveAnnouncementsAsReadAsync();
+
+            var dialog = new AnnouncementDialog(
+                ViewModel.AnnouncementService,
+                unreadSnapshot)
+            {
+                XamlRoot = XamlRoot,
+                RequestedTheme = ActualTheme
+            };
+
+            await dialog.ShowAsync();
+        }
+        finally
+        {
+            _isAnnouncementDialogOpen = false;
+        }
+    }
+
     private void UpdateRedeemCodeIndicator(bool hasUnread)
     {
         var accent = AppAccentPaletteManager.CurrentPaletteColors.DarkFillDefault;
@@ -146,7 +200,7 @@ public sealed partial class MainPage : Page
         var haloColor = Color.FromArgb(0x6B, accent.R, accent.G, accent.B);
 
         RedeemCodesButton.BorderBrush = new SolidColorBrush(hasUnread ? litBorder : IdleStatusBorderColor);
-        RedeemCodeGiftIcon.Foreground = new SolidColorBrush(hasUnread ? accent : IdleGiftIconColor);
+        RedeemCodeGiftIcon.Foreground = new SolidColorBrush(hasUnread ? accent : IdleCoverButtonForegroundColor);
         RedeemCodeDotCore.Fill = new SolidColorBrush(accent);
         RedeemCodeDotHalo.Fill = new SolidColorBrush(haloColor);
         RedeemCodeDotContainer.Visibility = hasUnread ? Visibility.Visible : Visibility.Collapsed;
@@ -155,7 +209,7 @@ public sealed partial class MainPage : Page
 
     private async void RedeemCodesButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_isRedeemCodeDialogOpen || XamlRoot is null)
+        if (_isRedeemCodeDialogOpen || XamlRoot is null || AppContentDialog.IsAnyDialogOpen(XamlRoot))
         {
             return;
         }
@@ -187,13 +241,6 @@ public sealed partial class MainPage : Page
         {
             _isRedeemCodeDialogOpen = false;
         }
-    }
-
-    private void UpdateRealtimeStatusIndicator(bool isRunning)
-    {
-        RealtimeStatusDotCore.Fill = new SolidColorBrush(isRunning ? RunningStatusDotColor : IdleStatusDotColor);
-        RealtimeStatusPill.BorderBrush = new SolidColorBrush(isRunning ? RunningStatusBorderColor : IdleStatusBorderColor);
-        UiMotionHelper.SetBreathing(RealtimeStatusDotHalo, isActive: isRunning);
     }
 
     private void OnActualThemeChanged(FrameworkElement sender, object args)

@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 
 using RocoPilot.Helpers;
 
@@ -76,6 +77,27 @@ public class AppContentDialog : ContentDialog
     {
         get => (AppDialogTone)GetValue(ToneProperty);
         set => SetValue(ToneProperty, value);
+    }
+
+    /// <summary>
+    /// Returns true when any <see cref="ContentDialog"/> is currently open under <paramref name="xamlRoot"/>.
+    /// </summary>
+    public static bool IsAnyDialogOpen(XamlRoot? xamlRoot)
+    {
+        if (xamlRoot is null)
+        {
+            return false;
+        }
+
+        foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot))
+        {
+            if (popup.Child is ContentDialog)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

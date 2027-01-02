@@ -35,6 +35,7 @@ foreach ($entry in $Only) {
 $shotCatalog = @(
     @{ Id = 'launch-overview';          Group = 'launch';        Desc = '启动页默认总览' }
     @{ Id = 'launch-options';           Group = 'launch';        Desc = '启动页展开配置' }
+    @{ Id = 'announcements-dialog';     Group = 'announcements'; Desc = '公告弹窗' }
     @{ Id = 'redeem-codes-dialog';      Group = 'redeem';        Desc = '兑换码弹窗' }
     @{ Id = 'realtime-overview';        Group = 'realtime';      Desc = '实时页默认总览' }
     @{ Id = 'realtime-options';         Group = 'realtime';      Desc = '实时页展开奇遇计数与自动战斗' }
@@ -397,6 +398,10 @@ function Start-DemoApp([string]$appDataDir) {
     $psi.WorkingDirectory = (Split-Path $ExePath -Parent)
     $psi.UseShellExecute = $false
     $psi.EnvironmentVariables['LocalSettingsOptions__ApplicationDataFolder'] = $appDataDir
+    $demoAnnouncementsPath = Join-Path $appDataDir 'demo-announcements.json'
+    if (Test-Path -LiteralPath $demoAnnouncementsPath) {
+        $psi.EnvironmentVariables['AnnouncementSourceOptions__MetadataUrl'] = ([System.Uri]$demoAnnouncementsPath).AbsoluteUri
+    }
     return [System.Diagnostics.Process]::Start($psi)
 }
 
@@ -413,6 +418,7 @@ function Stop-DemoApp($proc) {
 $needMainPass = (
     (Should-Capture 'launch-overview' 'launch') -or
     (Should-Capture 'launch-options' 'launch') -or
+    (Should-Capture 'announcements-dialog' 'announcements') -or
     (Should-Capture 'redeem-codes-dialog' 'redeem') -or
     (Should-Capture 'realtime-overview' 'realtime') -or
     (Should-Capture 'realtime-options' 'realtime') -or
@@ -449,6 +455,13 @@ try {
             # Launch page
             if (Should-Capture 'launch-overview' 'launch') {
                 Save-WindowShot $mainHwnd 'launch-overview.png'
+            }
+            if (Should-Capture 'announcements-dialog' 'announcements') {
+                Invoke-ButtonByText $mainRoot '公告'
+                Start-Sleep -Milliseconds 900
+                Save-WindowShot $mainHwnd 'announcements-dialog.png'
+                try { Invoke-ButtonByText $mainRoot '关闭' } catch {}
+                Start-Sleep -Milliseconds 500
             }
             if (Should-Capture 'redeem-codes-dialog' 'redeem') {
                 Invoke-ButtonByText $mainRoot '兑换码'

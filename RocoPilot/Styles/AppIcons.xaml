@@ -70,6 +70,7 @@
     <x:String x:Key="SaleItemGlyph">&#xF76F;</x:String>
     <x:String x:Key="NoOptionsGlyph">&#xF587;</x:String>
     <x:String x:Key="GiftGlyph">&#xF455;</x:String>
+    <x:String x:Key="AnnouncementGlyph">&#xF64B;</x:String>
     <x:String x:Key="CopyGlyph">&#xF32B;</x:String>
     <x:String x:Key="LocationGlyph">&#xF4F8;</x:String>
     <x:String x:Key="EyeGlyph">&#xE5F2;</x:String>

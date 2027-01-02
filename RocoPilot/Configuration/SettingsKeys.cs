@@ -41,4 +41,6 @@ internal static class SettingsKeys
     public const string HotkeySettings = "HotkeySettings";
 
     public const string RedeemCodeState = "RedeemCodeState";
+
+    public const string AnnouncementState = "AnnouncementState";
 }

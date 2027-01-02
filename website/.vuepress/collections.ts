@@ -23,6 +23,7 @@ const docCollection = defineCollection({
       items: [
         { text: '启动任务', link: '/document/launch/task.html' },
         { text: '信息遮罩', link: '/document/launch/overlay.html' },
+        { text: '公告', link: '/document/launch/announcements.html' },
         { text: '兑换码', link: '/document/launch/redeem-codes.html' },
       ],
     },

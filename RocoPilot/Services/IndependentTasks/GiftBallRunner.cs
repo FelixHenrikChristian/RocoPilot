@@ -13,7 +13,7 @@ public sealed class GiftBallRunner(IScreenCaptureService capture, IImageMatching
     IKeyboardInputService keyboard, IMouseInputService mouse, OnnxOcrSingleLineTextRecognitionBackend ocr,
     ILogger<GiftBallRunner> logger)
 {
-    private const int QuantityClicksPerBatch = 8;
+    private const int QuantityClicksPerBatch = 10;
     private enum Step { FindEntry, WaitForAction, WaitForBag, SelectBall, SetQuantity, Confirm, WaitForActive, WaitForFinish }
 
     public async Task<string> RunAsync(RuntimeTaskState state, IndependentTaskSettings settings,

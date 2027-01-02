@@ -140,13 +140,13 @@ public sealed class GiftBallTests
             {
                 case 0:
                     return Load("bag", 1344);
-                case 8:
                 case 10:
+                case 12:
                     Assert.AreEqual(1187, input.X, 5);
                     Assert.AreEqual(665, input.Y, 5);
-                    // 第一批发送了八次加号，游戏只处理七次，数量从 1 变成 8。
+                    // 第一批发送了十次加号，游戏只处理九次，数量从 1 变成 10。
                     return Load("bag", 1344, image => ShowAmount(image, input.Actions.Count));
-                case 11:
+                case 13:
                     return Load("confirm", 1344);
                 default:
                     throw new AssertFailedException($"在第 {input.Actions.Count} 次点击后过早取帧。");
@@ -157,11 +157,11 @@ public sealed class GiftBallTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var runner = new GiftBallRunner(replay, new ImageMatchingService(), input, input, ocr, NullLogger<GiftBallRunner>.Instance);
         var state = new RuntimeTaskState(Window(1344), new(), new(), DateTimeOffset.UtcNow);
-        var settings = new IndependentTaskSettings { GiftBallSlot = 2, GiftBallQuantity = 10 };
+        var settings = new IndependentTaskSettings { GiftBallSlot = 2, GiftBallQuantity = 12 };
         var error = await Assert.ThrowsExactlyAsync<InvalidOperationException>(
             () => runner.RunAsync(state, settings, _ => { }, timeout.Token));
-        StringAssert.Contains(error.Message, "确认弹窗显示 50 个，设置为 10 个");
-        Assert.HasCount(11, input.Actions);
+        StringAssert.Contains(error.Message, "确认弹窗显示 50 个，设置为 12 个");
+        Assert.HasCount(13, input.Actions);
         Assert.AreEqual(1074, input.X, 9);
     }
 

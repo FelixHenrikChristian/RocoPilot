@@ -29,6 +29,7 @@ public sealed class KeyboardInputService(ILogger<KeyboardInputService>? logger =
     private const uint KeyEventFExtendedKey = 0x0001;
     private const uint KeyEventFKeyUp = 0x0002;
     private const uint KeyEventFScanCode = 0x0008;
+    private const int ErrorAccessDenied = 5;
 
     private readonly object _interceptionSyncRoot = new();
     private InterceptionKeyboardHook? _interceptionKeyboardHook;
@@ -517,7 +518,7 @@ public sealed class KeyboardInputService(ILogger<KeyboardInputService>? logger =
         var sent = SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<KeyboardInputEnvelope>());
         if (sent != (uint)inputs.Length)
         {
-            throw new Win32Exception(Marshal.GetLastWin32Error());
+            throw CreateLegacyInputFailureException(KeyboardInputMethod.SendInput, Marshal.GetLastWin32Error());
         }
     }
 
@@ -530,8 +531,19 @@ public sealed class KeyboardInputService(ILogger<KeyboardInputService>? logger =
         var lParam = BuildKeyboardLParam(key, isKeyUp);
         if (!PostMessage(hwnd, message, new IntPtr(key.VirtualKey), new IntPtr(lParam)))
         {
-            throw new Win32Exception(Marshal.GetLastWin32Error());
+            throw CreateLegacyInputFailureException(KeyboardInputMethod.PostMessage, Marshal.GetLastWin32Error());
         }
+    }
+
+    internal static Exception CreateLegacyInputFailureException(KeyboardInputMethod method, int win32ErrorCode)
+    {
+        if (win32ErrorCode == ErrorAccessDenied)
+        {
+            return new InvalidOperationException(
+                $"{method} 被系统拒绝访问（且该输入方式在游戏中已失效）。请在「启动 → 按键输入方式」切换为 Interception 并安装驱动。");
+        }
+
+        return new Win32Exception(win32ErrorCode);
     }
 
     private static int BuildKeyboardLParam(KeyDefinition key, bool isKeyUp)

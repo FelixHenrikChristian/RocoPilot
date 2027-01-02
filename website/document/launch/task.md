@@ -54,7 +54,7 @@ description: 在「启动」页启动或停止运行会话，配置截图方式�
 
 | 选项 | 说明 |
 | --- | --- |
-| **Interception** | 当前唯一可用的自动输入方式，需安装驱动并重启电脑，运行时保持游戏前台（详见 [驱动配置](../guide/driver.md)） |
+| **Interception** <Badge type="tip" text="默认" /> | 当前唯一可用的自动输入方式，需安装驱动并重启电脑，运行时保持游戏前台（详见 [驱动配置](../guide/driver.md)） |
 | **PostMessage** <Badge type="danger" text="已失效" /> | 后台窗口消息输入，当前游戏中已失效，请勿选择 |
 | **SendInput** <Badge type="danger" text="已失效" /> | Windows 前台模拟输入，当前游戏中已失效，请勿选择 |
 

@@ -423,6 +423,34 @@ public sealed class RuntimeTaskStartupTests
     }
 
     [TestMethod]
+    public void DefaultKeyboardInputMethodIsInterception()
+    {
+        Assert.AreEqual(KeyboardInputMethod.Interception, new AutoBattleSettings().KeyboardInputMethod);
+        Assert.AreEqual(KeyboardInputMethod.Interception, AutoBattleSettings.CreateDefault().KeyboardInputMethod);
+        Assert.AreEqual(KeyboardInputMethod.Interception, new KeyboardInputOptions().Method);
+
+        var invalid = new AutoBattleSettings { KeyboardInputMethod = (KeyboardInputMethod)999 };
+        var normalized = AutoBattleSettingsRules.Normalize(invalid);
+        Assert.AreEqual(KeyboardInputMethod.Interception, normalized.KeyboardInputMethod);
+    }
+
+    [TestMethod]
+    public void LegacyInputAccessDeniedProducesActionableMessage()
+    {
+        var postMessageError = KeyboardInputService.CreateLegacyInputFailureException(KeyboardInputMethod.PostMessage, 5);
+        Assert.IsInstanceOfType<InvalidOperationException>(postMessageError);
+        StringAssert.Contains(postMessageError.Message, "Interception");
+        StringAssert.Contains(postMessageError.Message, "拒绝访问");
+
+        var sendInputError = KeyboardInputService.CreateLegacyInputFailureException(KeyboardInputMethod.SendInput, 5);
+        Assert.IsInstanceOfType<InvalidOperationException>(sendInputError);
+        StringAssert.Contains(sendInputError.Message, "Interception");
+
+        var otherError = KeyboardInputService.CreateLegacyInputFailureException(KeyboardInputMethod.PostMessage, 87);
+        Assert.IsInstanceOfType<System.ComponentModel.Win32Exception>(otherError);
+    }
+
+    [TestMethod]
     public async Task DisabledAutoBattleStillRecognizesWorldAndBattleScenes()
     {
         using var fixture = new StartupFixture(sceneRecognition: true);

@@ -119,7 +119,7 @@ public static class AutoBattleSettingsRules
 
         if (!Enum.IsDefined(normalized.KeyboardInputMethod))
         {
-            normalized.KeyboardInputMethod = KeyboardInputMethod.PostMessage;
+            normalized.KeyboardInputMethod = KeyboardInputMethod.Interception;
         }
 
         normalized.SkillSelectionActionDelayMs = Math.Clamp(

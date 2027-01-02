@@ -6,7 +6,7 @@ public sealed class KeyboardInputOptions
     {
         get;
         init;
-    } = KeyboardInputMethod.PostMessage;
+    } = KeyboardInputMethod.Interception;
 
     public int HoldDurationMs
     {

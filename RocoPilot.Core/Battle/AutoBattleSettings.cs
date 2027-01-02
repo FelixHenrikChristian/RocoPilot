@@ -117,7 +117,7 @@ public sealed class AutoBattleSettings
     {
         get;
         set;
-    } = KeyboardInputMethod.PostMessage;
+    } = KeyboardInputMethod.Interception;
 
     public int SkillSelectionActionDelayMs
     {
@@ -176,7 +176,7 @@ public sealed class AutoBattleSettings
             LegendaryReleaseConfigs = [],
             EncounterRelievedAction = AutoBattleEncounterRelievedAction.RecoverEnergy,
             PlayerNumber = 1,
-            KeyboardInputMethod = KeyboardInputMethod.PostMessage,
+            KeyboardInputMethod = KeyboardInputMethod.Interception,
             SkillSelectionActionDelayMs = DefaultSkillSelectionActionDelayMs,
             SkillSelectionRetryDelayMs = DefaultSkillSelectionRetryDelayMs,
             KeyboardHoldDurationMs = DefaultKeyboardHoldDurationMs,

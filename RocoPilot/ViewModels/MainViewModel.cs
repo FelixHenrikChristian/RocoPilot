@@ -41,15 +41,15 @@ public partial class MainViewModel : ObservableRecipient
 
     public IReadOnlyList<KeyboardInputMethodOption> KeyboardInputMethods { get; } =
     [
+        new(KeyboardInputMethod.Interception,
+            "Interception",
+            "需安装驱动并重启，游戏需保持前台。"),
         new(KeyboardInputMethod.PostMessage,
             "PostMessage（已失效）",
             "后台窗口消息，可能被游戏屏蔽。"),
         new(KeyboardInputMethod.SendInput,
             "SendInput（已失效）",
-            "前台输入，程序权限不能低于游戏。"),
-        new(KeyboardInputMethod.Interception,
-            "Interception",
-            "需安装驱动并重启，游戏需保持前台。")
+            "前台输入，程序权限不能低于游戏。")
     ];
 
     public IReadOnlyList<OverlayMaterialOption> OverlayMaterials { get; } =
@@ -245,6 +245,8 @@ public partial class MainViewModel : ObservableRecipient
         _isApplyingRuntimeTaskSettings = false;
     }
 
+    public Func<Task<bool>>? EnsureInterceptionDriverInstalledAsync { get; set; }
+
     [RelayCommand]
     private async Task ToggleRealtimeCaptureAsync()
     {
@@ -278,6 +280,15 @@ public partial class MainViewModel : ObservableRecipient
 
         await _runtimeTaskService.LoadSettingsAsync();
 
+        var autoBattleSettings = _runtimeTaskService.AutoBattleSettings;
+        if ((autoBattleSettings.IsEnabled || _runtimeTaskService.AutoSkipEnabled)
+            && autoBattleSettings.KeyboardInputMethod == KeyboardInputMethod.Interception
+            && EnsureInterceptionDriverInstalledAsync is not null
+            && !await EnsureInterceptionDriverInstalledAsync())
+        {
+            return;
+        }
+
         var result = await _runtimeTaskService.StartAsync(new RuntimeTaskStartOptions
         {
             CaptureMethod = SelectedCaptureMethod.Method,
@@ -285,7 +296,7 @@ public partial class MainViewModel : ObservableRecipient
             InfoOverlayEnabled = IsInfoOverlayEnabled,
             InfoOverlayLocked = IsInfoOverlayLocked,
             EncounterStatisticsEnabled = _runtimeTaskService.EncounterStatisticsEnabled,
-            AutoBattleSettings = _runtimeTaskService.AutoBattleSettings
+            AutoBattleSettings = autoBattleSettings
         });
 
         if (!result.Success || result.State is null)

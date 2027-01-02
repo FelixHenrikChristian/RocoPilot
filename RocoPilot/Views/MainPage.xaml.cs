@@ -30,9 +30,7 @@ public sealed partial class MainPage : Page
     private readonly IThemeSelectorService _themeSelectorService;
     private bool _isRedeemCodeDialogOpen;
     private bool _isAnnouncementDialogOpen;
-    private KeyboardInputMethodOption? _confirmedKeyboardInputMethod;
     private bool _isKeyboardInputMethodSelectionReady;
-    private bool _isRestoringKeyboardInputMethodSelection;
     private bool _isRuntimeSettingsLoaded;
     private string? _appliedCoverUri;
 
@@ -77,9 +75,11 @@ public sealed partial class MainPage : Page
         SeasonalThemeManager.StateChanged += OnSeasonalStateChanged;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
+        ViewModel.EnsureInterceptionDriverInstalledAsync = EnsureInterceptionDriverReadyForLaunchAsync;
         ApplyCoverImage(ReleaseNotesHtmlHelper.ResolveIsDarkTheme(this));
         UpdateAnnouncementIndicator(ViewModel.HasUnreadAnnouncements, ViewModel.HighestUnreadAnnouncementLevel);
         UpdateRedeemCodeIndicator(ViewModel.HasUnreadRedeemCodes);
+        UpdateInterceptionDriverInstallButtonVisibility();
 
         if (_isRuntimeSettingsLoaded)
         {
@@ -88,8 +88,8 @@ public sealed partial class MainPage : Page
 
         _isRuntimeSettingsLoaded = true;
         await ViewModel.LoadRuntimeTaskSettingsAsync();
-        _confirmedKeyboardInputMethod = ViewModel.SelectedKeyboardInputMethod;
         _isKeyboardInputMethodSelectionReady = true;
+        UpdateInterceptionDriverInstallButtonVisibility();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -98,6 +98,7 @@ public sealed partial class MainPage : Page
         AppAccentPaletteManager.PaletteChanged -= OnAccentPaletteChanged;
         SeasonalThemeManager.StateChanged -= OnSeasonalStateChanged;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        ViewModel.EnsureInterceptionDriverInstalledAsync = null;
         UiMotionHelper.SetBreathing(AnnouncementDotHalo, isActive: false);
         UiMotionHelper.SetBreathing(RedeemCodeDotHalo, isActive: false);
     }
@@ -115,6 +116,14 @@ public sealed partial class MainPage : Page
         if (e.PropertyName is nameof(MainViewModel.UnreadRedeemCodeCount) or nameof(MainViewModel.HasUnreadRedeemCodes) or null)
         {
             UpdateRedeemCodeIndicator(ViewModel.HasUnreadRedeemCodes);
+        }
+
+        if (e.PropertyName is nameof(MainViewModel.SelectedKeyboardInputMethod)
+            or nameof(MainViewModel.IsLaunchConfigurationEnabled)
+            or nameof(MainViewModel.IsRealtimeCaptureRunning)
+            or null)
+        {
+            UpdateInterceptionDriverInstallButtonVisibility();
         }
     }
 
@@ -274,8 +283,9 @@ public sealed partial class MainPage : Page
 
     private async void KeyboardInputMethodComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        UpdateInterceptionDriverInstallButtonVisibility();
+
         if (!_isKeyboardInputMethodSelectionReady
-            || _isRestoringKeyboardInputMethodSelection
             || KeyboardInputMethodComboBox.SelectedItem is not KeyboardInputMethodOption selectedOption)
         {
             return;
@@ -284,42 +294,52 @@ public sealed partial class MainPage : Page
         if (selectedOption.Method != KeyboardInputMethod.Interception
             || _interceptionDriverService.IsDriverInstalled())
         {
-            _confirmedKeyboardInputMethod = selectedOption;
             return;
         }
 
-        var fallbackOption = _confirmedKeyboardInputMethod?.Method == KeyboardInputMethod.Interception
-            ? ViewModel.KeyboardInputMethods.First(option => option.Method == KeyboardInputMethod.PostMessage)
-            : _confirmedKeyboardInputMethod;
+        await PromptInstallInterceptionDriverAsync();
+    }
 
+    private async void InstallInterceptionDriverButton_Click(object sender, RoutedEventArgs e)
+    {
+        await PromptInstallInterceptionDriverAsync();
+    }
+
+    private async Task<bool> EnsureInterceptionDriverReadyForLaunchAsync()
+    {
+        if (_interceptionDriverService.IsDriverInstalled())
+        {
+            return true;
+        }
+
+        await PromptInstallInterceptionDriverAsync();
+        return _interceptionDriverService.IsDriverInstalled();
+    }
+
+    private async Task PromptInstallInterceptionDriverAsync()
+    {
         KeyboardInputMethodComboBox.IsEnabled = false;
+        InstallInterceptionDriverButton.IsEnabled = false;
         try
         {
-            var installed = await InterceptionDriverInstallDialog.EnsureInstalledAsync(
+            await InterceptionDriverInstallDialog.EnsureInstalledAsync(
                 XamlRoot,
                 _interceptionDriverService);
-
-            if (installed)
-            {
-                _confirmedKeyboardInputMethod = selectedOption;
-                return;
-            }
-
-            _isRestoringKeyboardInputMethodSelection = true;
-            try
-            {
-                ViewModel.SelectedKeyboardInputMethod = fallbackOption;
-                _confirmedKeyboardInputMethod = fallbackOption;
-            }
-            finally
-            {
-                _isRestoringKeyboardInputMethodSelection = false;
-            }
         }
         finally
         {
             KeyboardInputMethodComboBox.IsEnabled = ViewModel.IsLaunchConfigurationEnabled;
+            InstallInterceptionDriverButton.IsEnabled = true;
+            UpdateInterceptionDriverInstallButtonVisibility();
         }
+    }
+
+    private void UpdateInterceptionDriverInstallButtonVisibility()
+    {
+        var shouldShow = ViewModel.IsLaunchConfigurationEnabled
+            && ViewModel.SelectedKeyboardInputMethod?.Method == KeyboardInputMethod.Interception
+            && !_interceptionDriverService.IsDriverInstalled();
+        InstallInterceptionDriverButton.Visibility = ToVisibility(shouldShow);
     }
 
     private void CoverContainer_SizeChanged(object sender, SizeChangedEventArgs e)

@@ -71,6 +71,32 @@ public sealed class IndependentTaskServiceTests
     }
 
     [TestMethod]
+    public async Task IndependentTaskPromptsAndBlocksWhenInterceptionDriverMissing()
+    {
+        var driver = new InterceptionDriverStub { Installed = false };
+        var promptCalls = 0;
+        var fixture = new Fixture(
+            interceptionDriverService: driver,
+            ensureInterceptionDriverInstalledAsync: () =>
+            {
+                promptCalls++;
+                return Task.FromResult(false);
+            });
+        await fixture.Service.LoadSettingsAsync();
+
+        var blocked = await fixture.Service.StartAsync(IndependentTaskKind.FlowerSeedChallenge);
+        Assert.IsFalse(blocked.Success);
+        Assert.AreEqual(1, promptCalls);
+        StringAssert.Contains(blocked.Message, "Interception");
+
+        driver.Installed = true;
+        var started = await fixture.Service.StartAsync(IndependentTaskKind.FlowerSeedChallenge);
+        Assert.IsTrue(started.Success);
+        Assert.AreEqual(1, promptCalls);
+        await WaitStoppedAsync(fixture.Service);
+    }
+
+    [TestMethod]
     [DataRow(1, true)]
     [DataRow(2, false)]
     public async Task StalledChallengeIsRetriedOnceForTheRemainingRuns(int stalls, bool succeeds)
@@ -1037,7 +1063,8 @@ public sealed class IndependentTaskServiceTests
         public IndependentTaskService Service { get; }
 
         public Fixture(bool blockDrain = false, bool suspended = false, ILogger<IndependentTaskService>? logger = null,
-            WorldRecovery? worldRecovery = null)
+            WorldRecovery? worldRecovery = null, IInterceptionDriverService? interceptionDriverService = null,
+            Func<Task<bool>>? ensureInterceptionDriverInstalledAsync = null)
         {
             Runtime = new(blockDrain, suspended);
             Runner = new(Runtime);
@@ -1047,8 +1074,21 @@ public sealed class IndependentTaskServiceTests
                 FlowerSeedTargetNumber = 1
             });
             Service = new(Runtime, Store, Runner, Notifications, Window, null!, null!, null!, null!, null!, null!,
-                logger ?? NullLogger<IndependentTaskService>.Instance, worldRecovery: worldRecovery);
+                logger ?? NullLogger<IndependentTaskService>.Instance, worldRecovery: worldRecovery,
+                interceptionDriverService: interceptionDriverService,
+                ensureInterceptionDriverInstalledAsync: ensureInterceptionDriverInstalledAsync);
         }
+    }
+
+    private sealed class InterceptionDriverStub : IInterceptionDriverService
+    {
+        public bool Installed { get; set; } = true;
+        public Uri ReleasePageUri { get; } = new("https://example.invalid/interception");
+        public bool IsDriverInstalled() => Installed;
+        public Task<InterceptionDriverInstallResult> InstallAsync(
+            IProgress<InterceptionDriverInstallProgress>? progress = null,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(new InterceptionDriverInstallResult(Installed, string.Empty));
     }
 
     private sealed class WindowStub : IGameWindowService

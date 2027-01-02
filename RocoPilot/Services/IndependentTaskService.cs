@@ -4,6 +4,7 @@ using RocoPilot.Configuration;
 using RocoPilot.Contracts.Services;
 using RocoPilot.Contracts.Services.Capture;
 using RocoPilot.Contracts.Services.Encounters;
+using RocoPilot.Core.Battle;
 using RocoPilot.Core.RedeemCodes;
 using RocoPilot.Models.Capture;
 using RocoPilot.Models.Runtime;
@@ -12,6 +13,7 @@ using RocoPilot.Services.Encounters;
 using RocoPilot.Services.IndependentTasks;
 using RocoPilot.Services.IndependentTasks.Engine;
 using RocoPilot.Services.Recognition;
+using RocoPilot.Views;
 
 namespace RocoPilot.Services;
 
@@ -42,6 +44,8 @@ public sealed class IndependentTaskService : IIndependentTaskService
     private readonly WorldRecovery? _worldRecovery;
     private readonly IEncounterSeasonConfigService? _encounterSeasons;
     private readonly Func<DateTimeOffset>? _nowProvider;
+    private readonly IInterceptionDriverService? _interceptionDriverService;
+    private readonly Func<Task<bool>>? _ensureInterceptionDriverInstalledAsync;
 
     /// <summary>任务卡住后，退回大世界重跑的次数。</summary>
     private const int MaximumTaskRetries = 1;
@@ -86,13 +90,17 @@ public sealed class IndependentTaskService : IIndependentTaskService
         IEncounterSeasonConfigService? encounterSeasons = null,
         Func<DateTimeOffset>? nowProvider = null,
         RedeemCodeRunner? redeemCodeRunner = null,
-        IRedeemCodeService? redeemCodeService = null)
+        IRedeemCodeService? redeemCodeService = null,
+        IInterceptionDriverService? interceptionDriverService = null,
+        Func<Task<bool>>? ensureInterceptionDriverInstalledAsync = null)
     {
         _worldRecovery = worldRecovery;
         _encounterSeasons = encounterSeasons;
         _nowProvider = nowProvider;
         _redeemCodeRunner = redeemCodeRunner;
         _redeemCodeService = redeemCodeService;
+        _interceptionDriverService = interceptionDriverService;
+        _ensureInterceptionDriverInstalledAsync = ensureInterceptionDriverInstalledAsync;
         _recognitionDiagnostics = recognitionDiagnostics;
         _screenCapture = screenCapture;
         _screenshots = screenshots;
@@ -178,6 +186,20 @@ public sealed class IndependentTaskService : IIndependentTaskService
     {
         var isDaily = dailySettings is not null;
         var kind = tasks[0];
+
+        if (_runningTaskKind is null
+            && _runtimeTaskService.IsRunning
+            && _runtimeTaskService.CurrentState is not null
+            && IsInterceptionDriverMissing())
+        {
+            var ready = await EnsureInterceptionDriverReadyAsync();
+            if (!ready)
+            {
+                return IndependentTaskStartResult.Failed(
+                    "尚未安装 Interception 驱动，请安装并重启电脑后再运行独立任务。");
+            }
+        }
+
         await _stateLock.WaitAsync(cancellationToken);
         try
         {
@@ -194,6 +216,12 @@ public sealed class IndependentTaskService : IIndependentTaskService
             {
                 return IndependentTaskStartResult.Failed(
                     "请先在启动页启动任务，再运行独立任务。");
+            }
+
+            if (IsInterceptionDriverMissing())
+            {
+                return IndependentTaskStartResult.Failed(
+                    "尚未安装 Interception 驱动，请安装并重启电脑后再运行独立任务。");
             }
 
             var settings = dailySettings?.Normalize(LegendaryTargets) ?? _settings.Clone();
@@ -714,6 +742,32 @@ public sealed class IndependentTaskService : IIndependentTaskService
         {
             _settingsSaveLock.Release();
         }
+    }
+
+    private bool IsInterceptionDriverMissing()
+    {
+        return _interceptionDriverService is not null
+            && _runtimeTaskService.AutoBattleSettings.KeyboardInputMethod == KeyboardInputMethod.Interception
+            && !_interceptionDriverService.IsDriverInstalled();
+    }
+
+    private async Task<bool> EnsureInterceptionDriverReadyAsync()
+    {
+        if (_interceptionDriverService is null || _interceptionDriverService.IsDriverInstalled())
+        {
+            return true;
+        }
+
+        if (_ensureInterceptionDriverInstalledAsync is not null)
+        {
+            await _ensureInterceptionDriverInstalledAsync();
+        }
+        else
+        {
+            await InterceptionDriverInstallDialog.EnsureInstalledOnMainWindowAsync(_interceptionDriverService);
+        }
+
+        return _interceptionDriverService.IsDriverInstalled();
     }
 
     private void NotifyStateChanged()

@@ -562,27 +562,16 @@
                                 TextWrapping="NoWrap"
                                 ToolTipService.ToolTip="{x:Bind ViewModel.KeyboardInputMethodDescription, Mode=OneWay}" />
                         </StackPanel>
-                        <StackPanel
+                        <ComboBox
+                            x:Name="KeyboardInputMethodComboBox"
                             Grid.Column="2"
+                            Width="{StaticResource CardOptionWideControlWidth}"
+                            IsEnabled="{x:Bind ViewModel.IsLaunchConfigurationEnabled, Mode=OneWay}"
                             VerticalAlignment="Center"
-                            Orientation="Horizontal"
-                            Spacing="8">
-                            <Button
-                                x:Name="InstallInterceptionDriverButton"
-                                VerticalAlignment="Center"
-                                Click="InstallInterceptionDriverButton_Click"
-                                Content="安装驱动"
-                                Visibility="Collapsed" />
-                            <ComboBox
-                                x:Name="KeyboardInputMethodComboBox"
-                                Width="{StaticResource CardOptionWideControlWidth}"
-                                IsEnabled="{x:Bind ViewModel.IsLaunchConfigurationEnabled, Mode=OneWay}"
-                                VerticalAlignment="Center"
-                                DisplayMemberPath="Name"
-                                ItemsSource="{x:Bind ViewModel.KeyboardInputMethods}"
-                                SelectedItem="{x:Bind ViewModel.SelectedKeyboardInputMethod, Mode=TwoWay}"
-                                SelectionChanged="KeyboardInputMethodComboBox_SelectionChanged" />
-                        </StackPanel>
+                            DisplayMemberPath="Name"
+                            ItemsSource="{x:Bind ViewModel.KeyboardInputMethods}"
+                            SelectedItem="{x:Bind ViewModel.SelectedKeyboardInputMethod, Mode=TwoWay}"
+                            SelectionChanged="KeyboardInputMethodComboBox_SelectionChanged" />
                     </Grid>
 
                     <Border

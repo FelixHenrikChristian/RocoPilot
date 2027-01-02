@@ -14,6 +14,9 @@ namespace RocoPilot.Views;
 
 public static class InterceptionDriverInstallDialog
 {
+    internal static readonly Uri DriverGuideUri = new(
+        "https://felixhenrikchristian.github.io/RocoPilot/document/guide/driver.html");
+
     public static async Task<bool> EnsureInstalledAsync(
         XamlRoot? xamlRoot,
         IInterceptionDriverService driverService)
@@ -35,6 +38,46 @@ public static class InterceptionDriverInstallDialog
         }
 
         return await ShowInstallProgressAsync(xamlRoot, driverService);
+    }
+
+    public static Task<bool> EnsureInstalledOnMainWindowAsync(IInterceptionDriverService driverService)
+    {
+        if (driverService.IsDriverInstalled())
+        {
+            return Task.FromResult(true);
+        }
+
+        var dispatcherQueue = App.MainWindow.DispatcherQueue;
+        if (dispatcherQueue is null)
+        {
+            return Task.FromResult(false);
+        }
+
+        if (dispatcherQueue.HasThreadAccess)
+        {
+            var xamlRoot = (App.MainWindow.Content as FrameworkElement)?.XamlRoot;
+            return EnsureInstalledAsync(xamlRoot, driverService);
+        }
+
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!dispatcherQueue.TryEnqueue(async () =>
+            {
+                try
+                {
+                    var xamlRoot = (App.MainWindow.Content as FrameworkElement)?.XamlRoot;
+                    var installed = await EnsureInstalledAsync(xamlRoot, driverService);
+                    tcs.TrySetResult(installed);
+                }
+                catch (Exception ex)
+                {
+                    tcs.TrySetException(ex);
+                }
+            }))
+        {
+            return Task.FromResult(false);
+        }
+
+        return tcs.Task;
     }
 
     private static async Task<ContentDialogResult> ShowInstallPromptAsync(XamlRoot xamlRoot, Uri releasePageUri)
@@ -136,14 +179,44 @@ public static class InterceptionDriverInstallDialog
 
     internal static AppContentDialog CreateInstallPromptDialog(XamlRoot xamlRoot)
     {
+        var riskText = CreateText(
+            "风险提示：Interception 属于 Windows 内核级键鼠过滤驱动。若安装异常、被杀毒软件或反作弊程序拦截，或与其他驱动冲突，重启后可能出现登录界面键鼠失效。建议安装前先创建系统还原点。",
+            secondary: true);
+
+        var guideLink = new HyperlinkButton
+        {
+            Content = "查看安装风险与键鼠失效恢复指南",
+            NavigateUri = DriverGuideUri,
+            Padding = new Thickness(0),
+            FontSize = 12
+        };
+
+        var acknowledgeCheckBox = new CheckBox
+        {
+            Content = "我已了解上述风险，愿意继续安装",
+            MinWidth = 0
+        };
+
+        var detailPanel = new StackPanel { Spacing = 8 };
+        detailPanel.Children.Add(riskText);
+        detailPanel.Children.Add(guideLink);
+        detailPanel.Children.Add(acknowledgeCheckBox);
+
         var dialog = CreateDialog(xamlRoot, "安装键盘驱动", "Interception", "系统级键盘输入驱动",
             "RocoPilot 将下载官方安装包并执行安装命令，\n安装过程需要管理员权限。",
             "\uE765", "AccentTextFillColorPrimaryBrush",
-            "安装完成后需要重启电脑，驱动才会生效。", "\uE783", "SystemFillColorCautionBrush");
+            "安装完成后需要重启电脑，驱动才会生效。", "\uE783", "SystemFillColorCautionBrush",
+            detailPanel);
         dialog.PrimaryButtonText = "下载并安装";
-        dialog.SecondaryButtonText = "打开下载页";
+        dialog.IsPrimaryButtonEnabled = false;
+        dialog.SecondaryButtonText = "手动下载";
         dialog.CloseButtonText = "取消";
         dialog.DefaultButton = ContentDialogButton.Primary;
+
+        acknowledgeCheckBox.Checked += (_, _) => dialog.IsPrimaryButtonEnabled = true;
+        acknowledgeCheckBox.Unchecked += (_, _) => dialog.IsPrimaryButtonEnabled = false;
+        dialog.Loaded += (_, _) => PlacePrimaryButtonOnRight(dialog);
+
         return dialog;
     }
 
@@ -264,6 +337,44 @@ public static class InterceptionDriverInstallDialog
             scrollViewer.MaxHeight = Math.Min(440, Math.Max(120, xamlRoot.Size.Height - 200));
         };
         return dialog;
+    }
+
+    private static void PlacePrimaryButtonOnRight(DependencyObject root)
+    {
+        if (FindVisualChildByName<Button>(root, "PrimaryButton") is not { } primaryButton
+            || FindVisualChildByName<Button>(root, "CloseButton") is not { } closeButton
+            || !ReferenceEquals(VisualTreeHelper.GetParent(primaryButton), VisualTreeHelper.GetParent(closeButton)))
+        {
+            return;
+        }
+
+        var primaryColumn = Grid.GetColumn(primaryButton);
+        var closeColumn = Grid.GetColumn(closeButton);
+        if (primaryColumn < closeColumn)
+        {
+            Grid.SetColumn(primaryButton, closeColumn);
+            Grid.SetColumn(closeButton, primaryColumn);
+        }
+    }
+
+    private static T? FindVisualChildByName<T>(DependencyObject parent, string name) where T : FrameworkElement
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T element && string.Equals(element.Name, name, StringComparison.Ordinal))
+            {
+                return element;
+            }
+
+            if (FindVisualChildByName<T>(child, name) is { } match)
+            {
+                return match;
+            }
+        }
+
+        return null;
     }
 
     private static T Resource<T>(string key) => (T)Application.Current.Resources[key];

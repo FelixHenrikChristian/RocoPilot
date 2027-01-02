@@ -18,6 +18,8 @@ dotnet test RocoPilot.Tests -p:Platform=x64
 
 `AutoSkipTests` 使用输入记录器验证自动跳过。缓存帧、奖励弹窗切换、按键提示及透明模板测试直接使用应用内小模板，不依赖私有截图。掩码测试覆盖深浅背景和纯色反例，检查 100%、75% 和 50% 三档缩放。`RuntimeTaskStartupTests` 另行验证异色保护与开关持久化。
 
+`GiftBallTests` 回放 `LocalScreenshots/2027-01-02/gift-ball/` 中的 `ready`、`plaza`、`house`（三个背景的动作菜单）、`bag`（选中第 2 格且数量为 1）、`confirm`（确认 50 个）及 `active`（橙色赠送图标）六张 PNG。输入记录器验证数量核对、确认、等待橙色动作结束及循环计数。
+
 实机截图回放包括炼金对话与选项切换，以及以下 `Fixtures/auto-skip-*.png` 素材。缺图时只跳过对应回放。
 
 - `skip`、`confirm` 分别为带跳过按钮的对话和跳过剧情确认弹窗，均为 1920×1080。

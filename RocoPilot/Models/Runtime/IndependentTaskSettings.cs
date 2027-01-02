@@ -26,6 +26,12 @@ public sealed class IndependentTaskSettings
     public string SaleFlower { get; set; } = SaleFlowers[0];
     public int SaleQuantity { get; set; } = DefaultSaleQuantity;
 
+    public const int GiftBallSlotCount = 12;
+    public const int MaximumGiftBallQuantity = 50;
+    public int GiftBallSlot { get; set; } = 1;
+    public int GiftBallQuantity { get; set; } = 1;
+    public int GiftBallRounds { get; set; } = 1;
+
     public const int MinimumRunCount = 1;
     public const int MaximumRunCount = 99;
     public const int DefaultLegendaryChallengeRunCount = 3;
@@ -83,6 +89,9 @@ public sealed class IndependentTaskSettings
             SeedsPerPlot = SeedsPerPlot,
             SaleFlower = SaleFlower,
             SaleQuantity = SaleQuantity,
+            GiftBallSlot = GiftBallSlot,
+            GiftBallQuantity = GiftBallQuantity,
+            GiftBallRounds = GiftBallRounds,
             LegendaryChallengeRunCount = LegendaryChallengeRunCount,
             LegendaryTargetName = LegendaryTargetName,
             LegendaryDifficulty = LegendaryDifficulty,
@@ -107,6 +116,9 @@ public sealed class IndependentTaskSettings
             SeedsPerPlot = SeedsPerPlot,
             SaleFlower = SaleFlower,
             SaleQuantity = SaleQuantity,
+            GiftBallSlot = Math.Clamp(GiftBallSlot, 1, GiftBallSlotCount),
+            GiftBallQuantity = Math.Clamp(GiftBallQuantity, 1, MaximumGiftBallQuantity),
+            GiftBallRounds = Math.Max(0, GiftBallRounds),
             LegendaryChallengeRunCount = Math.Clamp(LegendaryChallengeRunCount, MinimumRunCount, MaximumRunCount),
             LegendaryTargetName = (legendaryTargets ?? LegendaryTargets).Contains(LegendaryTargetName)
                 ? LegendaryTargetName : legendaryTargets is null ? LegendaryTargets[0] : string.Empty,

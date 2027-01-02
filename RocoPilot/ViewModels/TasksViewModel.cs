@@ -43,6 +43,26 @@ public partial class TasksViewModel : ObservableRecipient
     public partial bool IsFlowerSeedChallengeRunning { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GiftBallButtonText))]
+    [NotifyPropertyChangedFor(nameof(GiftBallButtonGlyph))]
+    [NotifyPropertyChangedFor(nameof(IsGiftBallButtonEnabled))]
+    public partial bool IsGiftBallRunning { get; set; }
+
+    [ObservableProperty]
+    public partial int GiftBallSlotIndex { get; set; }
+
+    [ObservableProperty]
+    public partial double GiftBallQuantity { get; set; }
+
+    [ObservableProperty]
+    public partial double GiftBallRounds { get; set; }
+
+    public IReadOnlyList<string> GiftBallSlots { get; } = Enumerable.Range(1, IndependentTaskSettings.GiftBallSlotCount)
+        .Select(slot => $"第 {slot} 格").ToArray();
+
+    public double MaximumGiftBallRounds => int.MaxValue;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FlowerSeedScanButtonLabel))]
     [NotifyPropertyChangedFor(nameof(FlowerSeedScanButtonGlyph))]
     [NotifyPropertyChangedFor(nameof(IsFlowerSeedScanButtonEnabled))]
@@ -67,6 +87,8 @@ public partial class TasksViewModel : ObservableRecipient
     [NotifyPropertyChangedFor(nameof(IsLegendaryChallengeButtonEnabled))]
     [NotifyPropertyChangedFor(nameof(IsLegendaryScanButtonEnabled))]
     [NotifyPropertyChangedFor(nameof(CanScanLegendary))]
+    [NotifyPropertyChangedFor(nameof(IsGiftBallConfigurationEnabled))]
+    [NotifyPropertyChangedFor(nameof(IsGiftBallButtonEnabled))]
     public partial bool IsIndependentTaskRunning { get; set; }
 
     [ObservableProperty]
@@ -130,6 +152,14 @@ public partial class TasksViewModel : ObservableRecipient
     public string FlowerSeedChallengeButtonText => IsFlowerSeedChallengeRunning ? StopButtonText : StartButtonText;
 
     public string FlowerSeedChallengeButtonGlyph => IsFlowerSeedChallengeRunning ? StopButtonGlyph : StartButtonGlyph;
+
+    public string GiftBallButtonText => IsGiftBallRunning ? StopButtonText : StartButtonText;
+
+    public string GiftBallButtonGlyph => IsGiftBallRunning ? StopButtonGlyph : StartButtonGlyph;
+
+    public bool IsGiftBallConfigurationEnabled => !IsIndependentTaskRunning;
+
+    public bool IsGiftBallButtonEnabled => IsGiftBallRunning || !IsIndependentTaskRunning;
 
     public string FlowerSeedScanButtonLabel => IsFlowerSeedScanning ? "停止扫描" : "扫描花种";
 
@@ -210,6 +240,9 @@ public partial class TasksViewModel : ObservableRecipient
         return ToggleTaskAsync(IndependentTaskKind.LegendaryScan);
     }
 
+    [RelayCommand]
+    private Task ToggleGiftBallAsync() => ToggleTaskAsync(IndependentTaskKind.GiftBall);
+
     private async Task ToggleTaskAsync(IndependentTaskKind kind)
     {
         var taskDisplayName = IndependentTaskService.GetTaskDisplayName(kind);
@@ -248,6 +281,9 @@ public partial class TasksViewModel : ObservableRecipient
     partial void OnFlowerSeedAtTargetLocationChanged(bool value) => SaveSettingsIfLoaded();
     partial void OnFlowerSeedPreferCondensedMarkChanged(bool value) => SaveSettingsIfLoaded();
     partial void OnLegendaryAtTargetLocationChanged(bool value) => SaveSettingsIfLoaded();
+    partial void OnGiftBallSlotIndexChanged(int value) => SaveSettingsIfLoaded();
+    partial void OnGiftBallQuantityChanged(double value) => SaveSettingsIfLoaded();
+    partial void OnGiftBallRoundsChanged(double value) => SaveSettingsIfLoaded();
 
     partial void OnFlowerSeedRunCountChanged(double value)
     {
@@ -274,23 +310,22 @@ public partial class TasksViewModel : ObservableRecipient
 
     private IndependentTaskSettings BuildSettings()
     {
-        return new IndependentTaskSettings
-        {
-            LegendaryChallengeRunCount = ToRunCount(
-                LegendaryChallengeRunCount,
-                IndependentTaskSettings.DefaultLegendaryChallengeRunCount),
-            LegendaryTargetName = SelectedLegendaryTarget,
-            LegendaryDifficulty = SelectedLegendaryDifficultyIndex + 1,
-            UseLegendaryMarkWhenInsufficient = UseLegendaryMarkWhenInsufficient,
-            FlowerSeedRunCount = ToRunCount(
-                FlowerSeedRunCount,
-                IndependentTaskSettings.DefaultFlowerSeedRunCount),
-            FlowerSeedTargetNumber = SelectedFlowerSeed?.Number ?? 0,
-            FlowerSeedAtTargetLocation = FlowerSeedAtTargetLocation,
-            FlowerSeedPreferCondensedMark = FlowerSeedPreferCondensedMark,
-            LegendaryAtTargetLocation = LegendaryAtTargetLocation,
-            FlowerSeedOptions = [.. FlowerSeedOptions]
-        };
+        var settings = _independentTaskService.Settings;
+        settings.LegendaryChallengeRunCount = ToRunCount(
+            LegendaryChallengeRunCount, IndependentTaskSettings.DefaultLegendaryChallengeRunCount);
+        settings.LegendaryTargetName = SelectedLegendaryTarget;
+        settings.LegendaryDifficulty = SelectedLegendaryDifficultyIndex + 1;
+        settings.UseLegendaryMarkWhenInsufficient = UseLegendaryMarkWhenInsufficient;
+        settings.FlowerSeedRunCount = ToRunCount(FlowerSeedRunCount, IndependentTaskSettings.DefaultFlowerSeedRunCount);
+        settings.FlowerSeedTargetNumber = SelectedFlowerSeed?.Number ?? 0;
+        settings.FlowerSeedAtTargetLocation = FlowerSeedAtTargetLocation;
+        settings.FlowerSeedPreferCondensedMark = FlowerSeedPreferCondensedMark;
+        settings.LegendaryAtTargetLocation = LegendaryAtTargetLocation;
+        settings.FlowerSeedOptions = [.. FlowerSeedOptions];
+        settings.GiftBallSlot = GiftBallSlotIndex + 1;
+        settings.GiftBallQuantity = ToRunCount(GiftBallQuantity, settings.GiftBallQuantity);
+        settings.GiftBallRounds = ToRunCount(GiftBallRounds, settings.GiftBallRounds);
+        return settings;
     }
 
     private void ApplySettings(IndependentTaskSettings settings)
@@ -311,6 +346,9 @@ public partial class TasksViewModel : ObservableRecipient
             FlowerSeedAtTargetLocation = settings.FlowerSeedAtTargetLocation;
             FlowerSeedPreferCondensedMark = settings.FlowerSeedPreferCondensedMark;
             LegendaryAtTargetLocation = settings.LegendaryAtTargetLocation;
+            GiftBallSlotIndex = settings.GiftBallSlot - 1;
+            GiftBallQuantity = settings.GiftBallQuantity;
+            GiftBallRounds = settings.GiftBallRounds;
             if (!FlowerSeedOptions.SequenceEqual(settings.FlowerSeedOptions))
             {
                 FlowerSeedOptions.Clear();
@@ -347,6 +385,7 @@ public partial class TasksViewModel : ObservableRecipient
         IsFlowerSeedChallengeRunning = runningTaskKind == IndependentTaskKind.FlowerSeedChallenge;
         IsFlowerSeedScanning = runningTaskKind == IndependentTaskKind.FlowerSeedScan;
         IsLegendaryScanning = runningTaskKind == IndependentTaskKind.LegendaryScan;
+        IsGiftBallRunning = runningTaskKind == IndependentTaskKind.GiftBall;
         IsIndependentTaskRunning = _independentTaskService.IsRunning;
         ApplySettings(_independentTaskService.Settings);
     }
@@ -363,6 +402,6 @@ public partial class TasksViewModel : ObservableRecipient
 
     internal static int ToRunCount(double value, int fallback)
     {
-        return double.IsNaN(value) ? fallback : (int)Math.Round(value);
+        return double.IsNaN(value) ? fallback : (int)Math.Clamp(Math.Round(value), int.MinValue, int.MaxValue);
     }
 }

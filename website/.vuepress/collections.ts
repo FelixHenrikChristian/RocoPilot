@@ -52,6 +52,7 @@ const docCollection = defineCollection({
       items: [
         { text: '花种挑战', link: '/document/tasks/flower-seed.html' },
         { text: '传说精灵', link: '/document/tasks/legendary.html' },
+        { text: '自动送球', link: '/document/tasks/gift-ball.html' },
       ],
     },
     {

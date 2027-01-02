@@ -31,7 +31,7 @@ RocoPilot 通过 Windows 安装包（`RocoPilot.Install.exe`）发布，支持 W
 
 ::: info 是否需要安装输入驱动？
 - **仅使用奇遇计数、精灵图鉴或截图热键**：无需安装驱动，直接前往 [启动任务](../launch/task.md) 即可。
-- **使用自动战斗、自动跳过、花种挑战、传说精灵或每日清单** 需要安装 `Interception` [+Interception] 驱动并重启电脑，详见 [驱动配置](./driver.md)。
+- **使用自动战斗、自动跳过、花种挑战、传说精灵或每日清单**：需要安装 `Interception` [+Interception] 驱动并重启电脑，详见 [驱动配置](./driver.md)。
 :::
 
 ## 版本更新

@@ -28,9 +28,9 @@ config:
         icon: fluent-color:bot-sparkle-24
         details: 多套技能顺序与自定义动作，自定义奇遇解除操作，支持血脉与精灵名单捕捉筛选。
         link: /document/realtime/auto-battle/
-      - title: 奇遇计数与图鉴
+      - title: 奇遇计数
         icon: fluent-color:data-trending-24
-        details: 按 UID 和赛季统计奇遇，异色暂停保护并人工确认。支持赛季归档、图鉴同步与进化链查询。
+        details: 按 UID 和赛季统计奇遇，异色暂停保护并人工确认，支持赛季归档、图鉴同步与进化链查询。
         link: /document/realtime/encounter.html
       - title: 花种挑战
         icon: fluent-color:reward-24
@@ -49,7 +49,7 @@ config:
         details: 悬浮展示灵动岛与奇遇计数面板，支持经典黑曜石与液态玻璃材质切换、透明度调节、锁定及一键重置。
         link: /document/launch/overlay.html
       - title: 自动跳过
-        icon: fluent-color:book-open-24
+        icon: fluent-color:chat-more-24
         details: 跳过剧情、推进对话与旁白，自动选择带对话气泡的第一项并关闭奖励弹窗。无需开启自动战斗。
         link: /document/realtime/auto-skip.html
       - title: 系统通知
@@ -58,7 +58,7 @@ config:
         link: /document/tools/notifications.html
       - title: 热键绑定
         icon: fluent-color:wrench-24
-        details: 在游戏前台快捷触发游戏截图，以及切换信息遮罩、奇遇统计和自动战斗。
+        details: 在游戏前台快捷触发游戏截图，以及切换信息遮罩、奇遇计数和自动战斗。
         link: /document/tools/hotkeys.html
       - title: 日志诊断
         icon: fluent-color:document-text-24

@@ -169,8 +169,8 @@ const pendingShinyCaptures = mode === 'pending-shiny'
         Id: 'demo-pending-1',
         Name: '迪莫',
         RawText: '迪莫',
-        Season: 'S5',
-        DetectedAt: '2026-12-01T10:12:00+08:00',
+        Season: 'S6',
+        DetectedAt: '2027-01-01T10:12:00+08:00',
       },
     ]
   : []
@@ -180,26 +180,26 @@ const statisticsData = {
     Format: 'RocoPilot.Statistics',
     Version: '3.0',
     ExportApp: 'RocoPilot',
-    ExportedAt: '2026-12-01T12:00:00+08:00',
+    ExportedAt: '2027-01-01T12:00:00+08:00',
   },
   Accounts: [
     {
       Uid: '10000001',
       Seasons: [
         {
-          Id: 'S5',
-          Name: 'S5赛季',
-          DateRange: '2026/11/5-2026/12/30',
-          EncounterTypeName: '圣龙',
+          Id: 'S6',
+          Name: 'S6赛季',
+          DateRange: '2026/12/31-2027/3/10',
+          EncounterTypeName: '童心',
           Encounters: [
-            { Name: '迪莫', Count: 28, Season: 'S5', LastCapturedAt: '2026-12-01T10:00:00+08:00' },
-            { Name: '喵喵', Count: 14, Season: 'S5', LastCapturedAt: '2026-12-01T10:05:00+08:00' },
-            { Name: '火花', Count: 9, Season: 'S5', LastCapturedAt: '2026-12-01T10:10:00+08:00' },
-            { Name: '水蓝蓝', Count: 5, Season: 'S5', LastCapturedAt: '2026-12-01T10:15:00+08:00' },
+            { Name: '迪莫', Count: 28, Season: 'S6', LastCapturedAt: '2027-01-01T10:00:00+08:00' },
+            { Name: '喵喵', Count: 14, Season: 'S6', LastCapturedAt: '2027-01-01T10:05:00+08:00' },
+            { Name: '火花', Count: 9, Season: 'S6', LastCapturedAt: '2027-01-01T10:10:00+08:00' },
+            { Name: '水蓝蓝', Count: 5, Season: 'S6', LastCapturedAt: '2027-01-01T10:15:00+08:00' },
           ],
           ShinyCaptures: [
-            { Id: 'demo-shiny-1', Name: '迪莫', Season: 'S5', CapturedAt: '2026-11-20T18:30:00+08:00', EncounterCountBeforeCapture: 42 },
-            { Id: 'demo-shiny-2', Name: '喵喵', Season: 'S5', CapturedAt: '2026-11-28T20:15:00+08:00', EncounterCountBeforeCapture: 19 },
+            { Id: 'demo-shiny-1', Name: '迪莫', Season: 'S6', CapturedAt: '2026-12-31T18:30:00+08:00', EncounterCountBeforeCapture: 42 },
+            { Id: 'demo-shiny-2', Name: '喵喵', Season: 'S6', CapturedAt: '2027-01-01T20:15:00+08:00', EncounterCountBeforeCapture: 19 },
           ],
           EncounterCountResets: [],
         },

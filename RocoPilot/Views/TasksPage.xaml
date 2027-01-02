@@ -535,7 +535,7 @@
                                 <TextBlock
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="向附近玩家赠送条件球。启动前请靠近接收玩家。"
+                                    Text="向附近玩家赠送条件球。"
                                     TextWrapping="Wrap" />
                             </StackPanel>
                             <Button

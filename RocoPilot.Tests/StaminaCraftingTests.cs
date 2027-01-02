@@ -74,6 +74,72 @@ public class StaminaCraftingTests
     }
 
     [TestMethod]
+    [DataRow(2560)]
+    [DataRow(2048)]
+    [DataRow(1920)]
+    [DataRow(1600)]
+    [DataRow(1280)]
+    [DataRow(960)]
+    [DataRow(854)]
+    public async Task DialogueAdvanceControlMatchesPlayingAndManualAutoAcrossResolutions(int width)
+    {
+        var images = new ImageMatchingService();
+        var height = width * 9 / 16;
+        var window = new CaptureTargetWindow { Hwnd = 1, ClientWidth = width, ClientHeight = height, ClientOffsetX = 12, ClientOffsetY = 30 };
+
+        string RequireScreenshot(params string[] parts)
+        {
+            var path = Path.Combine([SourceDirectory(), "LocalScreenshots", .. parts]);
+            if (!File.Exists(path)) Assert.Inconclusive($"缺少本地回放图：{path}");
+            return path;
+        }
+
+        // 正样本：炼金釜「|| 播放中 Tab」与关闭自动播放后的「▶ 自动 Tab」。
+        foreach (var (label, path) in new[]
+        {
+            ("playing", RequireScreenshot("2026-11-18", "stamina-crafting", "dialogue-before-choices.png")),
+            ("manual-auto", RequireScreenshot("2027-01-02", "auto-skip", "choices-manual.png"))
+        })
+        {
+            using var frame = FlowerSeedScreenRecognizerTests.LoadFixture(path, width, height, 12, 30);
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsTrue(await StaminaCraftingRunner.HasDialogueAdvanceControlAsync(screen, CancellationToken.None),
+                $"{label} 应在 {width}×{height} 识别为可推进对话");
+        }
+
+        // 反例：大世界、过场动画、大地图、传送详情与炼金配方页不得误命中。
+        foreach (var (label, path) in new[]
+        {
+            ("world-arrival", RequireScreenshot("2026-11-07", "stamina-crafting", "world-arrival.png")),
+            ("world-interaction", RequireScreenshot("2026-11-18", "stamina-crafting", "world-interaction.png")),
+            ("intro-animation", RequireScreenshot("2026-11-18", "stamina-crafting", "intro-animation.png")),
+            ("map-garden", RequireScreenshot("2026-11-07", "stamina-crafting", "map-garden.png")),
+            ("teleport", RequireScreenshot("2026-11-07", "stamina-crafting", "teleport.png")),
+            ("basic-alchemy", RequireScreenshot("2026-11-25", "stamina-crafting", "basic-alchemy.png"))
+        })
+        {
+            using var frame = FlowerSeedScreenRecognizerTests.LoadFixture(path, width, height, 12, 30);
+            var screen = new DailyTaskScreen(frame, window, images);
+            Assert.IsFalse(await StaminaCraftingRunner.HasDialogueAdvanceControlAsync(screen, CancellationToken.None),
+                $"{label} 不应在 {width}×{height} 误判为对话控制");
+        }
+    }
+
+    [TestMethod]
+    [DataRow(1920)]
+    [DataRow(1280)]
+    public async Task DailyCraftsWhenDialogueAutoPlayIsOff(int width)
+    {
+        var replay = new Replay("map-garden", width, insufficient: false, useReportedRecipe: false, manualDialogue: true);
+        var runner = new StaminaCraftingRunner(replay, new ImageMatchingService(), replay, replay);
+        var window = new CaptureTargetWindow { Hwnd = 1, ClientWidth = width, ClientHeight = width * 9 / 16, ClientOffsetX = 12, ClientOffsetY = 30 };
+        var result = await runner.RunAsync(new(window, new(), new(), DateTimeOffset.Now),
+            IndependentTaskSettings.CreateDefault(), _ => { }, CancellationToken.None);
+        Assert.AreEqual("done", replay.Stage);
+        Assert.AreEqual("成功：已制造赛季球", result);
+    }
+
+    [TestMethod]
     [DataRow(2000)]
     [DataRow(1280)]
     [DataRow(960)]
@@ -364,7 +430,7 @@ public class StaminaCraftingTests
     private static string SourceDirectory([System.Runtime.CompilerServices.CallerFilePath] string path = "")
         => Path.GetDirectoryName(path)!;
 
-    private sealed class Replay(string initialMap, int width, bool insufficient, bool useReportedRecipe, string? firstMarkRecipe = null, bool purpleFallback = false, bool useRedBadgeRecipe = false) : IScreenCaptureService, IMouseInputService, IKeyboardInputService
+    private sealed class Replay(string initialMap, int width, bool insufficient, bool useReportedRecipe, string? firstMarkRecipe = null, bool purpleFallback = false, bool useRedBadgeRecipe = false, bool manualDialogue = false) : IScreenCaptureService, IMouseInputService, IKeyboardInputService
     {
         public string Stage = "start";
         private int _frames;
@@ -421,6 +487,16 @@ public class StaminaCraftingTests
             if (!File.Exists(path)) Assert.Inconclusive($"缺少本地回放图：{path}");
             var frame = FlowerSeedScreenRecognizerTests.LoadFixture(path, width, width * 9 / 16, 12, 30, transform: mat =>
             {
+                if (manualDialogue && name == "dialogue-before-choices")
+                {
+                    var manualPath = Path.Combine(SourceDirectory(), "LocalScreenshots", "2027-01-02", "auto-skip", "choices-manual.png");
+                    if (!File.Exists(manualPath)) Assert.Inconclusive($"缺少本地回放图：{manualPath}");
+                    using var manual = OpenCvSharp.Cv2.ImRead(manualPath, OpenCvSharp.ImreadModes.Color);
+                    var topRight = new OpenCvSharp.Rect(1718, 0, 290, 148);
+                    using var src = new OpenCvSharp.Mat(manual, topRight);
+                    using var dst = new OpenCvSharp.Mat(mat, topRight);
+                    src.CopyTo(dst);
+                }
                 if (!useRedBadgeFrame && (useReportedFrame || name == "recipe-list-marked"))
                 {
                     var clientArea = useReportedFrame ? new OpenCvSharp.Rect(1, 31, 1600, 900) : new OpenCvSharp.Rect(2, 45, 2048, 1152);

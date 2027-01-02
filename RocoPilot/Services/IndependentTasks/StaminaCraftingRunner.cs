@@ -10,6 +10,7 @@ using RocoPilot.Models.Recognition;
 using RocoPilot.Models.Runtime;
 using RocoPilot.Models.TextRecognition;
 using RocoPilot.Services.IndependentTasks.Engine;
+using RocoPilot.Services.RuntimeTasks;
 
 namespace RocoPilot.Services.IndependentTasks;
 
@@ -137,7 +138,7 @@ public sealed partial class StaminaCraftingRunner(IScreenCaptureService capture,
                         }
                         else if (await screen.Find("flower-seed/animation-skip", 80, 10, 240, 146, token) is not null)
                             await loop.RepeatKeyAsync("Esc");
-                        else if (await Find("playing", 1700, 0, 1980, 102) is not null)
+                        else if (await HasDialogueAdvanceControlAsync(screen, token))
                             await loop.RepeatKeyAsync("Space");
                         break;
                     case Step.ConvertTab:
@@ -280,6 +281,30 @@ public sealed partial class StaminaCraftingRunner(IScreenCaptureService capture,
             });
             if (result is not null) return result;
         }
+    }
+
+    // 同时兼容对话自动播放开启（|| 播放中）与关闭（▶ 自动），复用 auto-skip 透明模板避免受白天/夜晚背景影响。
+    internal static async Task<bool> HasDialogueAdvanceControlAsync(DailyTaskScreen screen, CancellationToken token)
+    {
+        foreach (var template in new[] { "auto-skip/pause", "auto-skip/play" })
+        {
+            if (await screen.Find(template, 1718, 8, 2008, 148, token, .82,
+                anchor: RecognitionAnchor.TopRight,
+                algorithm: ImageMatchAlgorithm.OpenCvCCoeffNormalized,
+                alphaThreshold: AutoSkipController.TemplateAlphaThreshold) is not null)
+                return true;
+        }
+
+        foreach (var template in new[] { "auto-skip/tab", "auto-skip/tab-light" })
+        {
+            if (await screen.Find(template, 1718, 64, 2008, 142, token, .82,
+                anchor: RecognitionAnchor.TopRight,
+                algorithm: ImageMatchAlgorithm.OpenCvCCoeffNormalized,
+                alphaThreshold: AutoSkipController.TemplateAlphaThreshold) is not null)
+                return true;
+        }
+
+        return false;
     }
 
     // 赛季临近结束时角标与详情倒计时图标会变红，改用 OpenCvCCoeffNormalized 兼容深灰/黄/红等不同配色。

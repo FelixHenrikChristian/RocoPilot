@@ -186,6 +186,7 @@ public sealed class AutoSkipTests
     [TestMethod]
     [DataRow("dialogue", "current")]
     [DataRow("short-dialogue", "current")]
+    [DataRow("star-dialogue", "current")]
     [DataRow("narration", "current")]
     [DataRow("chapel", "current")]
     [DataRow("choice", "1")]
@@ -198,6 +199,32 @@ public sealed class AutoSkipTests
         await Process(frame);
         await Process(frame);
         CollectionAssert.AreEqual(action == "1" ? new[] { "1" } : new[] { "current", "current" }, _input.Actions);
+    }
+
+    [TestMethod]
+    public async Task StarDialogueRequiresThePanelAndStopsWhenTheStarDisappears()
+    {
+        using var frame = FrameWithTemplates(("dialogue-star", 1563, 1022));
+        _controller.Enabled = true;
+        await Process(frame);
+        Assert.IsEmpty(_input.Actions);
+
+        FillCreamPanel(frame, 540, 1015, 940, 60);
+        await Process(frame);
+        await Process(frame);
+        CollectionAssert.AreEqual(new[] { "current", "current" }, _input.Actions);
+
+        FillCreamPanel(frame, 1510, 990, 155, 112);
+        await Process(frame);
+        CollectionAssert.AreEqual(new[] { "current", "current" }, _input.Actions);
+
+        static void FillCreamPanel(CapturedFrame frame, int x, int y, int width, int height)
+        {
+            const uint cream = 0xFFF4EEE1;
+            var pixels = MemoryMarshal.Cast<byte, uint>(frame.Pixels.AsSpan());
+            for (var row = y; row < y + height; row++)
+                pixels.Slice(row * frame.Width + x, width).Fill(cream);
+        }
     }
 
     [TestMethod]

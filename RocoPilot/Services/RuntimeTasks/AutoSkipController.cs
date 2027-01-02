@@ -187,7 +187,7 @@ internal sealed class AutoSkipController(
 
         var hasTab = await HasTabButton(RecognitionAnchor.TopRight) || await HasTabButton(RecognitionAnchor.TopLeft);
         var hasNarration = !hasTab && await HasNarration();
-        if (!hasTab && !hasNarration)
+        if (!hasTab && !hasNarration && !await HasStarDialogue())
         {
             _choiceSelected = false;
             return;
@@ -267,6 +267,33 @@ internal sealed class AutoSkipController(
             // 旁白框内有白字和暗色底板，排除场景中的亮点或其他菜单的省略号。
             var text = Area(460, 965, 620, 65, RecognitionAnchor.BottomCenter);
             return HasWhiteTextOnDarkBackground(frame, text);
+        }
+
+        async Task<bool> HasStarDialogue()
+        {
+            // 星标对话可能没有 Tab。先确认对话框底部仍是亮米色，排除场景中的星形图案和变暗的背景对话。
+            var panel = Area(540, 1015, 940, 60, RecognitionAnchor.BottomCenter);
+            var pixels = frame.Pixels;
+            const int step = 4;
+            var samples = 0;
+            var cream = 0;
+            for (var y = panel.Y; y < panel.Y + panel.Height; y += step)
+            {
+                for (var x = panel.X; x < panel.X + panel.Width; x += step)
+                {
+                    var i = (y * frame.Width + x) * 4;
+                    var blue = pixels[i];
+                    var green = pixels[i + 1];
+                    var red = pixels[i + 2];
+                    if (red >= 230 && red - green is >= 2 and <= 14 && green - blue is >= 6 and <= 24) cream++;
+                    samples++;
+                }
+            }
+            if (cream <= samples * .80) return false;
+
+            var star = await Match("dialogue-star", 1510, 990, 155, 112, RecognitionAnchor.BottomCenter, .88,
+                ImageMatchAlgorithm.OpenCvCCoeffNormalized);
+            return star.IsMatch;
         }
 
         RecognitionRegion Area(int x, int y, int w, int h, RecognitionAnchor anchor)

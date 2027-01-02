@@ -190,8 +190,6 @@ public sealed class AutoSkipTests
     [DataRow("narration", "current")]
     [DataRow("chapel", "current")]
     [DataRow("choice", "1")]
-    [DataRow("review", "1")]
-    [DataRow("review-full", "1")]
     public async Task DialogueUsesTheExpectedInput(string name, string action)
     {
         using var frame = Load(name);
@@ -230,6 +228,8 @@ public sealed class AutoSkipTests
     [TestMethod]
     [DataRow("alchemy")]
     [DataRow("time")]
+    [DataRow("review")]
+    [DataRow("review-full")]
     public async Task InteractionMenusWaitForManualSelection(string name)
     {
         using var menu = Load(name);
@@ -238,6 +238,20 @@ public sealed class AutoSkipTests
         await Process(menu);
         await Process(menu);
         Assert.IsEmpty(_input.Actions);
+        await Process(choice);
+        CollectionAssert.AreEqual(new[] { "1" }, _input.Actions);
+    }
+
+    [TestMethod]
+    public async Task LuluChoiceWaitsForThePlayerEvenWithAChatBubble()
+    {
+        _controller.Enabled = true;
+        using var menu = FrameWithTemplates(("lulu-name", 561, 876), ("choice-1", 1420, 730), ("choice-bubble", 1475, 736));
+        using var choice = FrameWithTemplates(("choice-1", 1420, 730), ("choice-bubble", 1475, 736));
+        await Process(menu);
+        await Process(menu);
+        Assert.IsEmpty(_input.Actions);
+
         await Process(choice);
         CollectionAssert.AreEqual(new[] { "1" }, _input.Actions);
     }

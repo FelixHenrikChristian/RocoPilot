@@ -147,7 +147,9 @@ internal sealed class AutoSkipController(
                 Height = (int)Math.Round(56 * scale)
             };
             var dialogue = await MatchArea("choice-bubble", icon, .86, ImageMatchAlgorithm.OpenCvCCoeffNormalized);
-            if (!dialogue.IsMatch)
+            // 金牌信使噜噜的选项交给玩家选择，即使第一项有聊天气泡。
+            if (!dialogue.IsMatch || (await Match("lulu-name", 500, 850, 220, 120, RecognitionAnchor.BottomCenter,
+                .90, ImageMatchAlgorithm.OpenCvCCoeffNormalized)).IsMatch)
             {
                 Reset();
                 return;
